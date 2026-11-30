@@ -19,7 +19,7 @@ Detectors
   * ``race_condition`` no longer fires on mere status-code variance / on GET.
 
 Coverage (vs Shodan)
-  * Internet-exposed databases are flagged (public host only — no internal FP).
+  * Internet-exposed databases are flagged (public host only, no internal FP).
   * PostgreSQL and BIND end-of-life versions are detected.
   * cPanel / WHM / webmail ports are fingerprinted.
 """
@@ -54,7 +54,7 @@ class _Resp:
 
 class _FnSession:
     """Every verb is dispatched to a single ``handler(method, url, **kw)`` that
-    returns a ``_Resp`` — so the real detector code path runs unchanged."""
+    returns a ``_Resp``, so the real detector code path runs unchanged."""
 
     def __init__(self, handler):
         self._h = handler
@@ -168,7 +168,7 @@ async def test_dangerous_method_webdav_success_is_flagged():
 @pytest.mark.asyncio
 async def test_dangerous_method_200_page_served_is_not_flagged():
     # A plain 200 that returns the page is the app IGNORING the method (Apache
-    # serves any verb PHP doesn't handle) — not a dangerous-method finding.
+    # serves any verb PHP doesn't handle), not a dangerous-method finding.
     # This was a real FP on DVWA, where DELETE /login.php returns 200 HTML.
     from heaven.vulnscan.web_fuzzer import _fuzz_verb_tampering
 
@@ -223,7 +223,7 @@ async def test_race_status_variance_not_flagged():
 
     def handler(method, url, **kw):
         calls["n"] += 1
-        # A spread of 200/403 with an identical success body — the classic admin
+        # A spread of 200/403 with an identical success body, the classic admin
         # panel that merely answers inconsistently. Must NOT be a race finding.
         return _Resp(status=200 if calls["n"] % 2 else 403, text="same-body")
 
@@ -262,7 +262,7 @@ async def test_race_divergent_successes_is_a_low_lead():
         #   concurrent+1..concurrent+4 → 4-sample serial baseline: stable
         #   concurrent+5..           → confirmation burst (concurrent): races again
         # A merely-dynamic page (divergent even serially) is still rejected by the
-        # stable-baseline check — see test_race_dynamic_page_not_flagged.
+        # stable-baseline check, see test_race_dynamic_page_not_flagged.
         if n <= concurrent:
             return _Resp(status=200, text=f"balance-{n}")
         if n <= concurrent + 4:
@@ -278,7 +278,7 @@ async def test_race_divergent_successes_is_a_low_lead():
 @pytest.mark.asyncio
 async def test_race_dynamic_page_not_flagged():
     """A page whose body varies on EVERY request (phpinfo, CSRF tokens,
-    timestamps) is dynamic, not racing — its divergence appears under a serial
+    timestamps) is dynamic, not racing, its divergence appears under a serial
     probe too, so it must never be flagged."""
     from heaven.vulnscan.advanced_attacks import RaceConditionDetector
 

@@ -1,19 +1,19 @@
-"""HEAVEN — Software Composition Analysis (SCA) benchmark scorer.
+"""HEAVEN: Software Composition Analysis (SCA) benchmark scorer.
 
 This is the SCA analogue of ``owasp_benchmark.py`` (which scores SAST against the
 OWASP Benchmark). It audits a small, multi-ecosystem corpus of KNOWN-vulnerable
 dependency manifests live against OSV.dev and scores the result against a curated
 ground truth (``ground_truth/sca.yaml``):
 
-* **recall** — of the curated must-find CVEs (permanent historical advisories
+* **recall**, of the curated must-find CVEs (permanent historical advisories
   whose affected range provably covers each pinned version), how many HEAVEN's
   ``sca_scanner.scan_path`` detects. Because the advisories are immutable, this
   number is stable across runs.
-* **precision control** — the ``patched/`` half of the corpus pins the versions
+* **precision control**, the ``patched/`` half of the corpus pins the versions
   that fixed each CVE. HEAVEN must report NONE of the must-find CVEs against
   them, proving it honours OSV's fixed ranges (a patched dependency is never
   flagged for a vulnerability it already resolved). A patched pin may still carry
-  newer, unrelated advisories — that is correct and deliberately not asserted.
+  newer, unrelated advisories, that is correct and deliberately not asserted.
 
 Nothing is installed or executed: the corpus is inert manifest text, and the
 audit is a set of read-only OSV lookups. The scorer raises :class:`OSVUnavailable`
@@ -37,7 +37,7 @@ REPORT = _HERE / "reports" / "sca_benchmark.md"
 # intentionally-vulnerable pins for real project dependencies and files Dependabot
 # alerts against the repo. The benchmark reads each fixture and parses it under its
 # logical manifest name, so the audit is byte-for-byte identical to scanning the
-# real file — only the on-disk filename differs.
+# real file, only the on-disk filename differs.
 _FIXTURE_SUFFIX = ".fixture"
 
 

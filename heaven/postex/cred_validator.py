@@ -1,8 +1,8 @@
 """
-HEAVEN — Credential reuse validator
+HEAVEN: Credential reuse validator
 
 Takes a list of discovered (user, password) tuples and tries each one
-against a list of target services to detect credential reuse — one of
+against a list of target services to detect credential reuse, one of
 the highest-impact post-ex findings.
 
 Supported services: SSH (asyncssh), HTTP Basic/Digest (aiohttp),
@@ -71,7 +71,7 @@ class CredentialValidator:
         """Try every credential against every target.
 
         Args:
-            credentials: list of (username, password) tuples — must be
+            credentials: list of (username, password) tuples, must be
                 pre-discovered, not guessed.
             targets:     list of (host, port, service) tuples. service is
                 one of: 'ssh', 'http-basic', 'http-digest', 'smb', 'winrm',
@@ -165,7 +165,7 @@ class CredentialValidator:
         if service == "http-basic":
             auth = aiohttp.BasicAuth(user, pwd)
         else:
-            # aiohttp doesn't ship a Digest auth client; try Basic — operator
+            # aiohttp doesn't ship a Digest auth client; try Basic, operator
             # can subclass to add real Digest support if they need it.
             auth = aiohttp.BasicAuth(user, pwd)
         async with aiohttp.ClientSession() as session:
@@ -203,7 +203,7 @@ class CredentialValidator:
 
         A successful ``login`` confirms the credential is valid on the host; we
         then list shares as read-only evidence. Bad creds surface as an impacket
-        ``SessionError`` (logon failure) and return ``None`` — no guessing."""
+        ``SessionError`` (logon failure) and return ``None``, no guessing."""
         try:
             from impacket.smbconnection import SMBConnection, SessionError  # type: ignore[import-not-found]
         except ImportError as e:
@@ -219,7 +219,7 @@ class CredentialValidator:
                 conn.login(u, pwd, domain)                     # raises SessionError on bad creds
                 try:
                     shares = [s["shi1_netname"][:-1] for s in conn.listShares()]
-                except Exception:  # noqa: BLE001 — login already proven; shares optional
+                except Exception:  # noqa: BLE001 - login already proven; shares optional
                     shares = []
                 return shares
             except SessionError:
@@ -249,7 +249,7 @@ class CredentialValidator:
 
         Optional dependency: if ``pywinrm`` is not installed this raises so the
         caller records it as an unsupported-service note rather than a silent
-        pass — HEAVEN never fabricates a WinRM result it cannot verify."""
+        pass, HEAVEN never fabricates a WinRM result it cannot verify."""
         try:
             import winrm  # type: ignore[import-not-found]
         except ImportError as e:
@@ -267,7 +267,7 @@ class CredentialValidator:
                 if res.status_code == 0:
                     return (res.std_out or b"").decode(errors="replace").strip()
                 return None
-            except Exception:  # noqa: BLE001 — auth failure / transport error → not a hit
+            except Exception:  # noqa: BLE001 - auth failure / transport error → not a hit
                 return None
 
         loop = asyncio.get_event_loop()
@@ -291,7 +291,7 @@ class CredentialValidator:
         A successful *authenticated* bind confirms the credential against the
         directory (e.g. an AD domain controller). We refuse empty passwords:
         RFC 4513 treats a simple bind with an empty password as an anonymous
-        "unauthenticated bind", which would falsely look like a success — so
+        "unauthenticated bind", which would falsely look like a success, so
         skipping it keeps the validator from ever overclaiming."""
         try:
             import ldap3  # type: ignore[import-not-found]
@@ -314,7 +314,7 @@ class CredentialValidator:
                     return None
                 try:
                     who = conn.extend.standard.who_am_i()
-                except Exception:  # noqa: BLE001 — bind already proven; whoami optional
+                except Exception:  # noqa: BLE001 - bind already proven; whoami optional
                     who = None
                 return who or user
             finally:
@@ -340,7 +340,7 @@ class CredentialValidator:
         """Validate a credential via Kerberos AS-REQ pre-authentication (impacket).
 
         Acquiring a TGT proves the password is valid against the domain WITHOUT
-        touching any application service — the cleanest possible cred check.
+        touching any application service, the cleanest possible cred check.
         Needs the realm, so the username must carry a domain (``DOMAIN\\user``
         or ``user@domain``); without one we raise a clear error rather than
         guess. A wrong password surfaces as ``KDC_ERR_PREAUTH_FAILED`` → no
@@ -364,7 +364,7 @@ class CredentialValidator:
             return None  # empty password can't yield a valid AS-REP; never overclaim
 
         # Error codes that mean "the credential is simply not valid" (as opposed
-        # to a network/KDC fault) — these are a clean no-hit, not an error.
+        # to a network/KDC fault), these are a clean no-hit, not an error.
         no_hit = {
             constants.ErrorCodes.KDC_ERR_PREAUTH_FAILED.value,       # bad password
             constants.ErrorCodes.KDC_ERR_C_PRINCIPAL_UNKNOWN.value,  # no such user

@@ -1,5 +1,5 @@
 """
-HEAVEN — CLI subpackage
+HEAVEN: CLI subpackage
 Defines the root `cli` Click group and wires all subcommand modules.
 
 The previous monolithic `heaven/main.py` (1380 lines) is now a thin shim
@@ -7,7 +7,7 @@ that re-exports `cli` from this package. Each subcommand lives in its own
 module here, registered via a `register(cli)` function.
 
 If click is not installed, `cli` becomes a minimal fallback that points
-the user at the install command — same behaviour as the old main.py.
+the user at the install command, same behaviour as the old main.py.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ logger = get_logger("cli")
 
 # rich-click presentation layer (optional). apply_rich_click() must run BEFORE
 # `import click` and before the subcommand modules are imported, so the patched
-# — and far prettier — Command/Group/Option classes get picked up by every
+#and far prettier, Command/Group/Option classes get picked up by every
 # decorator. No-op + graceful fallback to plain Click when rich-click is absent.
 # (The import itself lives in the top import block to satisfy E402.)
 HAS_RICH_CLICK = apply_rich_click()
@@ -68,7 +68,7 @@ if HAS_CLICK:
 
         def invoke(self, ctx):  # type: ignore[override]
             """Render uncaught errors as a friendly one-liner instead of a raw
-            Python traceback — unless --debug (or HEAVEN_DEBUG) is set, where the
+            Python traceback, unless --debug (or HEAVEN_DEBUG) is set, where the
             full trace is more useful. Click's own usage/abort errors pass through
             untouched (they're already friendly)."""
             import os as _os
@@ -77,7 +77,7 @@ if HAS_CLICK:
             except (click.exceptions.ClickException, click.exceptions.Exit,
                     click.exceptions.Abort, KeyboardInterrupt, SystemExit):
                 # click.exceptions.Exit is raised by --help / --version / ctx.exit()
-                # (including exit code 0) — these are normal control flow, not errors.
+                # (including exit code 0), these are normal control flow, not errors.
                 raise
             except Exception as e:  # noqa: BLE001
                 debug = bool(ctx.params.get("debug")) or \
@@ -110,12 +110,12 @@ if HAS_CLICK:
         # "just works" without having to remember `--config-file` or `source .env`.
         # This is the wiring that connects the CLI to the rest of the stack:
         # the Web-UI admin password (HEAVEN_ADMIN_PASSWORD / HEAVEN_ADMIN_USERNAME),
-        # the LLM keys (GEMINI/ANTHROPIC/OPENAI — without which `heaven autonomous`
+        # the LLM keys (GEMINI/ANTHROPIC/OPENAI, without which `heaven autonomous`
         # silently falls back to the rule-based planner), and the NVD / Shodan /
         # SIEM / ticketing settings all live in .env.
         #
         # `.env` is the single source of truth and is loaded with override=True,
-        # so it wins over any stale shell exports — editing `.env` (or the Web-UI
+        # so it wins over any stale shell exports, editing `.env` (or the Web-UI
         # password change that writes back to it) always takes effect on the next
         # run, with no "I changed it but a leftover `export` shadowed it" gotcha.
         # To intentionally override a value for one run, edit `.env` or point at a

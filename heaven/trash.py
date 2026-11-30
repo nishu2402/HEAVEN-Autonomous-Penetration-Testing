@@ -1,5 +1,5 @@
 """
-HEAVEN — Recycle Bin (soft-delete trash store).
+HEAVEN: Recycle Bin (soft-delete trash store).
 
 HEAVEN has two destructive deletes: removing a scan (its findings, checkpoints
 and report file) and removing an engagement (its whole SQLite DB). Both used to
@@ -243,7 +243,7 @@ def trash_engagement(name: str, *, by: Optional[str] = None,
         findings = int(stats.get("total_findings", 0) or 0)
         scans = int(stats.get("scans_run", 0) or 0)
         readable = True
-    except Exception:  # noqa: BLE001 — an unreadable store still gets binned, not lost
+    except Exception:  # noqa: BLE001 - an unreadable store still gets binned, not lost
         logger.debug("suppressed non-fatal exception", exc_info=True)
     # Only hard-delete when the store was READABLE and is genuinely empty. If
     # stats() raised (corrupt/odd schema) we must not treat it as empty: bin it so
@@ -299,7 +299,7 @@ def trash_scan(store, scan_id: str, *, engagement: str,
     it (the existing ``store.delete_scan`` runs last), so no read path anywhere
     else needs to change. Raises ``LookupError`` when the scan does not exist.
     """
-    with store._conn() as c:  # noqa: SLF001 — same-package pragmatic access
+    with store._conn() as c:  # noqa: SLF001 - same-package pragmatic access
         scan_row = c.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
         finding_rows = c.execute(
             "SELECT * FROM findings WHERE scan_id = ?", (scan_id,)).fetchall()

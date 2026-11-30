@@ -110,12 +110,16 @@ now falls back to a reachable local model on its own: if Ollama is running with 
 model pulled, the AI roles keep working on that local model instead of standing
 down to the deterministic floor. It is keyless and zero-config, probed once and
 cached, and pins a model that is actually installed (so it never 404s on a default
-tag you have not pulled). `heaven doctor` / the Health page show
-`fallback_active` when the primary is cooling down and a local model is carrying
-the AI work.
+tag you have not pulled). And if you have a second cloud provider configured (any
+other API key), HEAVEN tries that too, so a rate-limited free tier transfers
+straight to another available model: the local model first, then every other keyed
+cloud provider in turn, each on its own default model. `heaven doctor` / the Health
+page show `fallback_active` when the primary is cooling down and another model is
+carrying the AI work.
 
 ```ini
-# Default on. Set to 0 to keep the gateway strictly single-provider.
+# Default on. Covers both the local hop and other keyed cloud providers.
+# Set to 0 to keep the gateway strictly single-provider.
 HEAVEN_LLM_AUTO_FALLBACK=1
 # A local model is CPU-bound and pays a cold-start cost, so it gets a more
 # generous per-call ceiling than a cloud call (seconds; a cap, not the typical

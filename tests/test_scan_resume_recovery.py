@@ -1,4 +1,4 @@
-"""HEAVEN — scan lifecycle recovery: no zombie 'running' scans + web resume.
+"""HEAVEN: scan lifecycle recovery: no zombie 'running' scans + web resume.
 
 Locks in the fixes for the reported bug where a scan the app was closed on stayed
 "running" forever (a ticking clock nothing was driving) and could not be resumed
@@ -94,7 +94,7 @@ def test_cancel_of_persisted_zombie_marks_interrupted_and_keeps_checkpoints(clie
     st = _seed_running("zombie-eng", "zomb-1")
 
     # A persisted running scan with no live task (a killed-process zombie) must
-    # NOT be hard-deleted — that would destroy its resume checkpoints.
+    # NOT be hard-deleted, that would destroy its resume checkpoints.
     r = client.delete("/api/scans/zomb-1")
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "interrupted"

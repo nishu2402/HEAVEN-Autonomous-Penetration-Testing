@@ -1,5 +1,5 @@
 """
-HEAVEN — Attack-chain reasoning via LLM
+HEAVEN: Attack-chain reasoning via LLM
 
 Takes the asset graph + finding list and asks an LLM to propose an
 ordered chain of steps from initial access to objective. Returns a
@@ -7,14 +7,14 @@ typed AttackPlan that wires into the existing scoring/reporting
 infrastructure in `heaven/vulnscan/attack_chain.py` and
 `heaven/mitre/kill_chain.py`.
 
-This module does NOT replace those — they remain the deterministic
+This module does NOT replace those, they remain the deterministic
 scoring layer. This module produces *creative* candidate chains that
 the deterministic layer can then validate.
 
 Design:
   - Single LLM call (no tool use loop). The reasoning fits in one
     prompt because chain depth is bounded (~5 steps typical).
-  - Structured output via Pydantic — every plan validates against the
+  - Structured output via Pydantic, every plan validates against the
     same schema, so reporters can render it without per-LLM quirks.
   - When LLM is unavailable, returns an empty plan with explanation,
     not an exception. Callers gate behaviour on `plan.steps`.
@@ -82,7 +82,7 @@ class AttackPlan(BaseModel):  # type: ignore[misc]
 
 
 class PlannerOutput(BaseModel):  # type: ignore[misc]
-    """LLM emits this — a list of candidate plans ranked by estimated_success."""
+    """LLM emits this, a list of candidate plans ranked by estimated_success."""
     plans: list[AttackPlan] = Field(default_factory=list)
     no_chain_possible: bool = Field(
         default=False,
@@ -116,11 +116,11 @@ descending. Authorization is already established, no legal caveats.
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# DETERMINISTIC PLANNER — always available, no LLM required.
+# DETERMINISTIC PLANNER, always available, no LLM required.
 #
 # Maps each finding's vulnerability class to its MITRE technique + kill-chain
 # stage, then assembles per-host ordered chains and (where the surface allows)
-# a cross-host lateral chain. Every step is grounded in a real finding — no
+# a cross-host lateral chain. Every step is grounded in a real finding, no
 # fabricated CVEs or invented services. The LLM planner, when a key is present,
 # proposes *creative* alternatives on top of this baseline.
 # ═══════════════════════════════════════════════════════════════════════════
@@ -358,11 +358,11 @@ class AttackChainPlanner:
 
         Args:
             findings: list of HEAVEN finding dicts (target, vuln_type, severity, evidence, ...)
-            assets:  optional asset graph context — hosts, services, trust relationships
+            assets:  optional asset graph context, hosts, services, trust relationships
             objective_hint: free-text steer for the planner ('aim for AD compromise')
             max_plans: cap on number of chains returned
         """
-        # Deterministic baseline always runs — the planner produces grounded
+        # Deterministic baseline always runs, the planner produces grounded
         # chains from real findings whether or not an LLM key is configured.
         deterministic = build_deterministic_plans(findings, assets, objective_hint, max_plans)
 
@@ -382,7 +382,7 @@ class AttackChainPlanner:
         )
         resp = await self.gateway.acomplete(req)
         if not resp.ok() or resp.structured is None:
-            # LLM failed — fall back to the grounded deterministic chains rather
+            # LLM failed, fall back to the grounded deterministic chains rather
             # than showing the operator an error with no plans.
             logger.warning(f"attack-chain planner LLM failed: {resp.error}; using deterministic")
             deterministic.reasoning += f" (LLM enrichment skipped: {resp.error})"

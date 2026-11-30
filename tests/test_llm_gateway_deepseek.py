@@ -4,11 +4,11 @@ DeepSeek is a remote, OpenAI-compatible cloud API (https://api-docs.deepseek.com
 It rides the shared httpx `/chat/completions` path (`_call_local`/`_stream_local`)
 with zero extra SDK, but keeps CLOUD semantics: it needs a key, it is NOT in
 LOCAL_PROVIDERS, transient errors are retried, and the rate-limit circuit breaker
-applies. All mocked — no real network call. Pins:
+applies. All mocked, no real network call. Pins:
   * provider selection + auto-detect from DEEPSEEK_API_KEY;
   * default base URL https://api.deepseek.com, overridable via DEEPSEEK_BASE_URL;
   * curated model list (deepseek-chat / deepseek-reasoner);
-  * the API key rides an Authorization header only — never the request body;
+  * the API key rides an Authorization header only, never the request body;
   * mocked completion parses the OpenAI shape; mocked streaming parses SSE deltas;
   * the deterministic hybrid fallback and the 429 rate-limit breaker still fire;
   * the singleton fingerprint tracks DEEPSEEK_API_KEY / DEEPSEEK_BASE_URL.

@@ -1,4 +1,4 @@
-"""Phase 3 — single-packet race + business-logic abuse.
+"""Phase 3, single-packet race + business-logic abuse.
 
 The single-packet race detector must fire on a non-atomic check-then-act limit
 (coupon reuse) and stay silent on an atomic one and on an endpoint with no limit
@@ -99,7 +99,7 @@ async def test_static_resource_is_not_race_flagged():
     download (README.md, a PDF, JS/CSS, …): those are served identically and
     change no state, so a "limit overrun" there is only a connection/worker
     timing artifact. The guard is URL-based and short-circuits before any
-    request, so a server that WOULD look racy still yields nothing — and the
+    request, so a server that WOULD look racy still yields nothing, and the
     handler is proven never to be hit. Regression test for the DVWA live-lab
     false positives on /README.*.md and /docs/DVWA_v1.3.pdf."""
     hits = {"n": 0}
@@ -130,7 +130,7 @@ async def test_get_method_short_circuits_before_any_request():
     """A navigational GET link (DVWA instructions.php?doc=, /vulnerabilities/
     javascript/) must never be race-probed. The crawler records the method, the
     orchestrator threads it through critical_endpoints, and the detector short-
-    circuits on GET before sending a request — even on a dynamic path with NO
+    circuits on GET before sending a request, even on a dynamic path with NO
     static suffix that WOULD look racy under a forced POST. Regression test for
     the DVWA residual race false positives on dynamic reads."""
     hits = {"n": 0}
@@ -142,7 +142,7 @@ async def test_get_method_short_circuits_before_any_request():
         return web.Response(status=409, text="nope")
 
     app = web.Application()
-    # Dynamic reads, no static suffix — the _NONACTIONABLE_SUFFIXES guard does
+    # Dynamic reads, no static suffix, the _NONACTIONABLE_SUFFIXES guard does
     # not cover these; only the GET short-circuit does.
     app.router.add_route("*", "/vulnerabilities/javascript/", doc)
     app.router.add_route("*", "/instructions.php", doc)
@@ -220,7 +220,7 @@ async def test_numeric_tampering_detected_and_rejected_case_silent():
 @pytest.mark.asyncio
 async def test_numeric_validation_redisplay_is_not_flagged():
     # The endpoint re-renders at HTTP 200 and echoes the invalid value, but with a
-    # rejection message — it did NOT accept the value. Treating that echo as
+    # rejection message, it did NOT accept the value. Treating that echo as
     # "accepted" would be a false positive; the rejection-differential guard must
     # suppress it.
     async def redisplay(request):

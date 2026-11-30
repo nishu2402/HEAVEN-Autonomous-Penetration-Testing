@@ -1,10 +1,10 @@
-"""HEAVEN — tests for the two features wired in during the dead-code cleanup:
+"""HEAVEN: tests for the two features wired in during the dead-code cleanup:
 
-  * SBOM (CycloneDX) export — `heaven sbom` + GET /api/sbom. The generator was
+  * SBOM (CycloneDX) export, `heaven sbom` + GET /api/sbom. The generator was
     previously orphaned *and* expected an asset shape the scanner never emits;
     it now consumes the real `{host, open_ports:[...]}` shape and folds CVE
     findings into the SBOM's `vulnerabilities` section.
-  * AI-assisted remediation — `heaven remediate` + POST
+  * AI-assisted remediation, `heaven remediate` + POST
     /api/findings/{id}/remediation. Degrades to the knowledge-base remediation
     when no LLM key is set (so these tests need no network / API key).
 """

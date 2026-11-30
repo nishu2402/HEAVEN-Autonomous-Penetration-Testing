@@ -13,9 +13,9 @@ const CANDIDATES = [
   "/usr/bin/chromium-browser",
 ].filter(Boolean);
 const CHROME = CANDIDATES.find((p) => { try { return fs.existsSync(p); } catch { return false; } });
-if (!CHROME) { console.error("No Chrome found — set CHROME=<path>"); process.exit(1); }
+if (!CHROME) { console.error("No Chrome found, set CHROME=<path>"); process.exit(1); }
 
-const [, , svgPath, pngPath] = process.argv;
+const [,  svgPath, pngPath] = process.argv;
 if (!svgPath || !pngPath) { console.error("usage: node svg2png.mjs <in.svg> <out.png>"); process.exit(1); }
 
 const svg = fs.readFileSync(svgPath, "utf8");

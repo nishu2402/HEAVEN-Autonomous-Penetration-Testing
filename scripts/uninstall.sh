@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-#  HEAVEN — Autonomous Penetration Testing Framework
+#  HEAVEN: Autonomous Penetration Testing Framework
 #  Uninstaller v4.5.0
 #
 #  Removes: venv, CLI symlinks, shell RC PATH entries, egg-info, __pycache__
@@ -20,7 +20,7 @@ info() { echo -e "${CYAN}[*]${NC} $*"; }
 warn() { echo -e "${YELLOW}[!]${NC} $*"; }
 fail() { echo -e "${RED}[✗]${NC} $*"; }
 
-# Repo root — this script lives in scripts/, so resolve one level up.
+# Repo root, this script lives in scripts/, so resolve one level up.
 INSTALL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 echo ""
@@ -44,7 +44,7 @@ if [ -n "${SUDO_USER:-}" ]; then
         [ -d "${_gh:-}" ] && TARGET_HOME="$_gh"
     fi
 fi
-[ -d "$TARGET_HOME" ] || { fail "Cannot resolve home dir — aborting"; exit 1; }
+[ -d "$TARGET_HOME" ] || { fail "Cannot resolve home dir, aborting"; exit 1; }
 
 # ── Portable sed in-place ─────────────────────────────────────────────────────
 # GNU sed (Linux): sed -i 'expr' file
@@ -60,7 +60,7 @@ _sed_i() {
 
 # ── Step 1: Remove CLI symlinks / wrapper files ───────────────────────────────
 echo ""
-info "Step 1/5 — Removing CLI wrappers..."
+info "Step 1/5, Removing CLI wrappers..."
 
 _removed_wrapper=0
 for wrapper_path in \
@@ -88,15 +88,15 @@ done
 
 # ── Step 2: Remove PATH export + Tab-completion from shell RC files ────────────
 echo ""
-info "Step 2/5 — Removing PATH entries + Tab-completion from shell configs..."
+info "Step 2/5, Removing PATH entries + Tab-completion from shell configs..."
 
 # install.sh writes two things:
-#   1. a PATH block (# HEAVEN_BIN marker + export) — only in the PATH-fallback case
+#   1. a PATH block (# HEAVEN_BIN marker + export), only in the PATH-fallback case
 #   2. a Tab-completion block delimited by
 #        # >>> heaven completion >>>  …  # <<< heaven completion <<<
 #      (added by `heaven completion --install`; may exist even when the PATH
 #      block does not, e.g. a symlink install).
-# Earlier installer versions used: # HEAVEN — added by install.sh
+# Earlier installer versions used: # HEAVEN: added by install.sh
 
 _cleaned_rc=0
 for rc in \
@@ -110,7 +110,7 @@ do
     [ -f "$rc" ] || continue
     _touched=0
 
-    # (a) Tab-completion block — handled independently of the PATH block.
+    # (a) Tab-completion block, handled independently of the PATH block.
     if grep -q "^# >>> heaven completion >>>" "$rc" 2>/dev/null; then
         _sed_i '/^# >>> heaven completion >>>/,/^# <<< heaven completion <<</d' "$rc"
         _touched=1
@@ -154,7 +154,7 @@ rmdir "$TARGET_HOME/.config/heaven" 2>/dev/null || true
 
 # ── Step 3: Remove virtual environment ───────────────────────────────────────
 echo ""
-info "Step 3/5 — Removing virtual environment..."
+info "Step 3/5, Removing virtual environment..."
 
 if [ -d "$INSTALL_DIR/venv" ]; then
     rm -rf "$INSTALL_DIR/venv"
@@ -165,7 +165,7 @@ fi
 
 # ── Step 4: Remove Python build artifacts ────────────────────────────────────
 echo ""
-info "Step 4/5 — Removing Python build artifacts..."
+info "Step 4/5, Removing Python build artifacts..."
 
 # egg-info (created by pip install -e .)
 for ei in "$INSTALL_DIR"/heaven.egg-info "$INSTALL_DIR"/heaven_pentest.egg-info; do
@@ -201,7 +201,7 @@ ok "Build artifacts cleaned"
 
 # ── Step 5: Report on scan / engagement data ─────────────────────────────────
 echo ""
-info "Step 5/5 — Checking runtime data directories..."
+info "Step 5/5, Checking runtime data directories..."
 
 _has_data=0
 for dir in \
@@ -223,6 +223,15 @@ do
 done
 
 [ "$_has_data" -eq 0 ] && ok "No residual scan data found"
+
+# SecLists wordlists land in ~/.seclists when `heaven install-tools` provisioned
+# them, a large download outside the repo. Report it so it is not left behind
+# silently, but never auto-delete it (it may be shared with other tools); a
+# system/apt SecLists under /usr/share is left strictly alone.
+if [ -d "$TARGET_HOME/.seclists" ]; then
+    warn "Keeping SecLists wordlists: $TARGET_HOME/.seclists"
+    warn "  → Remove manually with: rm -rf \"$TARGET_HOME/.seclists\""
+fi
 
 # ── Summary ───────────────────────────────────────────────────────────────────
 echo ""

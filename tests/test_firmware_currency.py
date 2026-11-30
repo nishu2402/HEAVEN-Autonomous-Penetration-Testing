@@ -28,7 +28,7 @@ def _run(coro):
 
 def test_openssh_version_ignores_protocol_version():
     # The "2.0" in "SSH-2.0-OpenSSH_8.2p1" is the transport protocol, NOT the
-    # software version — the extractor must read 8.2, never 2.0.
+    # software version, the extractor must read 8.2, never 2.0.
     assert _openssh_version("ssh-2.0-openssh_8.2p1 ubuntu-4ubuntu0.11") == (8, 2)
     assert _openssh_version("openssh 9.6") == (9, 6)
     assert _openssh_version("openssh_7.4") == (7, 4)
@@ -108,7 +108,7 @@ def test_scan_eol_silent_on_current_openssh():
 
 def test_scan_eol_currency_gated_off_when_passive_disabled(monkeypatch):
     # With passive intel off (as in the suite default), the curated currency layer
-    # is silent — an old OpenSSH banner does not raise a finding.
+    # is silent, an old OpenSSH banner does not raise a finding.
     monkeypatch.setenv("HEAVEN_NO_PASSIVE_INTEL", "1")
     res = _run(eol.scan_eol_from_net(_net("OpenSSH", "8.2", "OpenSSH 8.2")))
     assert res["total"] == 0

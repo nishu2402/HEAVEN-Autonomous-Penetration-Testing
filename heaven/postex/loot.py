@@ -1,9 +1,9 @@
-"""HEAVEN — post-exploitation loot / credential harvester.
+"""HEAVEN: post-exploitation loot / credential harvester.
 
 Once HEAVEN has a shell on a host, the single highest-impact next step is to
 find *reusable* secrets: SSH keys, cloud credentials, kubeconfigs, database
 passwords, and secrets sitting in ``.env`` / history files. Those credentials
-are exactly what feeds the lateral-movement loop — harvest here, validate with
+are exactly what feeds the lateral-movement loop, harvest here, validate with
 :class:`~heaven.postex.cred_validator.CredentialValidator`, pivot with
 :mod:`heaven.postex.lateral`.
 
@@ -89,7 +89,7 @@ _SECRET_KEY_RE = re.compile(r"(pass|passwd|password|secret|token|api[_-]?key|_ke
 class LootItem:
     """One harvested loot record.
 
-    Plaintext credentials are stored **outside** the dataclass field list — see
+    Plaintext credentials are stored **outside** the dataclass field list, see
     :attr:`credentials`. This is deliberate: it means ``dataclasses.asdict()``,
     ``dataclasses.fields()``, and the default ``__repr__`` cannot reach them,
     so reflection-based serializers cannot accidentally leak plaintext.
@@ -124,7 +124,7 @@ class LootItem:
         self._credentials = []
 
     def __repr__(self) -> str:
-        # Redacted — never surfaces plaintext even in log lines / debuggers.
+        # Redacted, never surfaces plaintext even in log lines / debuggers.
         return (
             f"LootItem(category={self.category!r}, path={self.path!r}, "
             f"severity={self.severity!r}, "
@@ -453,7 +453,7 @@ class LootHarvester:
             return LootResult(host=host, user=username, success=False,
                               error="aborted: harvester not authorized")
         try:
-            import asyncssh  # type: ignore[import-not-found]  # noqa: F401 — import is the availability guard; connect() goes via ssh_safe
+            import asyncssh  # type: ignore[import-not-found]  # noqa: F401 - import is the availability guard; connect() goes via ssh_safe
         except ImportError:
             return LootResult(host=host, user=username, success=False,
                               error="asyncssh not installed, pip install asyncssh")

@@ -1,19 +1,19 @@
 """
-HEAVEN — Differential scanning
+HEAVEN: Differential scanning
 
 Compute the delta between two scans of the same engagement. Returns four
 buckets so the operator only spends attention on what changed:
 
-  - new        — first_seen between baseline-complete and current-complete
-  - resolved   — last_seen before current-start (no longer appearing)
-  - regressed  — status was 'fixed'/'false_positive'/'accepted_risk', but
+  - new, first_seen between baseline-complete and current-complete
+  - resolved, last_seen before current-start (no longer appearing)
+  - regressed, status was 'fixed'/'false_positive'/'accepted_risk', but
                  the finding has been re-observed in current (last_seen
                  >= current_scan.started_at). URGENT bucket.
-  - unchanged  — present in both timeframes, status still open / verified
+  - unchanged, present in both timeframes, status still open / verified
 
 NOTE on the engagement model: HEAVEN dedupes findings globally on a
 content-hash (target + vuln_type + param + endpoint). That means we
-CANNOT diff by `scan_id` directly — the row's scan_id is just the
+CANNOT diff by `scan_id` directly, the row's scan_id is just the
 most-recent scan that observed the finding. Instead we anchor the diff
 on the scans' `started_at` / `completed_at` timestamps and use
 `first_seen_at` / `last_seen_at` on the finding rows.
@@ -88,7 +88,7 @@ class DiffReport:
 
     @property
     def regressed_critical_or_high(self) -> int:
-        """Most-important number — fixes that came back."""
+        """Most-important number, fixes that came back."""
         return sum(1 for r in self.regressed if r.severity in ("critical", "high"))
 
     def risk_drift(self) -> dict[str, Any]:
@@ -143,7 +143,7 @@ class DiffReport:
             "new": [_row_dict(r) for r in self.new],
             "resolved": [_row_dict(r) for r in self.resolved],
             "regressed": [_row_dict(r) for r in self.regressed],
-            # `unchanged` can be huge — caller asks for it explicitly via
+            # `unchanged` can be huge, caller asks for it explicitly via
             # include_unchanged=True if they want the full inventory
         }
 
@@ -212,19 +212,19 @@ def compute_diff(
     for f in all_findings:
         first = f.first_seen_at or ""
         last = f.last_seen_at or first
-        # NEW — first observed after the baseline scan completed
+        # NEW, first observed after the baseline scan completed
         if first > base_completed:
             report.new.append(_finding_to_row(f))
             continue
-        # RESOLVED — not seen since before the current scan started
+        # RESOLVED, not seen since before the current scan started
         if last < curr_started:
             report.resolved.append(_finding_to_row(f))
             continue
-        # REGRESSED — dispositioned closed but observed again
+        # REGRESSED, dispositioned closed but observed again
         if f.status in ("fixed", "false_positive", "accepted_risk"):
             report.regressed.append(_finding_to_row(f))
             continue
-        # UNCHANGED — still present, still open
+        # UNCHANGED, still present, still open
         report.unchanged.append(_finding_to_row(f))
 
     return report
@@ -241,7 +241,7 @@ def _scan_meta(engagement_store, scan_id: str) -> Optional[dict]:
 
 
 def _all_findings(engagement_store) -> list:
-    """Pull every finding row in the engagement (no scan_id filter — global)."""
+    """Pull every finding row in the engagement (no scan_id filter, global)."""
     with engagement_store._conn() as c:
         rows = c.execute("SELECT * FROM findings").fetchall()
         return [engagement_store._row_to_finding(r) for r in rows]

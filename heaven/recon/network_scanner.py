@@ -1,5 +1,5 @@
 """
-HEAVEN — Async TCP/UDP Network Scanner
+HEAVEN: Async TCP/UDP Network Scanner
 High-concurrency port scanning with service fingerprinting, banner grabbing,
 OS detection heuristics, evasion engine integration, and CTF flag capture.
 Uses asyncio with semaphore throttling.
@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import Any, Optional
 
 # nmap output is ours (we ran the subprocess), but parse it through defusedxml
-# anyway — defence in depth costs nothing and a compromised/mitm'd nmap binary
+# anyway, defence in depth costs nothing and a compromised/mitm'd nmap binary
 # or a crafted scan target can't turn XML parsing into an XXE on this host.
 # ET is still imported for its ParseError type below.
 from defusedxml.ElementTree import fromstring as _safe_xml_fromstring
@@ -43,7 +43,7 @@ SERVICE_FINGERPRINTS: dict[int, str] = {
     3306: "mysql", 3389: "rdp", 5432: "postgresql", 5900: "vnc", 6379: "redis",
     8080: "http-proxy", 8443: "https-alt", 8888: "http-alt", 9200: "elasticsearch",
     27017: "mongodb",
-    # Shared-hosting / cPanel & WHM control-plane ports — extremely common on
+    # Shared-hosting / cPanel & WHM control-plane ports, extremely common on
     # web hosts (Bluehost, HostGator, etc.) and a real admin-login attack
     # surface. Previously unlabelled, so a scan of a cPanel host showed them (if
     # at all) as generic "unknown".
@@ -97,16 +97,16 @@ class HostResult:
     honeypot_indicators: list[str] = field(default_factory=list)
     # ── Layer-2 / device identity ─────────────────────────────────────────────
     # Every value comes straight from nmap and is blank when nmap did not observe
-    # it — never fabricated (same contract as os_guess).
+    # it, never fabricated (same contract as os_guess).
     #   mac_address        : from the ARP <address addrtype="mac"> reply. Only
     #                        present when the target is on the SAME local subnet
     #                        AND the scan had raw-socket privileges; empty for any
     #                        routed / remote host (there is no MAC to see).
     #   mac_vendor         : OUI manufacturer nmap resolved for that MAC.
-    #   device_name        : the host's name — NetBIOS/SMB computer name (a
+    #   device_name        : the host's name, NetBIOS/SMB computer name (a
     #                        machine's own advertised name) or a reverse-DNS PTR.
     #   device_name_source : "netbios" | "ptr"  (how device_name was learned)
-    #   device_type        : device role — nmap -O <osclass type> (fingerprinted)
+    #   device_type        : device role, nmap -O <osclass type> (fingerprinted)
     #                        or a conservative MAC-vendor category.
     #   device_type_source : "nmap" | "mac-vendor"
     mac_address: str = ""
@@ -125,7 +125,7 @@ class HostResult:
     closed_ports: int = 0
     perimeter: dict = field(default_factory=dict)
     # ── NetBIOS node-status (UDP/137) enrichment ──────────────────────────────
-    # Populated from a best-effort NBSTAT query on a LAN target — the real,
+    # Populated from a best-effort NBSTAT query on a LAN target, the real,
     # observed name table a Windows host answers even when its TCP ports
     # (135/139/445/3389) are firewall-filtered. Carries computer_name / workgroup
     # / mac_address / file_sharing / is_domain_controller. Empty off-LAN or when
@@ -142,13 +142,15 @@ def parse_port_range(port_spec: str) -> list[int]:
         "22,80,443"      -> [22, 80, 443]
         "1-1024"         -> [1, 2, ..., 1024]
         "22,80,1000-1010"-> mix of singles and ranges
+        "-"              -> [1..65535] (nmap "all ports" shorthand)
 
     Rules:
         - Ports must be 1..65535. Anything outside is rejected with ValueError.
         - Reversed ranges ("1000-22") are normalized.
         - Whitespace tolerated. Empty parts ("80,,443") tolerated.
         - Duplicates collapsed.
-        - "*" or "all" expands to [1..65535] (use with caution).
+        - "*", "all" or a bare "-" expands to [1..65535] (use with caution).
+          Partial open-ended ranges ("80-", "-80") are rejected; be explicit.
 
     Raises:
         ValueError on malformed input or out-of-range ports.
@@ -157,7 +159,12 @@ def parse_port_range(port_spec: str) -> list[int]:
         raise ValueError("port_spec must be a non-empty string")
 
     spec = port_spec.strip().lower()
-    if spec in ("*", "all"):
+    # "*", "all" and a bare "-" are the all-ports shorthands. The bare "-" is
+    # nmap's "scan every port" idiom; before this it split into two empty
+    # strings, raised int(""), and failed the whole Network Reconnaissance task,
+    # leaving an empty report that read like a clean target. Partial open-ended
+    # ranges ("80-", "-80") remain rejected on purpose: give an explicit range.
+    if spec in ("*", "all", "-"):
         return list(range(1, 65536))
 
     ports: set[int] = set()
@@ -210,7 +217,7 @@ def guess_os_from_ttl(ttl: int) -> str:
 # nmap's -O (TCP/IP stack fingerprint) and its SYN/UDP scans (-sS/-sU) all need
 # raw-socket access. Running -O unprivileged makes nmap abort the whole scan
 # ("requires root privileges … QUITTING!"), so we only add those flags when we
-# are *certain* we have the privileges — as root/Administrator directly, or via
+# are *certain* we have the privileges, as root/Administrator directly, or via
 # passwordless sudo. When we can't, we fall back to service/TTL heuristics that
 # are always labelled unconfirmed, never presented as a real fingerprint.
 
@@ -224,10 +231,10 @@ def _have_admin_privileges() -> bool:
             return geteuid() == 0
         except OSError:
             return False
-    try:  # Windows: no geteuid — check for an elevated token
+    try:  # Windows: no geteuid, check for an elevated token
         import ctypes
         return bool(ctypes.windll.shell32.IsUserAnAdmin())  # type: ignore[attr-defined]
-    except Exception:  # noqa: BLE001 — any failure = assume unprivileged
+    except Exception:  # noqa: BLE001 - any failure = assume unprivileged
         return False
 
 
@@ -237,9 +244,9 @@ def _nmap_sudo_prefix() -> tuple[str, ...]:
     or ``()`` when sudo shouldn't/can't be used.
 
     Policy comes from ``HEAVEN_NMAP_SUDO``:
-        auto (default) — use ``sudo -n nmap`` only when passwordless sudo works
-        always         — always prepend ``sudo -n``
-        never          — never use sudo
+        auto (default), use ``sudo -n nmap`` only when passwordless sudo works
+        always, always prepend ``sudo -n``
+        never, never use sudo
 
     ``sudo -n`` never prompts: it fails immediately if a password would be
     required, so this neither blocks nor handles a credential. Cached per
@@ -273,12 +280,12 @@ def _egress_nmap() -> tuple[list[str], bool]:
     force_connect)``. Under a proxy/Tor egress nmap must run a TCP *connect*
     scan (raw SYN/UDP/OS can't traverse a proxy) wrapped in proxychains so its
     TCP exits via the egress. Returns ``([], False)`` for off / WireGuard tunnel
-    modes — a tunnel carries raw nmap transparently, so nothing changes."""
+    modes, a tunnel carries raw nmap transparently, so nothing changes."""
     try:
         from heaven.net import egress as _egress
         if _egress.nmap_forces_connect_scan():
             return _egress.proxychains_prefix(), True
-    except Exception:  # noqa: BLE001 — egress must never break the scan
+    except Exception:  # noqa: BLE001 - egress must never break the scan
         logger.debug("egress nmap adjustment skipped", exc_info=True)
     return [], False
 
@@ -288,7 +295,7 @@ _egress_block_warned = False
 
 def _egress_port_scan_blocked() -> bool:
     """Fail-closed: under a proxy/Tor egress with the kill-switch on and no
-    proxychains, a port scan would leak the real IP — so skip it (nuclei + HTTP
+    proxychains, a port scan would leak the real IP, so skip it (nuclei + HTTP
     checks still route via the proxy; use WireGuard for full coverage). Warns
     once so the operator understands why the port scan is empty."""
     global _egress_block_warned
@@ -303,22 +310,22 @@ def _egress_port_scan_blocked() -> bool:
                     "IP. Install proxychains-ng, or use WireGuard tunnel mode, "
                     "or disable the kill-switch to allow a direct port scan.")
             return True
-    except Exception:  # noqa: BLE001 — egress must never break the scan
+    except Exception:  # noqa: BLE001 - egress must never break the scan
         logger.debug("egress port-scan guard skipped", exc_info=True)
     return False
 
 
 @functools.lru_cache(maxsize=1)
 def scan_capability() -> dict:
-    """Report whether nmap can run *privileged* scans on this host, and — when it
-    can't — the exact, platform-correct one-time command to enable them.
+    """Report whether nmap can run *privileged* scans on this host, and, when it
+    can't, the exact, platform-correct one-time command to enable them.
 
     SYN (``-sS``), UDP (``-sU``) and OS fingerprinting (``-O``) all need raw
     sockets. When those are unavailable HEAVEN still finds open ports via a TCP
     connect scan and infers the OS from TTL/service heuristics (always labelled
     unconfirmed), so the scan degrades honestly rather than failing. This exposes
     that state to the CLI/web/report so the operator sees *why* results are
-    limited and *how* to unlock the rest — instead of a silent quality drop.
+    limited and *how* to unlock the rest, instead of a silent quality drop.
 
     ``remedy`` is empty when already privileged. Cached: the answer (root token /
     passwordless-sudo availability / platform) can't change mid-process.
@@ -399,7 +406,7 @@ def _friendly_windows_from_cpe(c: str) -> str:
 
 def _os_name_from_cpe(cpe: str) -> str:
     """Map an OS-level CPE (``cpe:/o:…`` / ``cpe:2.3:o:…``) to a friendly OS
-    name. Returns '' for application CPEs or anything we can't confidently map —
+    name. Returns '' for application CPEs or anything we can't confidently map,
     we never guess an OS we didn't actually see evidence for.
 
     Windows CPEs keep their release (``windows_10`` → "Windows 10") so an
@@ -431,12 +438,12 @@ def _os_name_from_cpe(cpe: str) -> str:
 
 
 def _os_from_service_evidence(ostypes: list[str], os_cpes: list[str]) -> str:
-    """Infer the OS from nmap's *service-detection* evidence — the ``ostype``
+    """Infer the OS from nmap's *service-detection* evidence, the ``ostype``
     attribute and OS-level CPEs that ``-sV`` reports without needing root.
 
     This is a real, observed signal (e.g. an OpenSSH banner advertising Ubuntu),
     far more specific than a TTL bucket, but it reflects what the *service*
-    claims rather than a stack fingerprint — so callers still label it as an
+    claims rather than a stack fingerprint, so callers still label it as an
     unconfirmed heuristic. Returns '' when there's no evidence at all.
     """
     from collections import Counter
@@ -455,7 +462,7 @@ def _os_from_service_evidence(ostypes: list[str], os_cpes: list[str]) -> str:
 # fingerprint). An SSH/HTTP/SMTP banner routinely carries the distribution
 # ("Debian", "Ubuntu"), which pins the OS family without raw sockets. Kept high-
 # signal and unambiguous; the SMB service *name* ("microsoft-ds") is deliberately
-# NOT a Windows token — Samba on Linux serves microsoft-ds too, and treating it
+# NOT a Windows token, Samba on Linux serves microsoft-ds too, and treating it
 # as Windows is exactly the false positive this guards against.
 _UNIX_BANNER_TOKENS: tuple[str, ...] = (
     "debian", "ubuntu", "linux", "centos", "red hat", "redhat", "fedora",
@@ -473,7 +480,7 @@ def _os_hint_from_banners(open_ports: list) -> str:
 
     Returns ``"Linux"`` / ``"Unix"`` / ``"Windows"`` when a banner carries an
     unambiguous OS token, else ``""``. This is a real observed signal (the
-    service told us its distribution), so callers treat it as a heuristic — but
+    service told us its distribution), so callers treat it as a heuristic, but
     crucially it is strong enough to VETO a NetBIOS "Windows" guess on a host
     that is plainly a Unix box running Samba.
     """
@@ -487,7 +494,7 @@ def _os_hint_from_banners(open_ports: list) -> str:
         if any(tok in blob for tok in _UNIX_BANNER_TOKENS):
             unix_hit = True
         elif any(tok in blob for tok in _WINDOWS_BANNER_TOKENS):
-            # A genuine Windows banner (IIS, "Windows", HTTPAPI) — but only trust
+            # A genuine Windows banner (IIS, "Windows", HTTPAPI), but only trust
             # it when nothing on the host contradicts it with a Unix token.
             return "Windows"
     if unix_hit:
@@ -500,7 +507,7 @@ def _os_hint_from_banners(open_ports: list) -> str:
 # Conservative OUI-vendor → device-type map. Keyed on a lowercased fragment of
 # the vendor string nmap resolves from the MAC's OUI. The OUI is a real,
 # manufacturer-assigned identifier, but it names the *maker*, not a proven device
-# role — so callers label anything derived here "(per MAC vendor)" and never as a
+# role, so callers label anything derived here "(per MAC vendor)" and never as a
 # stack fingerprint. Deliberately small and high-signal: an unrecognised vendor
 # returns '' rather than a guess. Order matters (most-specific fragment first).
 _MAC_VENDOR_DEVICE_TYPES: list[tuple[str, str]] = [
@@ -536,7 +543,7 @@ _MAC_VENDOR_DEVICE_TYPES: list[tuple[str, str]] = [
 def _device_type_from_mac_vendor(vendor: str) -> str:
     """Map a MAC OUI vendor to a conservative device category; '' when unknown.
 
-    A real, manufacturer-assigned signal — but a hint about the *maker*, so the
+    A real, manufacturer-assigned signal, but a hint about the *maker*, so the
     caller labels it "(per MAC vendor)" and never as a fingerprint. An
     unrecognised vendor returns '' (we never guess a role we didn't see evidence
     for).
@@ -551,7 +558,7 @@ def _device_type_from_mac_vendor(vendor: str) -> str:
 
 
 # Conservative open-port → device-role map. A device's ROLE is strongly implied by
-# the services it exposes — a box answering 3389/445 is a Windows host, one on
+# the services it exposes, a box answering 3389/445 is a Windows host, one on
 # 9100/515/631 is a printer, 502/102/44818 is an industrial controller. This is a
 # real observed signal (the ports actually answered), but it infers a role rather
 # than fingerprinting the stack, so callers label anything derived here
@@ -559,13 +566,13 @@ def _device_type_from_mac_vendor(vendor: str) -> str:
 # most-specific first; the first rule whose ports are all present (for an "all"
 # rule) or any port is present (for an "any" rule) wins.
 #   (label, {ports}, mode)  where mode is "any" (one port suffices) or
-#   "all" (every listed port must be open — a stronger, less ambiguous signal).
+#   "all" (every listed port must be open, a stronger, less ambiguous signal).
 _SERVICE_DEVICE_TYPES: list[tuple[str, set[int], str]] = [
     ("industrial control system", {502}, "any"),       # Modbus
     ("industrial control system", {102}, "any"),        # Siemens S7
     # EtherNet/IP: key on 44818 (explicit-messaging TCP port), which real CIP
     # devices virtually always expose. Port 2222 (implicit messaging) is NOT a
-    # usable sole signal — it is overwhelmingly SSH-alt / cPanel's SSH in the
+    # usable sole signal, it is overwhelmingly SSH-alt / cPanel's SSH in the
     # wild, so triggering on 2222 alone misclassified ordinary web/cPanel hosts
     # (e.g. a Bluehost box with an alternate SSH port) as industrial controllers.
     ("industrial control system", {44818}, "any"),  # EtherNet/IP (explicit msg)
@@ -601,7 +608,7 @@ def _device_type_from_services(ports: list[int]) -> str:
     conclusive.
 
     A real, observed signal (these ports actually answered) but an inference
-    about the device's role, not a stack fingerprint — the caller labels it
+    about the device's role, not a stack fingerprint, the caller labels it
     "(inferred from services)" so it is never read as an nmap classification. A
     port set that matches nothing high-signal returns '' (we never guess a role we
     can't back with a service)."""
@@ -624,7 +631,7 @@ def _netbios_name_from_script(script_id: str, output: str) -> str:
     Handles the two default host scripts that advertise a machine's own name:
     ``nbstat`` (``NetBIOS name: WIN-ABC123``) and ``smb-os-discovery``
     (``NetBIOS computer name: WIN-ABC`` / ``Computer name: host.example.com``).
-    Any other script, or output we can't confidently parse, yields '' — a name is
+    Any other script, or output we can't confidently parse, yields '', a name is
     never invented. The result is trimmed of a trailing NetBIOS/AD suffix.
     """
     import re
@@ -648,12 +655,12 @@ def _os_from_smb_script(script_id: str, output: str) -> str:
     """Pull a precise OS string out of an nmap ``smb-os-discovery`` host script.
 
     This NSE script runs under ``-sC`` **without root** and reports the host's
-    OWN, SMB-advertised operating system — e.g. ``OS: Windows 10 Pro 19041
+    OWN, SMB-advertised operating system, e.g. ``OS: Windows 10 Pro 19041
     (Windows 10 Pro 6.3)``. That is far more specific than the generic "Windows"
     a TTL bucket or a version-less OS CPE yields, and it is exactly what the EOL
     scanner needs to recognise an end-of-life release (Windows 10, Server 2012,
     …). We read the ``OS:`` line first, then fall back to the ``OS CPE:`` line.
-    Anything we can't confidently parse yields '' — the OS is never invented.
+    Anything we can't confidently parse yields '', the OS is never invented.
     """
     import re
     sid = (script_id or "").lower()
@@ -706,7 +713,7 @@ def _nmap_timing_args(stealth_level: str) -> list[str]:
 
     * **Every level must actually finish.** The old paranoid floor of
       ``--min-rate 10`` (10 packets/sec) meant a real port range could never
-      complete inside the scan's time budget — the whole host was cancelled and
+      complete inside the scan's time budget, the whole host was cancelled and
       returned ZERO ports, so a paranoid scan produced *different* (empty)
       results than a normal one against the same target. The floors below keep
       the progressively-quieter ``-T`` templates (which provide the real IDS
@@ -734,14 +741,14 @@ _EVASION_SOURCE_PORTS = ("53", "88", "80")
 
 def _nmap_evasion_args(raw_capable: bool, *, intensity: str = "standard") -> list[str]:
     """Firewall/IDS-evasion nmap flags for an AUTHORIZED re-probe of a filtered
-    host — the standard nmap techniques for getting probes past a packet filter
+    host, the standard nmap techniques for getting probes past a packet filter
     (RFC-legal, the same ones ``nmap`` documents).
 
     ``intensity`` selects how aggressive the reshaping is:
 
-    * ``"standard"`` — fragmentation, a trusted source port, light padding and a
+    * ``"standard"``, fragmentation, a trusted source port, light padding and a
       handful of decoys. The default; effective against simple stateful filters.
-    * ``"aggressive"`` — smaller MTU fragmentation, heavier randomised padding and
+    * ``"aggressive"``, smaller MTU fragmentation, heavier randomised padding and
       a larger decoy cloud, for a filter that resisted the standard pass.
 
     Raw-socket-gated: packet fragmentation (``-f`` / ``--mtu``), padding
@@ -749,7 +756,7 @@ def _nmap_evasion_args(raw_capable: bool, *, intensity: str = "standard") -> lis
     scans, so they are added only when we can run privileged. An unprivileged
     connect scan can still source from a trusted port, which defeats naive
     port-based ACLs on most platforms. Nothing here spoofs the source IP address
-    or forges credentials — it only reshapes our own probes so a default-drop
+    or forges credentials, it only reshapes our own probes so a default-drop
     filter is more likely to pass them.
     """
     if not raw_capable:
@@ -761,14 +768,14 @@ def _nmap_evasion_args(raw_capable: bool, *, intensity: str = "standard") -> lis
         return [
             "--mtu", "16",           # fragment into 16-byte chunks (below -f's 8*n)
             "--data-length", "50",   # heavier padding past fixed-length heuristics
-            "--source-port", "53",   # source from DNS/53 — frequently allowed
+            "--source-port", "53",   # source from DNS/53, frequently allowed
             "-D", "RND:10",          # 10 random decoys bury the real source
             "--randomize-hosts",     # non-linear host order across a sweep
         ]
     return [
         "-f",                    # fragment IP headers so signature filters miss them
         "--data-length", "24",   # pad probes past fixed-length-packet heuristics
-        "--source-port", "53",   # source from DNS/53 — frequently allowed outbound
+        "--source-port", "53",   # source from DNS/53, frequently allowed outbound
         "-D", "RND:6",           # 6 random decoys obscure which source is the scanner
     ]
 
@@ -780,11 +787,11 @@ def _nmap_technique_args(scan_type: str, raw_capable: bool) -> Optional[list[str
     These are the classic techniques for characterising and slipping past a
     firewall that a plain SYN/connect scan can't see through:
 
-    * ``"ack"`` (``-sA``) — an ACK probe is never "open/closed", only
+    * ``"ack"`` (``-sA``), an ACK probe is never "open/closed", only
       ``unfiltered`` vs ``filtered``. It maps *which ports a stateful firewall
       lets through* and tells a stateful filter (all filtered) apart from a
       stateless one (some unfiltered), without ever completing a handshake.
-    * ``"fin"`` (``-sF``) / ``"null"`` (``-sN``) / ``"xmas"`` (``-sX``) — probes
+    * ``"fin"`` (``-sF``) / ``"null"`` (``-sN``) / ``"xmas"`` (``-sX``), probes
       with no SYN flag sail past a filter (or a stateless ACL) that only blocks
       SYN packets; a closed port answers RST, an open|filtered port stays silent,
       so a genuinely-open port that a SYN scan showed as "filtered" is revealed.
@@ -803,7 +810,7 @@ def _nmap_technique_args(scan_type: str, raw_capable: bool) -> Optional[list[str
 
 
 # Ports whose services typically greet with a banner the instant a connection
-# opens — worth a short read to capture a version string in the pure-Python
+# opens, worth a short read to capture a version string in the pure-Python
 # (no-nmap) path. HTTP-family ports get a minimal HEAD request instead.
 _BANNER_READ_PORTS: frozenset[int] = frozenset({
     21, 22, 23, 25, 79, 110, 143, 465, 587, 990, 2121, 3306, 5432,
@@ -846,9 +853,9 @@ async def _grab_banner(host: str, port: int, timeout: float) -> str:
             with contextlib.suppress(OSError, asyncio.TimeoutError):
                 await writer.drain()
         # First read: most services (FTP/SSH/SMTP/VNC/POP/IMAP/…) greet the
-        # instant the socket opens. Read once, then — for services that either
+        # instant the socket opens. Read once, then, for services that either
         # greet across several lines (FTP's multi-line 220) or need a nudge (IRC)
-        # — do a short follow-up read so the version-bearing line is not missed.
+        #do a short follow-up read so the version-bearing line is not missed.
         with contextlib.suppress(OSError, asyncio.TimeoutError):
             data = await asyncio.wait_for(reader.read(512), timeout=read_timeout)
         if port in _IRC_PORTS:
@@ -895,7 +902,7 @@ async def _grab_banner(host: str, port: int, timeout: float) -> str:
     text = data.decode("utf-8", "replace").strip()
     if port in _HTTP_LIKE_PORTS and text:
         # Surface just the Server header (or the status line) rather than a wall
-        # of HTML — that's the version-bearing part.
+        # of HTML, that's the version-bearing part.
         server = status = ""
         for line in text.splitlines():
             if line.lower().startswith("server:"):
@@ -904,7 +911,7 @@ async def _grab_banner(host: str, port: int, timeout: float) -> str:
                 status = line.strip()
         text = server or status or text.splitlines()[0]
     elif port in _IRC_PORTS and text:
-        # Prefer the VERSION reply line ("351 …") — it carries the build — over
+        # Prefer the VERSION reply line ("351 …"), it carries the build, over
         # the connect-time NOTICE noise.
         for line in text.splitlines():
             if " 351 " in line or line.strip().startswith("351") or "unreal" in line.lower():
@@ -922,14 +929,14 @@ async def _python_connect_scan(
     timeout: float = 2.0,
     stealth_level: str = "normal",
 ) -> list[PortResult]:
-    """Pure-Python TCP connect scan — the no-nmap fallback.
+    """Pure-Python TCP connect scan, the no-nmap fallback.
 
     Guarantees a full-range sweep still genuinely covers *every* requested port
     (not just a handful) when nmap isn't installed, instead of the scanner
     returning nothing. Every result is a REAL observation: a port is reported
     ``open`` only when the OS completed a TCP handshake to it; the service name
     comes from the well-known port map and any banner is read live from the
-    socket. No port, state, service or banner is ever invented — the honest
+    socket. No port, state, service or banner is ever invented, the honest
     trade-off vs nmap is no ``-sV`` version depth or ``-O`` OS fingerprint.
     """
     if not ports:
@@ -955,7 +962,7 @@ async def _python_connect_scan(
     probed = await asyncio.gather(*[_probe(p) for p in ports])
     open_ports = sorted(p for p in probed if p is not None)
 
-    # Banner-grab only the (few) open ports — cheap, and adds real version data.
+    # Banner-grab only the (few) open ports, cheap, and adds real version data.
     banners: dict[int, str] = {}
     grab = [p for p in open_ports if p in _BANNER_READ_PORTS or p in _HTTP_LIKE_PORTS]
     if grab:
@@ -983,7 +990,7 @@ async def _connect_probe_states(
     """State-aware TCP-connect probe: returns ``(open_ports, filtered, closed)``.
 
     A plain connect scan only reports what's *open*. This variant also classifies
-    the unopened ports the way nmap does — the crucial firewall signal — by
+    the unopened ports the way nmap does, the crucial firewall signal, by
     reading WHY each connect failed:
 
     * ``ConnectionRefusedError`` (a TCP RST) → the port is **closed**; the host is
@@ -994,7 +1001,7 @@ async def _connect_probe_states(
 
     So on a host that answers nothing on TCP yet is clearly up (it replied to
     NBSTAT / ARP), a wall of ``filtered`` vs almost no ``closed`` is exactly what
-    lets :func:`classify_perimeter` say "packet-filtering firewall" — and it now
+    lets :func:`classify_perimeter` say "packet-filtering firewall", and it now
     works even when nmap timed out before emitting its own tallies. Real
     observations only; nothing is invented.
     """
@@ -1058,7 +1065,7 @@ async def _connect_scan_fallback(
     """Reliable connect-scan recovery for when nmap comes back with no open ports.
 
     Runs in two stages so a live host is fully covered while a genuinely dead /
-    silent one is ruled out fast — important because this may run per-host inside
+    silent one is ruled out fast, important because this may run per-host inside
     a CIDR sweep:
 
     1. Probe the curated high-value service ports first (FTP/SSH/SMTP/HTTP/SMB/
@@ -1066,15 +1073,15 @@ async def _connect_scan_fallback(
        alive. If NONE answer, and ``assume_up`` is False, we stop and report
        nothing, so a dead or fully silent host never pays for a full-range sweep
        and no port is invented.
-    2. Once the host has proven itself alive — or the caller passed ``assume_up``
+    2. Once the host has proven itself alive, or the caller passed ``assume_up``
        because it already KNOWS the host is up (a focused scan of explicitly-named
-       targets) — we sweep the *rest* of the requested range, so a genuinely-open
+       targets), we sweep the *rest* of the requested range, so a genuinely-open
        uncommon port is never missed. Without this, a hardened host that answers
        only on an uncommon port (e.g. a filtered Windows box exposing solely
        5357/wsdapi) would be reported as "0 open ports / 0 findings" despite a
        live, open service.
 
-    Every result is a real completed TCP handshake — no port, service or banner is
+    Every result is a real completed TCP handshake, no port, service or banner is
     ever fabricated. This is what keeps a live, service-rich box (a full
     ``-sV -sC`` sweep of which nmap could not finish in its host-timeout) from
     being reported as "0 findings".
@@ -1084,7 +1091,7 @@ async def _connect_scan_fallback(
     port_set = set(ports)
     common = sorted(port_set & _ALWAYS_PROBE_PORTS)
     if not common:
-        # The caller asked for a range with no high-value port in it — just scan
+        # The caller asked for a range with no high-value port in it, just scan
         # exactly what was requested (still bounded by the connect scanner).
         return await _python_connect_scan(
             host, ports, timeout=timeout, stealth_level=stealth_level)
@@ -1126,9 +1133,9 @@ async def _nmap_service_scan(
     """Targeted nmap ``-sV -sC`` on a KNOWN-SHORT list of already-open ports.
 
     This is the enrichment counterpart to the connect-scan fallback. Once the
-    open ports are known — from a full-range ``-sV -sC`` sweep that hit its
+    open ports are known, from a full-range ``-sV -sC`` sweep that hit its
     ``--host-timeout`` (or crashed) on a slow / heavily-filtered / emulated host,
-    with the ports recovered by the built-in connect scanner — a version scan of
+    with the ports recovered by the built-in connect scanner, a version scan of
     *just those ports* finishes in seconds where the full-range sweep never could,
     and restores the service / product / version / CPE / NSE detail that drives
     the inventory columns and CVE mapping (which keys off product/version/banner).
@@ -1136,21 +1143,21 @@ async def _nmap_service_scan(
     ``connect_scan`` forces a TCP connect scan (``-sT``) instead of nmap's default
     (which is a raw SYN scan when HEAVEN runs nmap privileged, via passwordless
     sudo / root). The enrichment always targets ports already proven open by a real
-    TCP handshake, so a connect scan is the faithful match — and it is REQUIRED for
+    TCP handshake, so a connect scan is the faithful match, and it is REQUIRED for
     ports that answer a full connect but not a bare SYN (e.g. the dynamic RPC ports
     on a filtered / emulated host, which a SYN scan reports as filtered).
 
     ``context_ports`` are scanned alongside ``ports`` but never returned as targets
-    to merge — they give nmap the context it needs to identify the real targets.
+    to merge, they give nmap the context it needs to identify the real targets.
     The canonical case is rpcbind (111): without it in the same scan, nmap cannot
     resolve a dynamically-assigned RPC port to its program (status / nlockmgr /
     mountd …) and leaves it ``unknown``.
 
     Returns ``{port: PortResult}`` for the ports nmap could parse (each PortResult
-    already carries service/product/version/extrainfo/cpe/banner/fingerprint —
+    already carries service/product/version/extrainfo/cpe/banner/fingerprint,
     see :func:`_parse_nmap_xml`). Best-effort: returns ``{}`` when nmap is absent,
     crashes, or identifies nothing. Never raises. Does NOT acquire the host
-    semaphore — the caller (``scan_host``) already holds its slot.
+    semaphore, the caller (``scan_host``) already holds its slot.
     """
     if not ports:
         return {}
@@ -1171,8 +1178,8 @@ async def _nmap_service_scan(
         if evade else []
     )
     scan_type = ["-sT"] if (connect_scan or force_connect) else []
-    # -sV ONLY (deliberately no -sC). Service/version/CPE — everything the
-    # inventory columns and CVE mapping need — comes from -sV; the default-script
+    # -sV ONLY (deliberately no -sC). Service/version/CPE, everything the
+    # inventory columns and CVE mapping need, comes from -sV; the default-script
     # engine (-sC / NSE) is the slow, occasionally-crashing half and adds nothing
     # to those fields, so leaving it out keeps this enrichment fast (~20-30s on a
     # ~30-port list) and reliable enough to finish inside its bounded host-timeout
@@ -1207,7 +1214,7 @@ def _parse_nmap_xml(stdout: bytes, host: str) -> Optional[dict]:
 
     Returns a dict with ``ports`` (list[PortResult]), ``probe_confirmed`` (bool),
     and ``os_guess`` / ``os_source`` / ``os_accuracy`` / ``ttl``. Returns ``None``
-    when the XML cannot be parsed — which is precisely how a *crashed* nmap is told
+    when the XML cannot be parsed, which is precisely how a *crashed* nmap is told
     apart from a clean scan that simply found nothing: a crash (e.g. the nmap 7.9x
     ``-sC``/NSE ``lua_status(L) == LUA_YIELD`` SIGABRT) emits only a truncated,
     unclosed document, whereas a live host with no open ports emits valid XML with
@@ -1233,7 +1240,7 @@ def _parse_nmap_xml(stdout: bytes, host: str) -> Optional[dict]:
     # INCOMPLETE, so an empty (or short) port list is "didn't get to look", not a
     # confirmed "nothing open". nmap marks it on the <host> element as
     # timedout="true". The caller uses this to fall back to the built-in connect
-    # scanner instead of accepting 0 ports on a host that is plainly alive — the
+    # scanner instead of accepting 0 ports on a host that is plainly alive, the
     # exact failure a full 1-65535 `-sV -sC` sweep hits on a slow / heavily
     # firewalled / emulated target.
     host_elem = xml_root.find(".//host")
@@ -1253,11 +1260,11 @@ def _parse_nmap_xml(stdout: bytes, host: str) -> Optional[dict]:
 
     device_name = ""
     device_name_source = ""
-    # NetBIOS / SMB computer name — the machine's own advertised name, the
+    # NetBIOS / SMB computer name, the machine's own advertised name, the
     # strongest device-name signal. nmap surfaces it under <hostscript>. The same
     # smb-os-discovery script also carries the host's own precise OS string, which
     # we mine here (unprivileged, machine-advertised) for the OS-detection tiers
-    # below — without it a Windows 10/Server box reads as a generic "Windows".
+    # below, without it a Windows 10/Server box reads as a generic "Windows".
     smb_os = ""
     for script in xml_root.findall(".//hostscript/script"):
         _sid, _out = script.get("id", ""), script.get("output", "")
@@ -1313,7 +1320,7 @@ def _parse_nmap_xml(stdout: bytes, host: str) -> Optional[dict]:
         if _pstate != "open":
             continue
 
-        # Malformed nmap XML can carry portid="" — int("") raises ValueError and
+        # Malformed nmap XML can carry portid="", int("") raises ValueError and
         # would abort parsing the remaining ports.
         try:
             portid = int(port_elem.get("portid") or 0)
@@ -1377,7 +1384,7 @@ def _parse_nmap_xml(stdout: bytes, host: str) -> Optional[dict]:
             os_accuracy = int(os_match.get("accuracy") or 0)
         except (ValueError, TypeError):
             os_accuracy = 0
-    # 1.5 smb-os-discovery — the host's OWN SMB-advertised OS (precise, needs no
+    # 1.5 smb-os-discovery, the host's OWN SMB-advertised OS (precise, needs no
     #     root). Used when nmap's -O fingerprint is absent; more specific than the
     #     service/TTL tiers below, so a Windows 10/Server release is recognised.
     if not os_guess and smb_os:
@@ -1401,7 +1408,7 @@ def _parse_nmap_xml(stdout: bytes, host: str) -> Optional[dict]:
 
     # ── Device type ────────────────────────────────────────────────────────────
     # nmap -O classifies the device (general purpose / router / printer / webcam
-    # …) inside <osclass type="…"> — authoritative, but needs raw sockets. When
+    # …) inside <osclass type="…">, authoritative, but needs raw sockets. When
     # that's absent, fall back to a conservative category from the MAC's OUI
     # vendor (labelled 'mac-vendor'); an unknown vendor leaves it blank.
     device_type = ""
@@ -1497,7 +1504,7 @@ async def _enrich_versionless_ports(
     needy_set = set(needy)
     # A single `-sV` of every needy port on a slow / emulated host hits its
     # host-timeout mid-sweep and returns versions only for whatever nmap happened
-    # to probe first — starving the CVE-bearing services (Samba, distccd, the IRC
+    # to probe first, starving the CVE-bearing services (Samba, distccd, the IRC
     # daemon) if they sort late. Split into PRIORITY batches (real CVE-surface
     # ports first) and run them CONCURRENTLY, each with the full host-timeout, so
     # the high-value services get a complete version probe. Concurrency keeps the
@@ -1578,7 +1585,7 @@ async def _enrich_irc_versions(
     # ONE gentle probe per port, sequentially. UnrealIRCd throttles an IP that
     # reconnects too fast, and each extra reconnect only EXTENDS that block
     # (measured on Metasploitable-2: retries never cleared it, they perpetuated
-    # it) — so retrying is both useless and needless load on the target, against
+    # it), so retrying is both useless and needless load on the target, against
     # the check-don't-harm rule. When the daemon is throttling (its own defence,
     # often already tripped by the scan's own -sV probes to this port) the port
     # honestly stays a version-less "potential" carrying the candidate CVE, which
@@ -1605,7 +1612,7 @@ def _nmap_wait_budget(host_timeout: str, *, margin: float = 60.0) -> float:
 
     nmap's own ``--host-timeout`` normally fires first; this is a
     belt-and-suspenders upper bound so a wedged nmap (stuck in startup, DNS, or a
-    version probe) can never hang the scan — directly honouring "nothing hangs".
+    version probe) can never hang the scan, directly honouring "nothing hangs".
     Derived from ``host_timeout`` plus a margin for version-detection wrap-up and
     the final XML flush."""
     secs = 120.0
@@ -1636,7 +1643,7 @@ async def _terminate_proc(proc: "asyncio.subprocess.Process") -> None:
     except (asyncio.TimeoutError, ProcessLookupError):
         with contextlib.suppress(ProcessLookupError):
             proc.kill()
-        with contextlib.suppress(Exception):  # noqa: BLE001 — reap, never raise
+        with contextlib.suppress(Exception):  # noqa: BLE001 - reap, never raise
             await proc.wait()
 
 
@@ -1652,20 +1659,20 @@ async def _nmap_udp_scan(
 
     Returns ``(open_udp_ports, timed_out)``:
 
-    * ``(None, False)`` — nmap could not run (proxy egress that can't carry raw
+    * ``(None, False)``, nmap could not run (proxy egress that can't carry raw
       UDP, no nmap on PATH, or unparseable XML). The caller falls back to the
       pure-Python probe scanner.
-    * ``(None, True)``  — the nmap process overran its hard wall-clock budget and
+    * ``(None, True)``, the nmap process overran its hard wall-clock budget and
       was killed. Also a full fall-back, but flagged as incomplete.
-    * ``(ports, False)`` — authoritative result (``ports`` may be empty: nmap
+    * ``(ports, False)``, authoritative result (``ports`` may be empty: nmap
       finished and that is genuinely all that is open).
-    * ``(ports, True)``  — nmap hit its ``--host-timeout`` before finishing;
+    * ``(ports, True)``, nmap hit its ``--host-timeout`` before finishing;
       ``ports`` holds whatever it confirmed open so far and the caller supplements
       the rest with the bounded pure-Python probes (never a silent zero on a slow
       or heavily-filtered host)."""
     proxy_prefix, force_connect = _egress_nmap()
     if force_connect:
-        # Raw UDP can't traverse a proxy — let the caller use the probe scanner.
+        # Raw UDP can't traverse a proxy, let the caller use the probe scanner.
         return None, False
     sudo_prefix = list(_nmap_sudo_prefix())
     port_str = _build_nmap_port_spec(ports)
@@ -1685,7 +1692,7 @@ async def _nmap_udp_scan(
         stdout, _stderr = await asyncio.wait_for(
             proc.communicate(), timeout=_nmap_wait_budget(host_timeout))
     except asyncio.TimeoutError:
-        # nmap ignored its own --host-timeout (wedged) — kill it and fall back.
+        # nmap ignored its own --host-timeout (wedged), kill it and fall back.
         await _terminate_proc(proc)
         logger.debug("nmap -sU exceeded its wall-clock budget for %s: "
                      "falling back to pure-Python UDP probes", host)
@@ -1732,7 +1739,7 @@ async def _udp_service_scan(
                          host, exc_info=True)
             nmap_ports, timed_out = None, False
         if nmap_ports is not None and not timed_out:
-            return nmap_ports  # nmap finished — authoritative UDP state
+            return nmap_ports  # nmap finished, authoritative UDP state
         # nmap was unavailable or ran out of time: keep whatever it confirmed and
         # fill the rest with the bounded pure-Python probes so a slow / heavily
         # filtered host still gets its responsive UDP services caught, instead of
@@ -1777,12 +1784,12 @@ async def scan_host(
     OS fingerprinting, and UDP probes when requested.
 
     ``evade`` adds firewall/IDS-evasion flags (packet fragmentation, padding, a
-    trusted source port, decoys — see :func:`_nmap_evasion_args`) for an
+    trusted source port, decoys, see :func:`_nmap_evasion_args`) for an
     authorized re-probe of a host whose ports are being silently filtered.
     Uses stealth-level-aware timing so the same function works from
     ghost-mode recon through loud exploitation-support scans.
 
-    ``host_timeout`` is passed straight to nmap's ``--host-timeout`` — a targeted
+    ``host_timeout`` is passed straight to nmap's ``--host-timeout``, a targeted
     re-probe of a *known* short port list (e.g. the passive-OSINT confirmation
     step) sets a small value like ``"20s"`` so nmap self-terminates on a
     firewalled host instead of retrying for the full 30-minute default.
@@ -1790,8 +1797,8 @@ async def scan_host(
     ``enrich_host_timeout`` bounds the follow-up targeted ``-sV`` service scan that
     runs on a DEGRADED host: when the full-range sweep hits its host-timeout (or
     crashes) and the connect scanner recovers the ports version-less, a ``-sV`` of
-    just those (now known, short) ports restores service/version/CPE/NSE — the
-    inventory columns and CVE inputs — in seconds. Bounded so it always fits inside
+    just those (now known, short) ports restores service/version/CPE/NSE, the
+    inventory columns and CVE inputs, in seconds. Bounded so it always fits inside
     the caller's deep-scan budget (see ``scan_network``).
 
     ``ephemeral_enrich_host_timeout`` bounds the SECOND targeted ``-sV`` that
@@ -1814,13 +1821,13 @@ async def scan_host(
     # ── Fast curated preflight ─────────────────────────────────────────────────
     # Probe the high-value ports (web / DB / SMB / RDP / WinRM / WSDAPI / AD …)
     # with a quick TCP-connect scan BEFORE nmap. On a heavily-filtered host nmap's
-    # own -sV -sC scan grinds until its --host-timeout — and if the caller's time
+    # own -sV -sC scan grinds until its --host-timeout, and if the caller's time
     # budget fires first, nmap is CANCELLED and the connect-scan recovery below
     # never runs, so the host's one open high port (the reproduced Windows-7
     # "5357/wsdapi only" case) is lost entirely. This preflight captures those
     # obvious services in ~2s regardless of how long nmap takes or whether it is
     # cancelled; nmap then enriches them with -sV, and _merge keeps nmap's richer
-    # entries. Real handshakes only — nothing invented. Skipped under proxy egress
+    # entries. Real handshakes only, nothing invented. Skipped under proxy egress
     # (fail-closed above already returned) and best-effort (never raises).
     preflight: list[PortResult] = []
     preflight_filtered = 0
@@ -1830,7 +1837,7 @@ async def scan_host(
         try:
             preflight, preflight_filtered, preflight_closed = await _connect_probe_states(
                 host, curated_preflight, timeout=timeout, stealth_level=stealth_level)
-        except Exception:  # noqa: BLE001 — preflight is best-effort insurance
+        except Exception:  # noqa: BLE001 - preflight is best-effort insurance
             logger.debug("curated preflight probe failed for %s", host, exc_info=True)
 
     # Decide privileges once: -O / -sS / -sU all need raw sockets, and running
@@ -1842,7 +1849,7 @@ async def scan_host(
     raw_capable = _have_admin_privileges() or bool(sudo_prefix)
     # Network egress (proxy/Tor): force a proxychains-wrapped TCP connect scan;
     # raw SYN/UDP/OS scans can't traverse a proxy, and a connect scan needs no
-    # root (so drop sudo — mixing sudo with proxychains loses the LD_PRELOAD).
+    # root (so drop sudo, mixing sudo with proxychains loses the LD_PRELOAD).
     proxy_prefix, force_connect = _egress_nmap()
     if force_connect:
         raw_capable = False
@@ -1853,17 +1860,17 @@ async def scan_host(
     # ── nmap command ──────────────────────────────────────────────────────────
     # -sV  : service / version detection
     # -sC  : run default NSE scripts (banner grab, vuln checks, auth testing)
-    # -Pn  : treat the host as ONLINE — skip host discovery (ping). This is the
+    # -Pn  : treat the host as ONLINE, skip host discovery (ping). This is the
     #        single most important flag for INTERNAL / enterprise targets: hosts
     #        behind a firewall, Windows machines (ICMP echo blocked by default),
     #        and hardened Linux boxes routinely drop nmap's discovery probes, so
-    #        without -Pn nmap declares them "down" and scans ZERO ports — the
+    #        without -Pn nmap declares them "down" and scans ZERO ports, the
     #        classic "I know it's vulnerable but the scan found nothing" symptom.
     #        The scan already required explicit authorization for these targets,
     #        so we scan them directly. --host-timeout below bounds the worst case
     #        (a genuinely dead address in a CIDR range) so this can't hang.
-    # -O   : OS fingerprinting     (raw sockets — added only when raw_capable)
-    # -sS/-sU : SYN + UDP scanning  (raw sockets — added only when raw_capable)
+    # -O   : OS fingerprinting     (raw sockets, added only when raw_capable)
+    # -sS/-sU : SYN + UDP scanning  (raw sockets, added only when raw_capable)
     # -oX  : XML output → stdout for parsing
     # --host-timeout : abort per-host after this long (prevents hangs on firewalled hosts)
     os_flag = ["-O"] if raw_capable else []
@@ -1874,7 +1881,7 @@ async def scan_host(
     # UDP is handled by a DEDICATED pass AFTER the TCP scan (see _udp_service_scan
     # below), never merged into this command. Two reasons: (1) it keeps UDP out of
     # the TCP degraded-recovery logic, which assumes a TCP-only port set; (2) it
-    # lets UDP work UNPRIVILEGED via HEAVEN's pure-Python service probes — nmap's
+    # lets UDP work UNPRIVILEGED via HEAVEN's pure-Python service probes, nmap's
     # -sU needs raw sockets most operators don't have, so an inline -sU silently
     # did nothing for them. The dedicated pass uses nmap -sU when root is available
     # and the pure-Python probes otherwise, so UDP services are actually found.
@@ -1891,8 +1898,8 @@ async def scan_host(
     ]
 
     # nmap's default-script engine (-sC / NSE) ABORTS the whole scan on some nmap
-    # builds — notably the 7.9x Lua/nsock assertion "lua_status(L) == LUA_YIELD"
-    # (SIGABRT) — emitting a truncated XML document and therefore ZERO ports, which
+    # builds, notably the 7.9x Lua/nsock assertion "lua_status(L) == LUA_YIELD"
+    # (SIGABRT), emitting a truncated XML document and therefore ZERO ports, which
     # silently turns a scan of a live, service-rich host into "0 findings". Guard
     # against it: if the first attempt crashes or yields no parseable ports, retry
     # WITHOUT -sC so the full port + service-version inventory is still captured
@@ -1928,7 +1935,7 @@ async def scan_host(
                 parsed = _parse_nmap_xml(stdout, host) if stdout else None
                 got_ports = bool(parsed and parsed["ports"])
                 # A clean run (valid XML, normal exit) that found no ports is a real
-                # "nothing open" result, not a crash — accept it and stop.
+                # "nothing open" result, not a crash, accept it and stop.
                 clean = parsed is not None and rc in (0, None)
                 if got_ports or clean:
                     break
@@ -1943,7 +1950,7 @@ async def scan_host(
 
             if parsed is not None:
                 host_result.open_ports = parsed["ports"]
-                # A port that answered proves the host is genuinely reachable — the
+                # A port that answered proves the host is genuinely reachable, the
                 # honest liveness signal under -Pn, where "up" is just our own flag.
                 host_result.is_alive = parsed["probe_confirmed"] or bool(parsed["ports"])
                 host_result.filtered_ports = parsed.get("filtered_count", 0)
@@ -1961,7 +1968,7 @@ async def scan_host(
 
             # Fold in the curated preflight result. If nmap timed out / was
             # cancelled before reaching the host's one open high port, this is
-            # where that port survives — merged so nmap's richer -sV entries win
+            # where that port survives, merged so nmap's richer -sV entries win
             # for any port both saw. A preflight hit also proves the host is up.
             if preflight:
                 added_pf = _merge_recovered_ports(
@@ -1985,13 +1992,13 @@ async def scan_host(
                 host_result.filtered_ports = preflight_filtered
                 host_result.closed_ports = preflight_closed
 
-            # nmap came back with NO open ports — but on a host we were explicitly
+            # nmap came back with NO open ports, but on a host we were explicitly
             # told to scan we cannot take that at face value. It happens for three
             # very different reasons, and every one otherwise turns a live,
             # service-rich box into a silent "0 findings" report:
-            #   • nmap CRASHED and emitted unparseable XML (parsed is None) — e.g.
+            #   • nmap CRASHED and emitted unparseable XML (parsed is None), e.g.
             #     the nmap 7.9x -sC/NSE `lua_status(L) == LUA_YIELD` SIGABRT;
-            #   • nmap ran out of its --host-timeout mid-sweep (host_timed_out) —
+            #   • nmap ran out of its --host-timeout mid-sweep (host_timed_out),
             #     a full 1-65535 `-sV -sC` scan of a slow / heavily-filtered /
             #     emulated host never finishes, so nmap returns a *clean*, valid
             #     XML that reports zero ports because it never got to scan them;
@@ -2001,8 +2008,8 @@ async def scan_host(
             # Cross-check all of them with the built-in concurrent TCP connect
             # scanner. On an unprivileged host (macOS has no raw sockets, so nmap
             # is itself doing a *serial* connect scan) our concurrent scanner is
-            # both faster and more reliable. It never invents a port — every result
-            # is a completed handshake — probes the high-value service ports first
+            # both faster and more reliable. It never invents a port, every result
+            # is a completed handshake, probes the high-value service ports first
             # so a genuinely-dead host is ruled out in a couple of seconds, and
             # only sweeps the full range once the host has proven itself alive. So
             # it costs nothing on the happy path (skipped the instant nmap DID find
@@ -2011,7 +2018,7 @@ async def scan_host(
             # ports keep their version-based findings even without nmap's -sV.
             host_timed_out = bool(parsed and parsed.get("host_timed_out"))
             # Recover when nmap found NOTHING (crash / silent-filter) OR when its
-            # scan was cut short by the host-timeout (INCOMPLETE — it may have
+            # scan was cut short by the host-timeout (INCOMPLETE, it may have
             # found some ports but missed others it never reached). In the latter
             # case we UNION the connect-scan result with nmap's, so a partial nmap
             # is completed rather than trusted as final, and nmap's richer -sV
@@ -2041,7 +2048,7 @@ async def scan_host(
                 # floods the target with tens of thousands of short-lived connections,
                 # which leaves a fragile / emulated / rate-limited host (and the
                 # scanner's own local ephemeral-port pool) unresponsive long enough to
-                # STARVE a follow-up `-sV` — every probe dropped, 0 versions returned.
+                # STARVE a follow-up `-sV`, every probe dropped, 0 versions returned.
                 # That is exactly the "ports show up but Service/Version/CVE are blank"
                 # symptom. Every CVE-bearing service lives in the service band (plus
                 # the curated high-value ports), so we version-scan it while the host
@@ -2052,7 +2059,7 @@ async def scan_host(
                     p for p in port_set
                     if p <= _SERVICE_PORT_CEILING or p in _ALWAYS_PROBE_PORTS)
                 ephemeral_ports = sorted(port_set - set(service_ports))
-                # A request confined to the high range has no separate flood band —
+                # A request confined to the high range has no separate flood band,
                 # recover + enrich it directly (it's small, so it can't flood).
                 if not service_ports:
                     service_ports, ephemeral_ports = ephemeral_ports, []
@@ -2063,7 +2070,7 @@ async def scan_host(
                     # range. On a FOCUSED scan of named hosts we already know the
                     # host is up, so assume_up=True forces the requested service
                     # band to be completed even when only an uncommon port is open
-                    # — otherwise a hardened host (e.g. Windows filtered down to
+                    #otherwise a hardened host (e.g. Windows filtered down to
                     # 5357/wsdapi) would come back as "0 open ports".
                     recovered = await _connect_scan_fallback(
                         host, service_ports, timeout=timeout,
@@ -2071,8 +2078,8 @@ async def scan_host(
                     _merge_recovered_ports(
                         host_result, recovered, "connect-scan recovery")
 
-                # Enrich the version-less open ports NOW — before the ephemeral flood
-                # — while the host is still responsive.
+                # Enrich the version-less open ports NOW, before the ephemeral flood
+                #while the host is still responsive.
                 if host_result.open_ports:
                     await _enrich_versionless_ports(
                         host_result, host, enrich_host_timeout,
@@ -2088,13 +2095,13 @@ async def scan_host(
                         stealth_level=stealth_level)
                     newly = _merge_recovered_ports(
                         host_result, rest, "ephemeral-range sweep")
-                    # Fingerprint the freshly-discovered high ports too — but only
+                    # Fingerprint the freshly-discovered high ports too, but only
                     # after a short settle so the flood (and the local port pool) has
                     # drained; a `-sV` fired immediately after the flood is starved
                     # just like the first pass. Scoped to just the new ports (a
                     # handful of dynamic RPC/OS services). Two things make these
                     # resolve where the primary sweep couldn't: a forced connect scan
-                    # (`-sT` — they answer a full handshake but not a bare SYN on a
+                    # (`-sT`, they answer a full handshake but not a bare SYN on a
                     # filtered/emulated host), and handing nmap the rpcbind port(s) as
                     # context so a dynamic RPC port maps to its program (status /
                     # nlockmgr / mountd …) instead of staying `unknown`.
@@ -2110,7 +2117,7 @@ async def scan_host(
                             context_ports=rpc_ctx, connect_scan=True)
 
         except FileNotFoundError:
-            # No nmap on PATH — fall back to the built-in pure-Python TCP connect
+            # No nmap on PATH, fall back to the built-in pure-Python TCP connect
             # scanner so a full-range sweep still genuinely covers every requested
             # port (real handshakes only) instead of returning nothing. Service
             # versions / OS fingerprinting need nmap; install it for that depth.
@@ -2127,11 +2134,11 @@ async def scan_host(
                 host_result.is_alive = True
 
     # ── UDP service scan ───────────────────────────────────────────────────────
-    # Opt-in (include_udp). Real UDP services — DNS, DHCP, TFTP, NTP, SNMP,
-    # NetBIOS, RPC/portmap, IKE, SIP, mDNS, SSDP, syslog, RADIUS … — are invisible
+    # Opt-in (include_udp). Real UDP services, DNS, DHCP, TFTP, NTP, SNMP,
+    # NetBIOS, RPC/portmap, IKE, SIP, mDNS, SSDP, syslog, RADIUS …, are invisible
     # to the TCP sweep above, so a full assessment must probe them separately. This
     # pass uses nmap -sU (authoritative state + -sV version) when we have raw
-    # sockets, and HEAVEN's pure-Python service-probe scanner otherwise — the
+    # sockets, and HEAVEN's pure-Python service-probe scanner otherwise, the
     # latter reports a UDP port open ONLY when a service actually answers a real
     # protocol probe, so a responsive UDP service is caught at any privilege level
     # with no invented "open" from silence. Never breaks the host scan.
@@ -2142,7 +2149,7 @@ async def scan_host(
                 raw_capable=raw_capable, host_timeout=enrich_host_timeout,
                 evade=evade,
             )
-        except Exception:  # noqa: BLE001 — UDP scan is additive; never fatal
+        except Exception:  # noqa: BLE001 - UDP scan is additive; never fatal
             logger.debug("UDP service scan failed for %s", host, exc_info=True)
             udp_results = []
         if udp_results:
@@ -2159,7 +2166,7 @@ async def scan_host(
 
     # ── NetBIOS (UDP/137) enrichment ───────────────────────────────────────────
     # A hardened Windows host filters every classic TCP port yet still answers an
-    # NBSTAT node-status query on the LAN — recovering its computer name, work-
+    # NBSTAT node-status query on the LAN, recovering its computer name, work-
     # group/domain, MAC and Server-service state without root or an open TCP port.
     # This is the direct fix for "live Windows box → OS not determined, 0 ports":
     # a positive NBSTAT reply is itself a Windows signal, so we confirm the OS,
@@ -2168,17 +2175,17 @@ async def scan_host(
     try:
         from heaven.recon.netbios import nbstat as _nbstat
         nb = await _nbstat(host, timeout=min(4.0, max(2.0, timeout)))
-    except Exception:  # noqa: BLE001 — enrichment must never break a scan
+    except Exception:  # noqa: BLE001 - enrichment must never break a scan
         nb = None
     if nb is not None:
         host_result.netbios = nb.to_dict()
-        host_result.is_alive = True  # it answered us — it is genuinely up
+        host_result.is_alive = True  # it answered us, it is genuinely up
         if nb.computer_name and not host_result.device_name:
             host_result.device_name = nb.computer_name
             host_result.device_name_source = "netbios"
         if nb.mac_address and not host_result.mac_address:
             host_result.mac_address = nb.mac_address
-        # An NBSTAT reply proves a NetBIOS/SMB stack is present — but that is
+        # An NBSTAT reply proves a NetBIOS/SMB stack is present, but that is
         # Windows OR Samba-on-Unix: Linux Samba answers a node-status query
         # identically. So a positive NBSTAT is NOT proof of Windows. Resolve it
         # against the banners already grabbed: a Unix token anywhere (an SSH
@@ -2202,8 +2209,8 @@ async def scan_host(
                 host_result.device_type = "file server (SMB/Samba)"
                 host_result.device_type_source = "netbios"
         else:
-            # No contradicting Unix evidence — treat NBSTAT as a Windows signal.
-            # Only UPGRADE from nothing / a bare TTL guess — never override a
+            # No contradicting Unix evidence, treat NBSTAT as a Windows signal.
+            # Only UPGRADE from nothing / a bare TTL guess, never override a
             # specific nmap -O or service-CPE OS (which may carry the exact
             # release).
             if not host_result.os_guess or host_result.os_source in ("", "heuristic"):
@@ -2245,19 +2252,19 @@ async def _evasion_reprobe(
     stealth_level: str,
 ) -> list[PortResult]:
     """Authorized firewall/IDS-evasion re-probe of a filtered host's high-value
-    ports — the "still get findings through the perimeter" step.
+    ports, the "still get findings through the perimeter" step.
 
     Runs an escalating LADDER of independent techniques and merges them, because a
     packet-filter that drops one probe signature often lets another through. Each
     rung presents a completely different packet signature to the filter:
 
-    1. **Standard nmap evasion** — fragmentation + light padding + a trusted
+    1. **Standard nmap evasion**, fragmentation + light padding + a trusted
        source port (53) + a decoy cloud (``evade=True``).
-    2. **Pure-Python connect scan** — rides the OS TCP stack, so it looks like a
+    2. **Pure-Python connect scan**, rides the OS TCP stack, so it looks like a
        normal client connection rather than an nmap probe; slips past filters that
        target nmap's raw-packet fingerprint.
     3. **Aggressive nmap evasion** (only if the earlier rungs found nothing, and
-       only when raw-capable) — smaller-MTU fragmentation, heavier randomised
+       only when raw-capable), smaller-MTU fragmentation, heavier randomised
        padding and a larger decoy cloud, for a filter that resisted the standard
        pass.
 
@@ -2271,7 +2278,7 @@ async def _evasion_reprobe(
     bumped = "stealth" if stealth_level in ("normal", "aggressive", "loud") else stealth_level
     found: dict[int, PortResult] = {}
 
-    # Rung 1 — standard nmap evasion (fragment / pad / source-port 53 / decoys).
+    # Rung 1, standard nmap evasion (fragment / pad / source-port 53 / decoys).
     try:
         r = await scan_host(
             host, ports, timeout=max(timeout, 3.0), semaphore=sem,
@@ -2282,7 +2289,7 @@ async def _evasion_reprobe(
     except Exception:
         logger.debug("evasion nmap re-probe (standard) failed for %s", host, exc_info=True)
 
-    # Rung 2 — pure-Python connect scan (different, OS-stack packet signature).
+    # Rung 2, pure-Python connect scan (different, OS-stack packet signature).
     try:
         for p in await _python_connect_scan(
             host, ports, timeout=max(timeout, 3.0), stealth_level=bumped,
@@ -2291,7 +2298,7 @@ async def _evasion_reprobe(
     except Exception:
         logger.debug("evasion connect re-probe failed for %s", host, exc_info=True)
 
-    # Rung 3 — aggressive nmap evasion, only when the cheaper rungs found nothing
+    # Rung 3, aggressive nmap evasion, only when the cheaper rungs found nothing
     # and we can run privileged (fragmentation/decoys need raw sockets to matter).
     raw_capable = _have_admin_privileges() or bool(_nmap_sudo_prefix())
     if not found and raw_capable:
@@ -2333,33 +2340,33 @@ def expand_targets(targets: list[str]) -> list[str]:
 
 # A range bigger than this many addresses (e.g. a CIDR /27 or wider, or a large
 # explicit list) is discovered-first: we sweep for live hosts and only deep-scan
-# those. A single host or a small explicit list is scanned directly with -Pn —
+# those. A single host or a small explicit list is scanned directly with -Pn,
 # the operator named it, so we trust it's up even behind a firewall. This is what
 # stops "scan 192.168.1.0/24" from spending its whole budget full-scanning ~250
 # dead addresses and returning nothing.
 _DISCOVERY_THRESHOLD = 16
 
-# Ports probed during the fast liveness sweep — the services most likely to be
+# Ports probed during the fast liveness sweep, the services most likely to be
 # open on a live host. A host answering a TCP connect on ANY of these is "up".
 _LIVENESS_PROBE_PORTS: tuple[int, ...] = (
     80, 443, 22, 445, 3389, 8080, 139, 135, 53, 21, 23, 25, 110, 143,
     3306, 5432, 1433, 8443, 8000, 8888, 5900, 111, 993, 995, 6379, 27017,
     # Windows / Active-Directory surface. A HARDENED Windows host (Windows
     # Firewall on, File & Printer sharing off) silently FILTERS 135/139/445/3389
-    # yet still answers on its management/discovery ports — most often
+    # yet still answers on its management/discovery ports, most often
     # 5357/wsdapi (Function Discovery, on by default), WinRM (5985/5986), and the
     # AD control plane on a domain controller. Without these in the liveness set a
     # live-but-firewalled Windows box (the classic internal-engagement target)
     # reads as "down / 0 open ports". 5357 is the single most common survivor.
     5357, 5985, 5986, 88, 3268,
-    # cPanel / WHM / webmail control-plane + alt-SSH — common on shared-hosting
+    # cPanel / WHM / webmail control-plane + alt-SSH, common on shared-hosting
     # targets and a live-host signal in their own right.
     2082, 2083, 2086, 2087, 2095, 2096, 2222,
 )
 
 # High-value ports ALWAYS folded into the requested scan range so a flaky /
 # rate-limited / narrowed run can never silently drop the web, database,
-# mail-transport, directory or cPanel surface — the direct structural fix for the
+# mail-transport, directory or cPanel surface, the direct structural fix for the
 # "1-65535 scan came back without 80/443/3306" class of miss. Union-only: it can
 # add coverage, never remove it, and is a no-op when the caller already asked for
 # the full range.
@@ -2379,7 +2386,7 @@ _ALWAYS_PROBE_PORTS: frozenset[int] = frozenset(_LIVENESS_PROBE_PORTS) | frozens
 # The upper bound of the "service band": ports at or below this (plus the curated
 # high-value ports above) are where real, CVE-bearing services live. When a
 # degraded scan (nmap timed out / crashed) is recovered by the connect scanner, the
-# service band is recovered AND -sV-enriched FIRST — before the full-range
+# service band is recovered AND -sV-enriched FIRST, before the full-range
 # completion sweep floods the target and starves the follow-up version scan (see
 # scan_host). Ports above this that aren't curated high-value ports are treated as
 # ephemeral / dynamic (RPC, OS) ports; they're fingerprinted by a SECOND targeted
@@ -2398,7 +2405,7 @@ _SERVICE_PORT_CEILING = 10000
 # After the ephemeral/high-band completion sweep floods the target, the host (and
 # the scanner's own local ephemeral-port pool, which fills with TIME_WAIT entries)
 # needs a moment to recover before a SECOND targeted -sV on the freshly-discovered
-# high ports can succeed — fired immediately, its probes are dropped exactly like
+# high ports can succeed, fired immediately, its probes are dropped exactly like
 # the starved first pass. This settle is paid only on the degraded path, and only
 # when the flood actually discovered new high ports worth fingerprinting.
 _ENRICH_SETTLE_SECONDS = 12.0
@@ -2432,7 +2439,7 @@ async def _nmap_ping_sweep(
     caller can fall back to the pure-Python probe.
 
     When ``mac_out`` is supplied it is filled with ``{ip: (mac, vendor)}`` for
-    every host whose ARP reply carried a MAC — the on-LAN layer-2 fact the later
+    every host whose ARP reply carried a MAC, the on-LAN layer-2 fact the later
     ``-Pn`` service scan can't observe, so it isn't lost. Nothing is fabricated:
     only a MAC nmap actually reported is recorded.
     """
@@ -2487,7 +2494,7 @@ def _sweep_socket_cap() -> int:
     """Ceiling on concurrent liveness sockets, kept safely under the process's
     file-descriptor budget. Each host fans out to every liveness port at once, so
     a host-only bound would let peak sockets reach hosts x ports (~16.5k for a
-    /16) — enough to exhaust a default FD limit (macOS 256, many Linux 1024) or
+    /16), enough to exhaust a default FD limit (macOS 256, many Linux 1024) or
     the ~16k local ephemeral-port range, at which point every connect errors and
     live hosts are silently misread as dead. Cap concurrent connections at a
     quarter of the FD soft limit, clamped to a sane [64, 500]."""
@@ -2506,7 +2513,7 @@ async def _tcp_ping_sweep(hosts: list[str], timeout: float = 2.0) -> list[str]:
     on any common port. No raw sockets required, so it works on a minimal install
     with no nmap. Probes run highly concurrently, so a /24 sweeps in seconds.
 
-    Concurrency is bounded on the *scarce* resource — open sockets — by one global
+    Concurrency is bounded on the *scarce* resource, open sockets, by one global
     semaphore acquired around each connect, so peak file descriptors stay at
     :func:`_sweep_socket_cap` no matter how wide the range or how many liveness
     ports fan out. A per-host bound gates how many hosts are in flight (so we do
@@ -2554,7 +2561,7 @@ async def _discover_live_hosts(
     vendor)}`` from the ARP replies, so a LAN scan keeps the MAC the later
     ``-Pn`` service scan can't see."""
     # Fail-closed: liveness probes (ICMP/ARP/raw SYN, and the TCP fallback) can't
-    # be forced through a proxy — skip discovery rather than leak the real IP.
+    # be forced through a proxy, skip discovery rather than leak the real IP.
     if _egress_port_scan_blocked():
         return []
     live = await _nmap_ping_sweep(raw_targets, expanded, mac_out=mac_out)
@@ -2594,7 +2601,7 @@ async def scan_network(
         return {"hosts": [], "total_open_ports": 0}
 
     # Resolve the FULL evasion profile (timing + concurrency) for this level up
-    # front — this can't fail (same module, no I/O) so stealth always takes
+    # front, this can't fail (same module, no I/O) so stealth always takes
     # effect even if the optional honeypot/CTF add-ons below are unavailable.
     profile = profile_for(stealth_level)
     engine = EvasionEngine(profile)
@@ -2618,7 +2625,7 @@ async def scan_network(
     ports = parse_port_range(port_range)
 
     # Fold in the high-value always-probe superset (web / DB / mail / LDAP /
-    # cPanel). Union-only — this can add coverage but never removes a requested
+    # cPanel). Union-only, this can add coverage but never removes a requested
     # port, and is a no-op when the caller already asked for the full range.
     _requested = set(ports)
     _missing = sorted(p for p in _ALWAYS_PROBE_PORTS if p not in _requested)
@@ -2650,7 +2657,7 @@ async def scan_network(
     # A full 1-65535 `-sV -sC` sweep of a slow / heavily-filtered / emulated host
     # never finishes. Left at the 30-min default, nmap would still be running when
     # the orchestrator's time_budget fired: the scan_host coroutine would be
-    # CANCELLED mid-nmap and its result DISCARDED — the "scan sits for minutes and
+    # CANCELLED mid-nmap and its result DISCARDED, the "scan sits for minutes and
     # then reports 0 findings" bug. Cap the per-host nmap deadline WELL below the
     # budget so nmap always yields in time for the built-in connect-scan recovery
     # to run AND for the host to finish (and be kept) inside the budget. Reserve
@@ -2662,8 +2669,8 @@ async def scan_network(
         # Ceiling: a legitimately-reachable host finishes an unprivileged connect
         # scan of the full range well inside a few minutes (closed ports RST
         # instantly); a host that is still unfinished past this is being silently
-        # filtered, and the connect-scan recovery — a strict superset of what
-        # unprivileged nmap can see, and far faster — will complete it. Capping
+        # filtered, and the connect-scan recovery, a strict superset of what
+        # unprivileged nmap can see, and far faster, will complete it. Capping
         # here turns the "sits for many minutes on a filtered/emulated host" wait
         # into a bounded one without losing coverage. Quieter stealth profiles
         # legitimately need longer, so scale the ceiling by the packet-rate factor.
@@ -2675,18 +2682,18 @@ async def scan_network(
         # recovery on a degraded host (a full-range sweep couldn't finish, so the
         # recovered ports are version-less). The port list is tiny, so this is
         # small and bounded; scale it by the stealth factor (quieter = slower
-        # probes). Carving it out of the budget keeps the whole scan_host — primary
-        # nmap + connect scan + enrichment — finishing INSIDE time_budget so its
+        # probes). Carving it out of the budget keeps the whole scan_host, primary
+        # nmap + connect scan + enrichment, finishing INSIDE time_budget so its
         # result is kept, never the cancelled-and-discarded case.
         _enrich_secs = int(max(30.0, min(180.0, 120.0 * _stealth_ceiling)))
         # The SECOND -sV pass fingerprints the freshly-swept ephemeral/high band (a
         # tiny port list, but dynamic RPC ports need nmap's full version-intensity
-        # RPC grind, which is slow on a fragile / emulated host — ~2min — so it gets
+        # RPC grind, which is slow on a fragile / emulated host, ~2min, so it gets
         # a generous ceiling). Reserve BOTH passes plus the inter-pass settle so the
         # whole scan_host still finishes inside budget. This lowers the PRIMARY nmap
         # ceiling, which is fine: a healthy host finishes a full-range -sV -sC well
         # inside it, and a slow host that would blow past it degrades to the connect
-        # scan + enrichment anyway — so the reserve just makes that handoff earlier.
+        # scan + enrichment anyway, so the reserve just makes that handoff earlier.
         _ephemeral_enrich_secs = int(max(45.0, min(150.0, 130.0 * _stealth_ceiling)))
         _enrich_reserve = (
             float(_enrich_secs) + _ENRICH_SETTLE_SECONDS + float(_ephemeral_enrich_secs))
@@ -2704,13 +2711,13 @@ async def scan_network(
     # ── Host-discovery sweep for broad ranges ─────────────────────────────────
     # A /24 expands to 254 addresses, most of them dead. Under -Pn (which we use
     # so firewalled hosts aren't skipped) nmap would faithfully full-scan every
-    # one of them — so a "scan 192.168.1.0/24" spent its entire deadline on dead
+    # one of them, so a "scan 192.168.1.0/24" spent its entire deadline on dead
     # air and returned nothing, the exact "it's vulnerable but shows nothing"
     # symptom. For a broad range we first sweep for live hosts (fast, cheap) and
     # only deep-scan the ones that answer. A single host / small explicit list
-    # skips discovery — the operator named it, so we trust -Pn to reach it.
+    # skips discovery, the operator named it, so we trust -Pn to reach it.
     discovery: Optional[dict[str, Any]] = None
-    # {ip: (mac, vendor)} captured from the discovery ARP sweep — the on-LAN MAC
+    # {ip: (mac, vendor)} captured from the discovery ARP sweep, the on-LAN MAC
     # the later -Pn service scan can't observe. Threaded into the host results
     # below so the Assets view / report show it.
     discovered_macs: dict[str, tuple[str, str]] = {}
@@ -2804,7 +2811,7 @@ async def scan_network(
     # sequential loop scanned one host at a time regardless of that limit, so a
     # multi-host range crawled and blew past the task deadline. When a
     # ``time_budget`` is set, hosts still running when it elapses are stopped and
-    # the finished ones are still returned — partial results beat none.
+    # the finished ones are still returned, partial results beat none.
     host_results: list[HostResult] = []
     timed_out = 0
     scan_futures = [asyncio.ensure_future(_scan_and_analyze(h)) for h in expanded_targets]
@@ -2839,8 +2846,8 @@ async def scan_network(
     # ── Adaptive perimeter-defence pass ───────────────────────────────────────
     # The most common "the box is vulnerable but the scan found nothing" cause is
     # a firewall silently dropping probes. Here we classify each host's perimeter
-    # from the port-state tallies the scan already collected and — for a host
-    # whose ports are being *filtered* (a firewall / active IPS) — run ONE
+    # from the port-state tallies the scan already collected and, for a host
+    # whose ports are being *filtered* (a firewall / active IPS), run ONE
     # bounded, authorized evasion re-probe of its high-value ports so results
     # still come back. A normal host (ports refused with RST) is classified
     # "none", triggers no re-probe, and costs nothing.
@@ -2910,7 +2917,7 @@ async def scan_network(
             if verdict.detected:
                 perimeter_hosts[h.host] = h.perimeter
 
-    # Device-identity enrichment (MAC + device type) — after all scanning, so the
+    # Device-identity enrichment (MAC + device type), after all scanning, so the
     # ARP cache is fully populated by our own traffic and every port is known.
     _enrich_device_identity(host_results, discovered_macs)
 
@@ -2931,7 +2938,7 @@ async def scan_network(
         "discovery": discovery,
         "platform": sys.platform,
         # Whether this run could do SYN/UDP/OS scans, and (if not) how to enable
-        # them — so the CLI/report can be honest about scan depth on this host.
+        # them, so the CLI/report can be honest about scan depth on this host.
         "scan_privilege": scan_capability(),
         # Perimeter-defence verdicts (firewall / IDS-IPS / tarpit) for hosts where
         # one was detected, plus whether an evasion re-probe recovered ports. Empty
@@ -2948,7 +2955,7 @@ async def scan_network(
     # ── Passive OSINT enrichment ──────────────────────────────────────────────
     # Cross-reference each PUBLIC target against Shodan's key-less InternetDB so
     # a port/service the active run missed (timeout, rate-limit, flaky nmap) is
-    # still surfaced — merged into the very same host dicts every downstream
+    # still surfaced, merged into the very same host dicts every downstream
     # stage reads (inventory, exposed-DB, EOL, CVE mapping). Passively-observed
     # ports are re-probed read-only to confirm and are labelled honestly; a
     # private target, an offline network, or HEAVEN_NO_PASSIVE_INTEL=1 make this
@@ -3019,7 +3026,7 @@ def _extract_http_server(response: str) -> str:
 
 # nmap-product fragment (lowercased) → (NVD vendor, NVD product). Only
 # well-established CPE identifiers are listed; an unrecognised product yields no
-# CPE — we never guess a vendor. Order matters: most-specific fragment first
+# CPE, we never guess a vendor. Order matters: most-specific fragment first
 # (e.g. "apache tomcat" before "apache httpd", "mariadb" before "mysql").
 _CPE_PRODUCTS: list[tuple[str, str, str]] = [
     ("openssh", "openbsd", "openssh"),
@@ -3057,11 +3064,11 @@ def _generate_cpe(product: str, version: str = "") -> str:
     """Derive a CPE 2.3 identifier from nmap's own product + version.
 
     A CPE is just the canonical, structured restatement of a product/version nmap
-    already observed (e.g. "nginx 1.29.8" → ``cpe:2.3:a:nginx:nginx:1.29.8``) —
+    already observed (e.g. "nginx 1.29.8" → ``cpe:2.3:a:nginx:nginx:1.29.8``),
     nothing here is fetched or guessed. nmap emits a ``<cpe>`` for many matches but
     omits it for newer versions, leaving the column blank; this fills that gap for
     the products whose NVD vendor is well-established. An unknown product, or a
-    bare service name with no product, returns '' — we never invent a vendor.
+    bare service name with no product, returns '', we never invent a vendor.
     """
     prod = (product or "").strip().lower()
     if not prod:
@@ -3090,7 +3097,7 @@ def _service_version(product: str, version: str, extrainfo: str) -> str:
     nmap splits a service banner into product / version / extrainfo; the raw
     ``version`` field alone drops the product name (so "8.9p1" instead of
     "OpenSSH 8.9p1"). This recombines them for display without inventing
-    anything — an empty result simply means nmap reported no version data.
+    anything, an empty result simply means nmap reported no version data.
     """
     core = " ".join(p for p in (product.strip(), version.strip()) if p)
     extra = extrainfo.strip()
@@ -3108,11 +3115,11 @@ def _enrich_device_identity(
     Runs once after scanning, IN PLACE, and never overwrites a value nmap already
     proved. Three honest sources, best-first:
 
-    1. **MAC from the discovery ARP sweep** (``discovered_macs``) — nmap's own ARP
+    1. **MAC from the discovery ARP sweep** (``discovered_macs``), nmap's own ARP
        reply + OUI vendor, dropped by the ``-Pn`` service scan; re-attached here.
-    2. **MAC from the OS ARP cache** — for any on-LAN host still blank, the
+    2. **MAC from the OS ARP cache**, for any on-LAN host still blank, the
        neighbour entry our scan traffic populated (real, same-segment fact).
-    3. **Device type from services** — when neither an nmap ``-O`` osclass nor a
+    3. **Device type from services**, when neither an nmap ``-O`` osclass nor a
        MAC-vendor category set one, infer the role from the open ports (labelled
        ``service-heuristic`` → "(inferred from services)").
 
@@ -3121,11 +3128,11 @@ def _enrich_device_identity(
     """
     discovered_macs = discovered_macs or {}
     # Read the OS ARP cache once (cheap) only if some host still lacks a MAC and
-    # might be on-link — avoids a subprocess when discovery already covered them.
+    # might be on-link, avoids a subprocess when discovery already covered them.
     _arp_cache: Optional[dict[str, str]] = None
 
     for h in host_results:
-        # 1 + 2 — MAC (only when nmap didn't already report one for this host).
+        # 1 + 2, MAC (only when nmap didn't already report one for this host).
         if not h.mac_address:
             dm = discovered_macs.get(h.host)
             if dm:
@@ -3150,7 +3157,7 @@ def _enrich_device_identity(
                 h.device_type = cat
                 h.device_type_source = "mac-vendor"
 
-        # 3 — Service/port-derived role, the last-resort honest inference.
+        # 3, Service/port-derived role, the last-resort honest inference.
         if not h.device_type:
             role = _device_type_from_services([p.port for p in h.open_ports])
             if role:
@@ -3167,7 +3174,7 @@ def _host_to_dict(host: HostResult) -> dict:
         "os_guess": host.os_guess,
         "os_source": host.os_source,
         "os_accuracy": host.os_accuracy,
-        # Device identity — blank unless nmap actually observed it (MAC needs a
+        # Device identity, blank unless nmap actually observed it (MAC needs a
         # same-subnet privileged scan; device type/name from -O / NetBIOS / PTR).
         "mac_address": host.mac_address,
         "mac_vendor": host.mac_vendor,
@@ -3201,7 +3208,7 @@ def _host_to_dict(host: HostResult) -> dict:
                 "service_version": _service_version(p.product, p.version, p.extrainfo),
                 "banner": p.banner[:200] if p.banner else "",
                 # Prefer nmap's own CPE; when nmap omits one, derive it from the
-                # product/version nmap did report (never fabricated — see _generate_cpe).
+                # product/version nmap did report (never fabricated, see _generate_cpe).
                 "cpe": p.cpe or _generate_cpe(p.product, p.version),
                 "response_time_ms": round(p.response_time_ms, 1),
             }

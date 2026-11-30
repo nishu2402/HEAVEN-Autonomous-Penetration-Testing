@@ -6,7 +6,7 @@
 # endpoint and an SNMP agent, exercising the real probe_s7comm / probe_snmp /
 # probe_modbus code paths against a service that answers the actual protocol.
 #
-# SECURITY: binds to loopback (127.0.0.1) only. Conpot is a honeypot — it holds
+# SECURITY: binds to loopback (127.0.0.1) only. Conpot is a honeypot, it holds
 # no real device or data.
 services:
   conpot:

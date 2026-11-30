@@ -3,7 +3,7 @@
 These lock in the two invariants the feature exists to guarantee:
 
 1. A substantiated signal that does not reach the finding bar is NOT dropped
-   silently — it becomes a lead, in its own table, never counted as a finding.
+   silently, it becomes a lead, in its own table, never counted as a finding.
 2. Calibration is additive: a finding's calibrated probability is stamped on
    evidence without ever overwriting its adjudicated ``confidence``, and a
    banner-only match never calibrates as strongly as a validated proof.
@@ -279,7 +279,7 @@ def test_pdf_report_renders_with_leads(tmp_path):
 
 def test_pdf_leads_section_omitted_when_empty():
     # The leads section (and the number it would consume) renders only when
-    # leads exist — parity with the Combined-Risk section's offset behaviour, so
+    # leads exist, parity with the Combined-Risk section's offset behaviour, so
     # a report without leads keeps its original section numbering.
     from heaven.devsecops.pdf_report import PDFReportGenerator
     gen = PDFReportGenerator()

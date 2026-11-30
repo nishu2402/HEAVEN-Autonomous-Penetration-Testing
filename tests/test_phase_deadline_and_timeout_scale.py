@@ -1,4 +1,4 @@
-"""HEAVEN — a scan must never hang, and its web/vuln timeouts must fit the scope.
+"""HEAVEN: a scan must never hang, and its web/vuln timeouts must fit the scope.
 
 Regression tests for the two bugs found on a live full-range + UDP scan of a slow
 remote host (www.certifiedhacker.com): the scan froze at a fixed percentage for
@@ -6,7 +6,7 @@ over an hour, and the web tasks tripped fixed timeouts that were too short for t
 scope.
 
 1. ``_execute_phase`` bounds every phase. A task whose *cancellation itself*
-   stalls (the real failure mode — aiohttp/TLS teardown against an unresponsive
+   stalls (the real failure mode, aiohttp/TLS teardown against an unresponsive
    target) can no longer freeze the pipeline: the phase hits its deadline,
    force-finalises the stuck task as FAILED, releases its dependents, and returns.
 2. ``_effective_timeout`` scales web/vuln task timeouts by the stealth + scope
@@ -87,7 +87,7 @@ async def test_dependent_of_hung_task_is_not_stranded():
     await asyncio.wait_for(orch._execute_phase(ScanPhase.VALIDATION), timeout=10.0)
 
     assert orch.tasks[hung].state == TaskState.FAILED
-    # Dependent is skipped because its dependency failed — and crucially the phase
+    # Dependent is skipped because its dependency failed, and crucially the phase
     # returned rather than hanging on a never-terminating dependency.
     assert orch.tasks[dep].state in (TaskState.SKIPPED, TaskState.COMPLETED)
 
@@ -133,7 +133,7 @@ def test_effective_timeout_scales_web_not_network():
 
 async def test_scan_budget_caps_phase_to_remaining():
     """A phase reached with the budget almost spent is capped to the ~1s grace
-    window, not its own 600s*1.5+180 production ceiling — so a slow phase can no
+    window, not its own 600s*1.5+180 production ceiling, so a slow phase can no
     longer push the scan past the budget."""
     orch = ScanOrchestrator()
     orch._scan_budget_s = 10.0
@@ -155,7 +155,7 @@ async def test_scan_budget_caps_phase_to_remaining():
 
 async def test_scan_budget_stops_pipeline_and_preserves_findings():
     """Once the budget is spent, run() stops launching later phases, yet the
-    findings from the phases that DID run are still aggregated and returned — the
+    findings from the phases that DID run are still aggregated and returned, the
     graceful-stop contract the DVWA benchmark relies on so a slow runner never
     SIGKILLs the scan into an empty engagement DB."""
     orch = ScanOrchestrator()
@@ -192,7 +192,7 @@ async def test_scan_budget_stops_pipeline_and_preserves_findings():
     assert orch.tasks[recon_id].state == TaskState.COMPLETED
     assert any(f.get("vuln_type") == "test_budget_finding"
                for f in summary["findings"]), "recon finding was lost on early stop"
-    # The later phase was skipped entirely — its task never left PENDING.
+    # The later phase was skipped entirely, its task never left PENDING.
     assert orch.tasks[late_id].state == TaskState.PENDING
     assert "should_not_run" not in {
         f.get("vuln_type") for f in summary["findings"]}

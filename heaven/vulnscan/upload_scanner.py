@@ -1,5 +1,5 @@
 """
-HEAVEN — unrestricted file-upload detection (CWE-434, OWASP A06).
+HEAVEN: unrestricted file-upload detection (CWE-434, OWASP A06).
 
 Actively but SAFELY tests file-upload forms for missing type/extension
 validation, the flaw that turns an upload into remote code execution when a
@@ -9,17 +9,17 @@ a web-reachable path.
 Safety
 ------
 The probe uploads a tiny, INERT marker file. Its only payload is a static
-``echo`` of a random token — the same safe class as HEAVEN's command-injection
+``echo`` of a random token, the same safe class as HEAVEN's command-injection
 canaries (``id``/``echo``/``sleep``), with no filesystem, network, or shell
 access. If the server executes it, only the token prints, which is exactly what
 proves the upload is executable. The probe is gated behind ``authorized=True``
 because it writes a file to the target.
 
 Detection is layered so a finding always rests on observed behaviour:
-  * acceptance — the response confirms the dangerous-extension file was stored
+  * acceptance, the response confirms the dangerous-extension file was stored
     (a success message and/or the stored path echoed back);
-  * retrieval — the stored file is fetched back and the marker is present;
-  * execution — the retrieved marker comes back WITHOUT its ``<?php`` wrapper,
+  * retrieval, the stored file is fetched back and the marker is present;
+  * execution, the retrieved marker comes back WITHOUT its ``<?php`` wrapper,
     proving the server ran it (unrestricted upload → RCE, critical).
 """
 from __future__ import annotations
@@ -61,7 +61,7 @@ def _upload_forms(endpoints: list[dict]) -> list[dict]:
 
     Returns one dict per (action, file field): ``{"action", "file_param",
     "others"}`` where ``others`` are the form's non-file fields with benign
-    default values (submit buttons included — many handlers gate on
+    default values (submit buttons included, many handlers gate on
     ``isset($_POST['Upload'])``)."""
     forms: dict[str, dict] = {}
     for ep in endpoints:
@@ -142,11 +142,11 @@ async def _probe_form(session: "aiohttp.ClientSession", form: dict,
         # appearing in the body only counts as acceptance when the response is
         # NOT a rejection. Otherwise a BLOCKED upload (the secure behaviour)
         # would be read as accepted and reported as a false unrestricted-upload
-        # high — the extension-validation message contains the extension and the
+        # high, the extension-validation message contains the extension and the
         # filename, both of which used to flip the old `accepted` flag.
         filename_echoed = filename.lower() in low and not rejected
         if not (success_signal or filename_echoed):
-            continue   # blocked (secure behaviour) or unacknowledged — try next
+            continue   # blocked (secure behaviour) or unacknowledged, try next
 
         # Confirm storage/execution by fetching the file back.
         executed = stored = False
@@ -177,7 +177,7 @@ async def _probe_form(session: "aiohttp.ClientSession", form: dict,
         else:
             # The filename was echoed (and it is not a rejection) but we could
             # neither retrieve the stored file nor observe an explicit success
-            # message — too weak to assert the flaw, since a reflected filename
+            # message, too weak to assert the flaw, since a reflected filename
             # alone is not proof the dangerous file was stored.
             continue
 

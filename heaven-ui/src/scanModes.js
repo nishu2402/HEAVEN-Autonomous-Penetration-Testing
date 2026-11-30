@@ -1,8 +1,8 @@
-// HEAVEN — single source of truth for the scan surfaces the UI exposes.
+// HEAVEN: single source of truth for the scan surfaces the UI exposes.
 //
 // Both the Scans launcher (the <select>) and the Dashboard quick-launch grid
 // read from here, so the two can never drift apart. Every entry in SCAN_MODES
-// is backed by a REAL scanner phase that runs inside build_full_scan() — the
+// is backed by a REAL scanner phase that runs inside build_full_scan(), the
 // mode is a label naming the surface you're primarily assessing, and FULL runs
 // them all. Keep this in lockstep with heaven/config.py::ScanMode.
 

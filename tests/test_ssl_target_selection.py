@@ -1,12 +1,12 @@
 """Regression tests for SSL/TLS audit target selection.
 
 A live full scan of a plain-HTTP host (Metasploitable 2, no TLS ports at all)
-revealed the SSL/TLS Audit phase scanning port 80 dozens of times — once per
-crawled ``http://host/...`` URL, with no dedup — until the phase blew its 300s
+revealed the SSL/TLS Audit phase scanning port 80 dozens of times, once per
+crawled ``http://host/...`` URL, with no dedup, until the phase blew its 300s
 timeout and produced nothing. Two root causes:
 
 1. The orchestrator derived an SSL target from *every* URL, defaulting an
-   ``http://`` URL to ``host:80`` — but a URL fetched in cleartext has no TLS to
+   ``http://`` URL to ``host:80``, but a URL fetched in cleartext has no TLS to
    audit. Only ``https://`` URLs (and real TLS ports found by the network scan)
    should be audited.
 2. :func:`scan_ssl_targets` did not dedup its input, so duplicate ``host:80``
@@ -38,7 +38,7 @@ def _select_ssl_targets_from_urls(urls: list[str]) -> list[str]:
 
 
 def test_http_urls_are_not_ssl_targets():
-    """A crawl of a plain-HTTP host must yield zero SSL targets — not host:80."""
+    """A crawl of a plain-HTTP host must yield zero SSL targets, not host:80."""
     urls = [
         "http://192.168.0.162/",
         "http://192.168.0.162/twiki/",

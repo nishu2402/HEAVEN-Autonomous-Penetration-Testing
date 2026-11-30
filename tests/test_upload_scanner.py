@@ -1,5 +1,5 @@
 """Regression tests for the unrestricted file-upload probe (heaven/vulnscan/
-upload_scanner.py). All mocked — no live server.
+upload_scanner.py). All mocked, no live server.
 
 Pins:
   * file-upload forms are extracted from crawler input vectors, MAX_FILE_SIZE
@@ -81,8 +81,8 @@ class _Resp:
 
 class _Session:
     """Fake aiohttp session usable as `async with`. Accepts (or blocks) the
-    upload, then serves the stored file back — executed (PHP wrapper stripped)
-    or verbatim — echoing whatever marker the POST embedded."""
+    upload, then serves the stored file back, executed (PHP wrapper stripped)
+    or verbatim, echoing whatever marker the POST embedded."""
 
     def __init__(self, accept=True, executed=True):
         self.accept, self.executed, self._marker = accept, executed, ""
@@ -152,7 +152,7 @@ def _filename_of(data) -> str:
 
 class _RejectEchoSession:
     """Rejects the upload but echoes the filename in the rejection message
-    (e.g. 'x.php: file type not allowed') — the real-world case that used to be
+    (e.g. 'x.php: file type not allowed'), the real-world case that used to be
     mis-read as 'accepted' and reported as a false unrestricted-upload high."""
 
     async def __aenter__(self):
@@ -171,7 +171,7 @@ class _RejectEchoSession:
 
 class _EchoNoStoreSession:
     """Echoes the filename (no rejection, no success message) but the stored
-    file cannot be retrieved — a reflected filename alone is too weak to assert
+    file cannot be retrieved, a reflected filename alone is too weak to assert
     the flaw, so nothing should be reported."""
 
     async def __aenter__(self):

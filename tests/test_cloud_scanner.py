@@ -1,6 +1,6 @@
 """Tests for the unauthenticated cloud-misconfiguration scanner.
 
-All parsers are pure — no network. The one async path (``CloudStorageScanner``)
+All parsers are pure, no network. The one async path (``CloudStorageScanner``)
 degrades gracefully without aiohttp and is exercised via its pure helpers.
 """
 
@@ -29,7 +29,7 @@ def test_base_names_registrable_label():
 
 def test_base_names_skip_reserved_labels():
     # RFC 2606 / 6761 reserved or non-distinctive registrable labels must not
-    # produce bucket candidates — a "example-images" match is coincidental, not
+    # produce bucket candidates, a "example-images" match is coincidental, not
     # the target's asset (guards the mis-attributed critical FP).
     assert base_names_from_target("example.com") == []
     assert base_names_from_target("test.local") == []
@@ -37,7 +37,7 @@ def test_base_names_skip_reserved_labels():
 
 
 def test_base_names_skip_ip_literals():
-    # A bare IP has no registrable domain label — deriving bucket names from its
+    # A bare IP has no registrable domain label, deriving bucket names from its
     # octets ("192-assets", "0-backup") can only coincidentally hit an unrelated
     # party's bucket and mis-attribute it to the target. Same FP class as the
     # reserved-label guard; observed live when scanning an IP target directly.
@@ -137,7 +137,7 @@ def test_storage_result_findings_and_redaction_of_state():
 # ── S3-compatible endpoint override (MinIO / Ceph RGW / LocalStack) ──────────
 def test_default_scanner_uses_public_provider_urls():
     """With no endpoint, the scanner probes the three public providers exactly as
-    before — endpoint support must not change default behavior."""
+    before, endpoint support must not change default behavior."""
     sc = CloudStorageScanner()
     assert sc.endpoint_url is None
     assert set(sc.providers) == {"s3", "gcs", "azure"}
@@ -146,7 +146,7 @@ def test_default_scanner_uses_public_provider_urls():
 
 def test_endpoint_override_is_path_style_s3_only():
     """A custom S3-compatible endpoint constrains probing to the s3 API and uses
-    path-style URLs ({endpoint}/{bucket}/) — what MinIO/Ceph/LocalStack serve."""
+    path-style URLs ({endpoint}/{bucket}/), what MinIO/Ceph/LocalStack serve."""
     sc = CloudStorageScanner(endpoint_url="http://127.0.0.1:9000/")
     assert sc.endpoint_url == "http://127.0.0.1:9000"  # trailing slash trimmed
     assert sc.providers == ["s3"]

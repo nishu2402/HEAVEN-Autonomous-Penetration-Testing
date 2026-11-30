@@ -18,7 +18,7 @@ def _band(finding: dict) -> str:
 
 
 # A verbose-error-style finding: calibrated v3.1 base 3.7 (Low), v4.0 base 6.3
-# (Medium) — the exact low-end class where the two standards' bands diverge.
+# (Medium), the exact low-end class where the two standards' bands diverge.
 _VERBOSE = {
     "vuln_type": "verbose_errors", "severity": "low",
     "cvss_base": 3.7, "cvss4_base": 6.3, "confidence": 0.9,

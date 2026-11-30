@@ -122,7 +122,7 @@ def test_probe_skips_sni_for_ip_literal():
 
 
 def test_parse_alert_is_negative(monkeypatch):
-    # A TLS alert (0x15) must yield "" — the server correctly refused SHA-1.
+    # A TLS alert (0x15) must yield "", the server correctly refused SHA-1.
     alert = b"\x15\x03\x03\x00\x02\x02\x28"     # fatal handshake_failure
     _install_fake_wire(monkeypatch, alert)
     assert ssl_scanner._check_legacy_sigalgs("h", 443) == ""

@@ -3,7 +3,7 @@
 The pure-Python scoring math runs everywhere. The end-to-end slice runs HEAVEN's
 real Semgrep engine over a small set of HEAVEN-authored Java fixtures (MIT, not
 the GPL corpus) and is skipped when semgrep is not installed. It proves the Java
-rules distinguish a genuine vulnerability from a safe look-alike — including the
+rules distinguish a genuine vulnerability from a safe look-alike, including the
 two behaviours that make or break an OWASP Benchmark score: a taint flow that
 only reaches the sink through a collection propagator (Case03), and a real
 sanitizer that must clear the taint (Case07).

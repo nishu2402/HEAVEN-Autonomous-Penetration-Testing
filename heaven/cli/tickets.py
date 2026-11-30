@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven tickets` (Jira / Linear ticketing integration)."""
+"""HEAVEN: `heaven tickets` (Jira / Linear ticketing integration)."""
 
 from __future__ import annotations
 

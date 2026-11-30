@@ -11,8 +11,8 @@ redundancies for a host ONLY when the auth granular equivalents are present for
 that same host, so a mode running a single scanner never loses coverage.
 
 These tests pin (a) the drop-only-when-covered behaviour, (b) that the parity
-holds *live* against both real scanners — every header the bundle can name has a
-granular emitter — so consolidation can't silently drop a header nothing else
+holds *live* against both real scanners, every header the bundle can name has a
+granular emitter, so consolidation can't silently drop a header nothing else
 reports, (c) the frame-ancestors precision guard, and (d) the reconciled
 clickjacking severity.
 
@@ -51,7 +51,7 @@ class _Resp:
 
 
 class _Session:
-    """Returns one canned response for every GET — no network."""
+    """Returns one canned response for every GET, no network."""
 
     def __init__(self, url: str, headers: dict, status: int = 200,
                  content_type: str = "text/html") -> None:
@@ -88,13 +88,13 @@ def test_bundle_dropped_when_every_named_header_has_a_granular_equivalent() -> N
     out = _consolidate_header_family(findings)
     types = [f["vuln_type"] for f in out]
     assert "missing_security_headers" not in types, types
-    # every granular finding survives — each header is still reported exactly once
+    # every granular finding survives, each header is still reported exactly once
     assert types == ["csp_missing", "clickjacking_no_xfo", "no_x_content_type"]
 
 
 def test_bundle_kept_when_a_named_header_is_not_individually_covered() -> None:
     # The bundle names X-Content-Type-Options but no granular finding reports it,
-    # so dropping the bundle would lose that header — it must be kept.
+    # so dropping the bundle would lose that header, it must be kept.
     host = "example.com"
     findings = [
         _bundle(host, ["Content-Security-Policy", "X-Content-Type-Options"]),
@@ -158,7 +158,7 @@ def test_full_pipeline_reports_each_header_once() -> None:
     ]
     out = dedup_findings(findings)
     types = sorted(f["vuln_type"] for f in out)
-    # CSP once, X-Frame-Options once (clickjacking_no_xfo), X-Content-Type once —
+    # CSP once, X-Frame-Options once (clickjacking_no_xfo), X-Content-Type once,
     # no bundle, no duplicate clickjacking.
     assert types == ["clickjacking_no_xfo", "csp_missing", "no_x_content_type"], types
 
@@ -184,7 +184,7 @@ def _auth_granular_types(headers: dict | None = None) -> set[str]:
 
 def test_header_coverage_parity_live() -> None:
     """VERIFY (not assume) parity: every header the misconfig bundle can name is
-    (a) a key in the coverage map, and (b) individually emitted by auth_scanner —
+    (a) a key in the coverage map, and (b) individually emitted by auth_scanner,
     so consolidation can never drop a header nothing else reports."""
     bundle_headers = [h.lower() for h in _misconfig_bundle_headers()]
     assert bundle_headers, "bundle named no headers with all absent — check probe"
@@ -199,7 +199,7 @@ def test_header_coverage_parity_live() -> None:
 
 def test_bundle_never_names_hsts() -> None:
     # HSTS is emitted separately (ssl_scanner `no_hsts`), so it must not ride in
-    # the bundle — otherwise consolidation could drop an HSTS gap nothing covers.
+    # the bundle, otherwise consolidation could drop an HSTS gap nothing covers.
     assert not any("transport" in h.lower() or "hsts" in h.lower()
                    for h in _misconfig_bundle_headers())
 
@@ -215,7 +215,7 @@ def test_auth_skips_xfo_when_csp_frame_ancestors_present() -> None:
 
 def test_misconfig_clickjacking_severity_is_medium() -> None:
     # Reconciled to the KB's canonical clickjacking class (CWE-1021, CVSS 4.7),
-    # matching auth_scanner's clickjacking_no_xfo — no more low-vs-medium split.
+    # matching auth_scanner's clickjacking_no_xfo, no more low-vs-medium split.
     from heaven.vulnscan.misconfig_scanner import _check_clickjacking
     sess = _Session("http://t/", {})  # no XFO, no CSP frame-ancestors → framable
     out = asyncio.run(_check_clickjacking(sess, "http://t/"))

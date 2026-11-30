@@ -1,4 +1,4 @@
-"""HEAVEN — credential-free Azure AD / Microsoft 365 tenant reconnaissance.
+"""HEAVEN: credential-free Azure AD / Microsoft 365 tenant reconnaissance.
 
 A black-box engagement against a company that runs Microsoft 365 / Entra ID can
 learn a great deal about the target's identity plane **without any credentials**,
@@ -7,19 +7,19 @@ standard external-recon tradecraft (the technique behind tools like AADInternals
 and o365creeper) and it maps the "Cloud identity" surface that HEAVEN's
 bucket/metadata cloud checks do not touch:
 
-  1. **User-realm discovery** — ``getuserrealm.srf`` reports whether a domain is
+  1. **User-realm discovery**, ``getuserrealm.srf`` reports whether a domain is
      backed by Entra ID at all and, if so, whether authentication is **Managed**
-     (cloud-only — the org authenticates directly against Entra, so an external
+     (cloud-only, the org authenticates directly against Entra, so an external
      password-spray surface exists) or **Federated** (delegated to an on-prem /
-     third-party STS whose URL — e.g. an ADFS host — is disclosed).
+     third-party STS whose URL, e.g. an ADFS host, is disclosed).
 
-  2. **OpenID-Connect metadata** — the tenant's ``.well-known/openid-configuration``
+  2. **OpenID-Connect metadata**, the tenant's ``.well-known/openid-configuration``
      yields the **tenant GUID** and region, confirming the tenant exists.
 
 Everything here is a plain HTTPS ``GET`` against a Microsoft-operated endpoint;
 no target credentials are used or guessed and nothing is written. The finding is
-raised at **informational** severity — it is external attack-surface recon, not
-a vulnerability — and only when Microsoft *positively confirms* a tenant, so it
+raised at **informational** severity, it is external attack-surface recon, not
+a vulnerability, and only when Microsoft *positively confirms* a tenant, so it
 can never false-positive on a domain that isn't an Entra customer.
 
 The parsers are pure and unit-tested against canned responses; the network layer
@@ -39,7 +39,7 @@ from heaven.utils.logger import get_logger
 logger = get_logger("recon.azure_tenant")
 
 _LOGIN_HOST = "login.microsoftonline.com"
-# Neutral, non-identifying local-part — getuserrealm keys only on the domain.
+# Neutral, non-identifying local-part, getuserrealm keys only on the domain.
 _PROBE_LOCALPART = "info"
 
 _GUID_RE = re.compile(
@@ -88,7 +88,7 @@ def parse_userrealm(text: str) -> dict[str, Any]:
         return {}
     ns = str(data.get("NameSpaceType", "")).strip()
     # "Managed" / "Federated" prove an Entra tenant; "Unknown" means Microsoft
-    # doesn't recognize the domain — not a tenant, so no finding.
+    # doesn't recognize the domain, not a tenant, so no finding.
     if ns not in ("Managed", "Federated"):
         return {}
     out: dict[str, Any] = {
@@ -140,11 +140,11 @@ def parse_openid_config(text: str) -> dict[str, Any]:
 # ADFS host). Two further *read-only* GETs against that STS turn "the domain is
 # federated" into concrete, actionable posture:
 #
-#   • ``FederationMetadata.xml`` — public-by-design WS-Fed/SAML metadata that
+#   • ``FederationMetadata.xml``, public-by-design WS-Fed/SAML metadata that
 #     names the STS entity id, its endpoints and the token-signing certificate;
 #     confirms an internet-facing on-prem identity component (a pivot / phishing-
-#     infrastructure target). Reported at INFO — recon, not a flaw.
-#   • ``/adfs/ls/idpinitiatedsignon.aspx`` — the ADFS IdP-initiated sign-on page.
+#     infrastructure target). Reported at INFO, recon, not a flaw.
+#   • ``/adfs/ls/idpinitiatedsignon.aspx``, the ADFS IdP-initiated sign-on page.
 #     Microsoft recommends disabling it; when reachable it is an unauthenticated
 #     password-spray target and a username-enumeration oracle. Reported at MEDIUM.
 #
@@ -243,7 +243,7 @@ def federation_findings(domain: str, realm: dict[str, Any],
                         idpinit_enabled: bool) -> list[dict[str, Any]]:
     """Findings for a federated tenant's on-prem STS (read-only, confirmed only).
 
-    Built purely from positive evidence — ``idpinit_enabled`` proves the sign-on
+    Built purely from positive evidence, ``idpinit_enabled`` proves the sign-on
     page is reachable, and ``meta`` is non-empty only when real metadata parsed.
     """
     out: list[dict[str, Any]] = []
@@ -321,7 +321,7 @@ def tenant_finding(domain: str, realm: dict[str, Any],
                    oidc: dict[str, Any]) -> Optional[dict[str, Any]]:
     """Build the informational recon finding, or ``None`` if unconfirmed.
 
-    A finding is emitted only when Microsoft positively confirmed the tenant —
+    A finding is emitted only when Microsoft positively confirmed the tenant,
     either a realm namespace of Managed/Federated or a resolved tenant GUID.
     """
     if not (realm.get("is_tenant") or oidc.get("tenant_id")):
@@ -388,7 +388,7 @@ async def recon_azure_tenant(domain: str, timeout: float = 8.0) -> dict[str, Any
         try:
             async with session.get(url, allow_redirects=True) as resp:
                 return resp.status, await resp.text(errors="replace")
-        except Exception as e:  # network error — treat as "no data", never raise
+        except Exception as e:  # network error, treat as "no data", never raise
             logger.debug("azure recon GET %s failed: %s", url, e)
             return 0, ""
 
@@ -437,7 +437,7 @@ async def recon_azure_tenant(domain: str, timeout: float = 8.0) -> dict[str, Any
 
 
 async def recon_azure_tenants(domains: list[str]) -> dict[str, Any]:
-    """Orchestrator entry — dedup queryable domains, probe each, aggregate."""
+    """Orchestrator entry, dedup queryable domains, probe each, aggregate."""
     import asyncio
 
     seen: list[str] = []

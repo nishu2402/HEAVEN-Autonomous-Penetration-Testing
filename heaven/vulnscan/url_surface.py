@@ -4,8 +4,8 @@ The heavy active injection / RCE / SSTI fuzzers (the anomaly probe, the advanced
 exploitation tests, the web fuzzer) send a whole battery of payloads per URL,
 several of them time-based: a server-side ``sleep 5`` or a malformed chunked
 body that stalls to a connect/read timeout. Firing that battery at a static,
-parameter-less document — a localized ``README.fr.md``, a ``.pdf`` manual, a
-``robots.txt`` — costs seconds per URL and can never surface an injection
+parameter-less document, a localized ``README.fr.md``, a ``.pdf`` manual, a
+``robots.txt``, costs seconds per URL and can never surface an injection
 finding: there is no server-side code behind the file to inject into and no
 parameter to carry a payload. A real app can ship dozens of such files (DVWA's
 official ``:latest`` image alone ships 14 localized ``README.*.md`` files), so
@@ -31,7 +31,7 @@ from urllib.parse import urlsplit
 # evaluation: documents, images, fonts, media, archives, source maps. A URL
 # whose path ends in one of these AND carries no query string has no injectable
 # surface for the active payload fuzzers. Scripting extensions (.php/.jsp/.asp…)
-# are deliberately absent — those ARE dynamic and must still be fuzzed.
+# are deliberately absent, those ARE dynamic and must still be fuzzed.
 _STATIC_EXTS = frozenset({
     # documents
     "md", "markdown", "rst", "txt", "text", "pdf", "csv", "tsv",
@@ -62,7 +62,7 @@ def has_injectable_surface(url: str) -> bool:
     server-side injection: a ``?param=`` (or any query string) keeps a URL in
     scope, an extension-less or scripting path keeps it in scope, and only a
     parameter-less path ending in a known static extension is skipped. Errs on
-    the side of keeping a URL — an unparseable value returns True.
+    the side of keeping a URL, an unparseable value returns True.
     """
     try:
         parts = urlsplit(url)
@@ -74,7 +74,7 @@ def has_injectable_surface(url: str) -> bool:
         return True
     ext = _last_segment_ext(parts.path)
     if not ext:
-        return True  # directory or extension-less dynamic route — keep it
+        return True  # directory or extension-less dynamic route, keep it
     return ext not in _STATIC_EXTS
 
 

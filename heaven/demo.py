@@ -3,16 +3,16 @@
 A brand-new install opens to an empty dashboard, which makes it hard to tell the
 tool even works. ``heaven demo`` (CLI) and ``POST /api/demo/seed`` (web "Load
 sample data" button) both call :func:`seed_demo` to drop a realistic example
-engagement — a spread of critical→info findings with evidence — into the same
+engagement, a spread of critical→info findings with evidence, into the same
 engagement store the dashboard reads, so every page (Dashboard, Findings,
 Finding Detail, Assets, Kill Chain, Coverage, Reports) lights up instantly. The
 scan summary also carries a small sample host/service inventory so the Assets
-view and the report's Host & Service Inventory — including the web app's resolved
-IP address — populate exactly as they would after a real scan.
+view and the report's Host & Service Inventory, including the web app's resolved
+IP address, populate exactly as they would after a real scan.
 
 The data is clearly labelled as a sample (engagement "demo (sample data)",
 targets under the reserved ``demo.heaven.local`` / TEST-NET ``10.10.10.0/24``
-ranges) and is fully idempotent — finding IDs are content hashes, so re-seeding
+ranges) and is fully idempotent, finding IDs are content hashes, so re-seeding
 updates in place instead of duplicating. Nothing here touches the network.
 """
 
@@ -23,7 +23,7 @@ from typing import Any, Optional
 
 DEMO_ENGAGEMENT = "demo (sample data)"
 DEMO_SCAN_ID = "demo-scan-0001"  # stable id → re-seeding dedups, never duplicates
-WEB_HOST = "demo.heaven.local"       # RFC-reserved .local — never resolves/scanned
+WEB_HOST = "demo.heaven.local"       # RFC-reserved .local, never resolves/scanned
 WEB_IP = "10.10.10.20"               # address the web app "resolved to" in the lab
 WEB = f"https://{WEB_HOST}"          # web-app target used by the sample findings
 HOST = "10.10.10.10"                 # RFC5737 TEST-NET-style placeholder host
@@ -141,12 +141,12 @@ _FINDINGS: list[dict] = [
 # ── The sample host & service inventory ──────────────────────────────────────
 # A realistic little lab topology inside the demo's 10.10.10.0/24 scope, so the
 # Assets page and the report's Host & Service Inventory light up the same way a
-# real network scan would — and, crucially, so the web-app target shows both its
+# real network scan would, and, crucially, so the web-app target shows both its
 # hostname AND the address it resolved to (the IP column). Every value here is
 # clearly part of the labelled sample engagement; nothing was scanned.
 _ASSETS: list[dict] = [
     {
-        # Web application — a HOSTNAME target that resolved to a distinct IP, so
+        # Web application, a HOSTNAME target that resolved to a distinct IP, so
         # the inventory shows "demo.heaven.local" with an "IP: 10.10.10.20" line.
         "host": WEB_HOST, "ip": WEB_IP, "is_alive": True,
         "os": "Linux 4.15 - 5.8 (Ubuntu)", "os_source": "nmap", "os_accuracy": 96,
@@ -173,7 +173,7 @@ _ASSETS: list[dict] = [
         ],
     },
     {
-        # Crown-jewel host — the exposed Docker/SSH box the sample findings hit.
+        # Crown-jewel host, the exposed Docker/SSH box the sample findings hit.
         "host": HOST, "ip": HOST, "is_alive": True,
         "os": "Linux 3.13 - 4.9 (Debian)", "os_source": "nmap", "os_accuracy": 92,
         "mac_address": "00:0c:29:4b:1a:7e", "mac_vendor": "VMware, Inc.",
@@ -189,7 +189,7 @@ _ASSETS: list[dict] = [
         ],
     },
     {
-        # Edge gateway — demonstrates MAC + device-name/type identity columns.
+        # Edge gateway, demonstrates MAC + device-name/type identity columns.
         "host": "10.10.10.1", "ip": "10.10.10.1", "is_alive": True,
         "mac_address": "f0:9f:c2:11:22:33", "mac_vendor": "Ubiquiti Inc.",
         "device_name": "gw-edge-01", "device_name_source": "ptr",
@@ -271,7 +271,7 @@ def seed_demo(store: Any, scan_id: str = DEMO_SCAN_ID) -> dict:
     """Idempotently seed ``store`` with the demo engagement + a completed scan.
 
     Returns ``{engagement, scan_id, findings, by_severity, targets}``. Safe to
-    call repeatedly — content-hashed IDs dedupe.
+    call repeatedly, content-hashed IDs dedupe.
     """
     store.record_scan_start(scan_id, name="Demo web + network scan", mode="full")
     res = insert_findings(store, scan_id)

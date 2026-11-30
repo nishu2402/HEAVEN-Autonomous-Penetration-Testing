@@ -2,7 +2,7 @@
 
 The retest turns the scan-diff buckets into a client deliverable: how many of the
 findings present at the baseline are verified fixed (remediated), still open,
-reintroduced (a previously-fixed finding that returned — urgent), or newly
+reintroduced (a previously-fixed finding that returned, urgent), or newly
 introduced. The remediation rate counts only the set under retest (baseline
 findings); new findings never flatter or penalise it. See
 ``heaven.devsecops.retest_report``.

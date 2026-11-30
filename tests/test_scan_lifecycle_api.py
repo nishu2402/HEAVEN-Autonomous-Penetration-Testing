@@ -1,4 +1,4 @@
-"""HEAVEN — end-to-end API tests for the scan lifecycle + engagement wiring.
+"""HEAVEN: end-to-end API tests for the scan lifecycle + engagement wiring.
 
 These lock in the fixes for the web-app bugs where:
   * a report download returned "No findings to report for this engagement"
@@ -8,7 +8,7 @@ These lock in the fixes for the web-app bugs where:
 Auth is bypassed (HEAVEN_DISABLE_AUTH) so we exercise the route logic directly.
 Findings are seeded through the *same* store factory the endpoints use, so the
 test proves the endpoints and the scan writer agree on which engagement holds
-the data — the crux of the original bug.
+the data, the crux of the original bug.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ def _seed(engagement: str, scans: dict[str, list[dict]]):
         store.record_scan_start(scan_id, name=scan_id, mode="web")
         for f in findings:
             store.upsert_finding(scan_id, f)
-        # Mark finished — these fixtures stand in for completed scans. A scan left
+        # Mark finished, these fixtures stand in for completed scans. A scan left
         # 'running' is now treated as an interruptible zombie (delete → interrupted
         # to preserve resume), so a "remove a finished scan" test needs them done.
         store.record_scan_complete(scan_id, summary={})
@@ -52,7 +52,7 @@ def _seed(engagement: str, scans: dict[str, list[dict]]):
 
 
 def test_report_follows_active_engagement(client):
-    """Switching the active engagement makes the report export read *that* store —
+    """Switching the active engagement makes the report export read *that* store,
     no more spurious 'No findings to report for this engagement'."""
     r = client.post("/api/engagements/active", json={"name": "e2e-eng"})
     assert r.status_code == 200 and r.json()["active"] == "e2e-eng"
@@ -66,7 +66,7 @@ def test_report_follows_active_engagement(client):
                    "confidence": 0.95, "risk_score": 9.1}],
     })
 
-    # No engagement param — the server must resolve the *active* engagement.
+    # No engagement param, the server must resolve the *active* engagement.
     r = client.get("/api/report/export?format=json")
     assert r.status_code == 200, r.text
     assert "Reflected XSS" in r.text
@@ -89,7 +89,7 @@ def test_findings_filter_by_scan(client):
 
 def test_engagement_findings_drops_attack_plan_artifacts(client):
     """A finding whose vuln_type is a bare MITRE technique (T1190) is a leaked
-    attack-chain planner step — it has no taxonomy, so it rendered blank in the
+    attack-chain planner step, it has no taxonomy, so it rendered blank in the
     detail view. Older scans persisted these; the list endpoint must filter them
     out so the operator isn't left with a screen of empty rows (and no re-scan is
     needed to clear them)."""
@@ -188,7 +188,7 @@ _FINDING = {"target": "https://a", "vuln_type": "xss", "title": "Reflected XSS",
 
 def test_delete_engagement_repoints_to_best_survivor(client):
     """Deleting the engagement you're viewing repoints the active pointer to the
-    survivor with the most findings — the fix for stale/empty engagements the
+    survivor with the most findings, the fix for stale/empty engagements the
     dashboard switcher listed forever with no way to remove them."""
     from heaven.api.server import _engagement_store_factory
     _seed("keep-me", {"s1": [_FINDING]})           # a real engagement with data
@@ -276,8 +276,8 @@ def test_cli_engage_list_and_delete(tmp_path, monkeypatch):
 def test_dashboard_reads_do_not_create_default_db(client):
     """Opening the dashboard on a fresh install (nothing scanned) must NOT
     materialise an empty data/engagements/default.db. That stray file is what
-    used to reappear in the switcher as a "default — empty" row the user could
-    never get rid of — recreated by the very act of loading a page."""
+    used to reappear in the switcher as a "default, empty" row the user could
+    never get rid of, recreated by the very act of loading a page."""
     from heaven.config import get_config
     default_db = get_config().data_dir / "engagements" / "default.db"
     assert not default_db.exists()
@@ -298,7 +298,7 @@ def test_dashboard_reads_do_not_create_default_db(client):
 
 
 def test_default_engagement_materialises_only_on_write(client):
-    """A genuine write into the fallback engagement still creates the store —
+    """A genuine write into the fallback engagement still creates the store,
     it's only *reads* that must not."""
     from heaven.config import get_config
     default_db = get_config().data_dir / "engagements" / "default.db"
@@ -359,7 +359,7 @@ def _seed_modes(engagement: str, scans: dict[str, str]):
 
 def test_scans_list_excludes_code_analysis_by_default(client):
     """The general Scan Activity list (kind=pentest, the default) must NOT show
-    SAST/SCA runs — those have their own sections, so a code-analysis scan
+    SAST/SCA runs, those have their own sections, so a code-analysis scan
     appears exactly once instead of being merged in twice."""
     client.post("/api/engagements/active", json={"name": "mix"})
     _seed_modes("mix", {
@@ -370,7 +370,7 @@ def test_scans_list_excludes_code_analysis_by_default(client):
     def ids(r):
         return {s.get("scan_id") or s.get("id") for s in r.json()["scans"]}
 
-    # Default (pentest) — web/network/full only, no sast/sca.
+    # Default (pentest), web/network/full only, no sast/sca.
     pentest = ids(client.get("/api/scans"))
     assert {"web-1", "net-1", "full-1"} <= pentest
     assert "sast-1" not in pentest and "sca-1" not in pentest
@@ -386,7 +386,7 @@ def test_scans_list_excludes_code_analysis_by_default(client):
 
 def test_sast_scan_persists_and_activates_engagement(client, monkeypatch):
     """Running SAST with an engagement name must persist the findings AND make
-    that engagement active — the Findings page/dashboard read the *active*
+    that engagement active, the Findings page/dashboard read the *active*
     engagement, so without activation the run lands in one store while every
     reader looks at another ('I scanned SAST but Findings is empty')."""
     import heaven.vulnscan.sast_runner as sr
@@ -434,7 +434,7 @@ def test_sast_scan_persists_and_activates_engagement(client, monkeypatch):
 
 
 def test_dashboard_empty_engagement_does_not_leak_report_hosts(client):
-    """Switching to an engagement with no findings must show an EMPTY topology —
+    """Switching to an engagement with no findings must show an EMPTY topology,
     not fall back to some other engagement's latest report_*.json. Regression for
     'hosts mapped doesn't change when I switch the viewing engagement'."""
     import json
@@ -442,7 +442,7 @@ def test_dashboard_empty_engagement_does_not_leak_report_hosts(client):
     from heaven.api.server import _engagement_store_factory
     from heaven.config import get_config
 
-    # A global CLI report on disk with a host — the tempting wrong fallback.
+    # A global CLI report on disk with a host, the tempting wrong fallback.
     # (Same directory the dashboard globs report_*.json from.)
     d = get_config().data_dir
     d.mkdir(parents=True, exist_ok=True)
@@ -498,7 +498,7 @@ def test_orphaned_running_scan_self_heals_on_list(client):
     client.post("/api/engagements/active", json={"name": "orphan-eng"})
     store = _engagement_store_factory("orphan-eng")
     store.create_engagement(name="orphan-eng")
-    # A running row that nothing is driving (no task registered) — the orphan.
+    # A running row that nothing is driving (no task registered), the orphan.
     store.record_scan_start("zombie1", name="zombie1", mode="web")
 
     r = client.get("/api/scans?kind=all")
@@ -511,7 +511,7 @@ def test_orphaned_running_scan_self_heals_on_list(client):
 
 def test_live_running_scan_is_not_reconciled(client):
     """A genuinely in-flight scan (its id IS in the live-task registry) must be
-    left alone — the self-heal only touches rows no task is driving."""
+    left alone, the self-heal only touches rows no task is driving."""
     from heaven.api import server
     from heaven.api.server import _engagement_store_factory
     client.post("/api/engagements/active", json={"name": "live-eng"})
@@ -519,7 +519,7 @@ def test_live_running_scan_is_not_reconciled(client):
     store.create_engagement(name="live-eng")
     store.record_scan_start("live1", name="live1", mode="web")
 
-    # Register a placeholder task under the scan id — membership is all the
+    # Register a placeholder task under the scan id, membership is all the
     # self-heal checks, so a sentinel object is enough to mark it "driven".
     server._scan_tasks_by_id["live1"] = object()
     try:

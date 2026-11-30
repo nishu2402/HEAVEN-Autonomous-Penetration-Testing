@@ -1,8 +1,8 @@
-"""HEAVEN — AI security assistant (chatbot).
+"""HEAVEN: AI security assistant (chatbot).
 
 A provider-agnostic conversational assistant on top of the LLM gateway. It works
-with any configured provider — a local Ollama/OpenAI-compatible model (private,
-no rate limits) or a cloud key — and can be *grounded* in the operator's active
+with any configured provider, a local Ollama/OpenAI-compatible model (private,
+no rate limits) or a cloud key, and can be *grounded* in the operator's active
 engagement (top findings, asset counts, last scan) so it answers about THEIR
 results, not generically.
 
@@ -72,7 +72,7 @@ def build_engagement_context(store: Any, *, max_findings: int = 40) -> str:
         return ""
     try:
         findings = store.list_findings(limit=max(max_findings * 5, 200))
-    except Exception:  # noqa: BLE001 — grounding is best-effort, never fatal
+    except Exception:  # noqa: BLE001 - grounding is best-effort, never fatal
         logger.debug("engagement grounding: list_findings failed", exc_info=True)
         return ""
 
@@ -118,7 +118,7 @@ def build_engagement_context(store: Any, *, max_findings: int = 40) -> str:
             try:
                 if is_confirmed_finding(d):
                     confirmed += 1
-            except Exception:  # noqa: BLE001 — confirmation is best-effort
+            except Exception:  # noqa: BLE001 - confirmation is best-effort
                 logger.debug("is_confirmed_finding failed on a grounding finding", exc_info=True)
     breakdown = ", ".join(f"{s}={sev_counts[s]}" for s in _SEV_ORDER if sev_counts.get(s))
     lines.append(f"Findings: {len(dicts)} total ({breakdown}); confirmed={confirmed}")
@@ -153,7 +153,7 @@ def build_engagement_context(store: Any, *, max_findings: int = 40) -> str:
 
 
 def _messages_to_prompt(messages: list[dict]) -> str:
-    """Fold a chat history into a single transcript prompt (provider-agnostic —
+    """Fold a chat history into a single transcript prompt (provider-agnostic,
     the gateway takes one prompt + one system string)."""
     parts: list[str] = []
     for m in messages or []:
@@ -197,7 +197,7 @@ class ChatAssistant:
     def reply(self, messages: list[dict], *, store: Any = None,
               include_context: bool = True, max_tokens: int = 1024) -> LLMResponse:
         """One non-streaming reply. Returns an LLMResponse (``.ok()`` False when
-        no LLM is configured or the call fails — caller shows a friendly note)."""
+        no LLM is configured or the call fails, caller shows a friendly note)."""
         gw = self.gateway
         if not gw.available:
             return LLMResponse(

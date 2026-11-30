@@ -2,7 +2,7 @@
 
 The bug this guards against was general, not Gemini-specific: the web Settings
 page (and `heaven config set`) write to `.env` + `os.environ`, but long-running
-processes cache env-derived values in singletons built at startup — the LLM
+processes cache env-derived values in singletons built at startup, the LLM
 gateway and the HeavenConfig object (NVD key, …). `apply_settings` must refresh
 both so the operator doesn't have to restart `heaven serve` after adding a key.
 """
@@ -51,7 +51,7 @@ def test_runtime_key_add_refreshes_config_and_gateway(_isolated_env) -> None:
 
 
 def test_no_changes_leaves_singletons_untouched(_isolated_env) -> None:
-    """A no-op apply (same values) shouldn't churn — changed list is empty."""
+    """A no-op apply (same values) shouldn't churn, changed list is empty."""
     from heaven.settings_catalog import apply_settings
     os.environ["NVD_API_KEY"] = "already-set"
     try:
@@ -74,7 +74,7 @@ def test_gateway_self_heals_on_env_change_without_reset(_isolated_env) -> None:
     first = get_gateway()
     assert first.provider == ""          # no provider key present yet
 
-    # Operator sets a key directly in the environment — no apply_settings, no reset.
+    # Operator sets a key directly in the environment, no apply_settings, no reset.
     os.environ["GEMINI_API_KEY"] = "AIzaSelfHealTestKey000000000000000000000"
     try:
         second = get_gateway()

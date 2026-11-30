@@ -1,4 +1,4 @@
-// HEAVEN — Agent Fleet launcher + live result viewer
+// HEAVEN: Agent Fleet launcher + live result viewer
 //
 // The fleet runs as a BACKGROUND job on the server (POST /api/fleet/run returns a
 // job_id immediately). Progress is shown two ways, exactly like the Autonomous
@@ -35,7 +35,7 @@ function storeJob(job) {
     if (job) sessionStorage.setItem(JOB_KEY, JSON.stringify(job));
     else sessionStorage.removeItem(JOB_KEY);
   } catch {
-    /* sessionStorage unavailable — degrade to in-memory only */
+    /* sessionStorage unavailable, degrade to in-memory only */
   }
 }
 
@@ -156,7 +156,7 @@ export default function FleetPage() {
     setError(null);
     const targets = targetsText.split(/[\n,]+/).map((t) => t.trim()).filter(Boolean);
     if (!targets.length) { setError("Enter at least one target."); return; }
-    if (!engagement) { setError("Pick an engagement — the fleet persists every finding."); return; }
+    if (!engagement) { setError("Pick an engagement. The fleet persists every finding."); return; }
     const body = {
       engagement,
       ips: targets.filter((t) => !t.startsWith("http")),
@@ -301,7 +301,7 @@ export default function FleetPage() {
         </div>
       )}
 
-      {/* Iteration trace — live while running, authoritative summary when done */}
+      {/* Iteration trace, live while running, authoritative summary when done */}
       {(rows.length > 0 || result) && (
         <div className="card" style={{ marginTop: 12 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>

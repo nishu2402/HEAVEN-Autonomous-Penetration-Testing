@@ -6,7 +6,7 @@ for a bulk ``nmap -sV`` to finish, so version detection fell back to a banner pa
 that (a) omitted the signature services and (b) let a NetBIOS reply mislabel the
 Linux host as Windows.
 
-Everything here is deterministic — it feeds the REAL banners Metasploitable-2
+Everything here is deterministic, it feeds the REAL banners Metasploitable-2
 presents into the pure fingerprint / mapping / OS-hint functions, so it needs no
 live host and no nmap.
 """
@@ -81,7 +81,7 @@ async def test_signature_rces_fire_from_banners_alone():
 
 @pytest.mark.asyncio
 async def test_distccd_fires_confirmed_even_without_a_version():
-    # distccd's affected range is unconditional ("all") — a bare product match
+    # distccd's affected range is unconditional ("all"), a bare product match
     # is enough. It must be a CONFIRMED vulnerable_service, not demoted to a
     # low "potential_vulnerable_service".
     vulns = await _map([
@@ -110,8 +110,8 @@ async def test_unrealircd_stays_potential_without_the_exact_build():
 async def test_throttled_irc_still_surfaces_an_exposure_note():
     # Case B (the gap): a busy sweep tripped the daemon's reconnect throttle, so
     # neither nmap -sV nor HEAVEN's VERSION grab read the product/version and the
-    # port is labelled only as a bare "irc" service. It must NOT go silent — the
-    # operator still needs to learn an IRC daemon is exposed — but it must also
+    # port is labelled only as a bare "irc" service. It must NOT go silent, the
+    # operator still needs to learn an IRC daemon is exposed, but it must also
     # NOT assert the backdoor without the exact build.
     vulns = await _map([
         {"port": 6667, "service": "irc", "product": "", "version": "",
@@ -283,7 +283,7 @@ def test_os_hint_calls_samba_linux_host_linux_not_windows():
 
 
 def test_os_hint_does_not_infer_windows_from_smb_alone():
-    # A bare SMB port with no OS banner must NOT be called Windows — that is the
+    # A bare SMB port with no OS banner must NOT be called Windows, that is the
     # Samba-on-Unix false positive. Empty hint lets a real Windows signal (or the
     # legitimate NBSTAT path on a host with NOTHING else) decide.
     assert _os_hint_from_banners(_ports((445, ""), (139, ""))) == ""
@@ -303,7 +303,7 @@ def test_os_hint_empty_for_no_banners():
 
 def test_banner_read_set_covers_the_previously_missed_services():
     # UnrealIRCd (6667), VNC (5900), ProFTPD (2121) were open on MSF2 but never
-    # banner-grabbed, so their versions — and CVEs — vanished.
+    # banner-grabbed, so their versions, and CVEs, vanished.
     for port in (6667, 5900, 2121):
         assert port in _BANNER_READ_PORTS, f"port {port} must be banner-grabbed"
     assert 6667 in _IRC_PORTS

@@ -1,7 +1,7 @@
 """Tests for HEAVEN's advanced post-exploitation engine.
 
 The SSH runners are exercised only through their *pure parsers* (``parse_*``),
-which take canned command/file output — so these tests need no live host and no
+which take canned command/file output, so these tests need no live host and no
 ``asyncssh``. The session/auth gating and the redaction guarantee are tested
 directly.
 """
@@ -100,7 +100,7 @@ def test_enum_root_user_reports_no_escalation():
     outs["id"] = "uid=0(root) gid=0(root) groups=0(root)\n::GROUPS::\nroot"
     r = parse_enumeration("10.0.5.12", "root", outs)
     assert r.facts.is_root is True
-    assert r.vectors == []  # already root — nothing to escalate
+    assert r.vectors == []  # already root, nothing to escalate
 
 
 def test_enum_findings_are_mitre_tagged():
@@ -209,23 +209,23 @@ def test_reusable_credentials_survive_leak_vectors():
     rep = PostExReport("h", "u", True)
     rep.reusable_credentials = [("root", "PlaintextSecret42")]
 
-    # 1. dataclasses.asdict — the classic serialization footgun.
+    # 1. dataclasses.asdict, the classic serialization footgun.
     d = dataclasses.asdict(rep)
     assert "reusable_credentials" not in d
     assert "_reusable_credentials" not in d
     assert "PlaintextSecret42" not in json.dumps(d)
 
-    # 2. dataclasses.fields — reflection over declared fields.
+    # 2. dataclasses.fields, reflection over declared fields.
     field_names = {f.name for f in dataclasses.fields(rep)}
     assert "reusable_credentials" not in field_names
 
-    # 3. Default repr() / str() — auto-generated dataclass repr should not
+    # 3. Default repr() / str(), auto-generated dataclass repr should not
     #    include the plaintext-carrying attribute at all; our override redacts.
     assert "PlaintextSecret42" not in repr(rep)
     assert "PlaintextSecret42" not in str(rep)
     assert "redacted" in repr(rep)
 
-    # 4. Property still returns the value (defensive copy — caller mutation
+    # 4. Property still returns the value (defensive copy, caller mutation
     #    can't poison the in-memory record).
     creds = rep.reusable_credentials
     creds.append(("evil", "MutateAttempt"))

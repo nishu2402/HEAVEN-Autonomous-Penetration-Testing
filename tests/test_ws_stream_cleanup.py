@@ -97,7 +97,7 @@ async def _start(label, jobs, subs, ws, job_id="J"):
 @pytest.mark.parametrize("label", [f[0] for f in _FAMILIES])
 async def test_abnormal_disconnect_reaps_subscriber_without_broadcast(label):
     """The headline regression: a client that vanishes while the job is quiet is
-    reaped immediately — no broadcast required — so the subscriber set empties."""
+    reaped immediately, no broadcast required, so the subscriber set empties."""
     jobs = {"J": {"job_id": "J", "status": "running", "progress": [{"i": 0}]}}
     subs: dict[str, set] = {}
     ws = _FakeWS()

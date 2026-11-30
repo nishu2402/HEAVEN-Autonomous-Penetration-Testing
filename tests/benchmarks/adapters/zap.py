@@ -37,7 +37,7 @@ _CONFIDENCE_MAP = {
 
 
 def _norm_severity(riskdesc: str) -> str:
-    # ZAP `riskdesc` looks like "High (Medium)" — first token is severity
+    # ZAP `riskdesc` looks like "High (Medium)", first token is severity
     return riskdesc.split()[0].lower() if riskdesc else "info"
 
 

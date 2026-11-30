@@ -1,6 +1,6 @@
 """
 Tests for the autonomous loop and supporting modules. None of these require
-an LLM key — they exercise the rule-based fallback paths.
+an LLM key, they exercise the rule-based fallback paths.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ class TestRuleBasedPlanner:
         assert action.mode == "web"
 
     def test_recons_every_seed_before_moving_on(self):
-        # The playbook must recon ALL seeds, not just the first — a run with two
+        # The playbook must recon ALL seeds, not just the first, a run with two
         # hosts should scan both before deciding it's done.
         from heaven.ai.autonomous_loop import _rule_based_next_action
         seed = {"ips": ["10.0.0.1", "10.0.0.2"], "urls": []}
@@ -107,7 +107,7 @@ class TestRuleBasedPlanner:
 
 
 # ═══════════════════════════════════════════
-# AUTONOMOUS LOOP — bug-fix regression: new-finding diff math
+# AUTONOMOUS LOOP, bug-fix regression: new-finding diff math
 # Previous version did `list_findings()[:N]` to attribute new findings, but
 # the engagement store orders by severity, not by recency, so the wrong
 # findings got credited as "new" each iteration.
@@ -139,7 +139,7 @@ class TestAutonomousLoopDiffMath:
 
         async def fake_execute_action(action, eng_store, cfg):
             # Add one NEW high-severity finding. Pin its CVSS base to the High band
-            # so the store's write-time reconciliation keeps it High — an XSS's
+            # so the store's write-time reconciliation keeps it High, an XSS's
             # curated class base is Medium, which would otherwise realign the label
             # and this test is about the id-diff, not severity policy.
             eng_store.upsert_finding("s1", {
@@ -183,7 +183,7 @@ class TestAutonomousLoopDiffMath:
 # ═══════════════════════════════════════════
 # EXECUTIVE REPORT LAYER
 # The autonomous summary must read like a professional report, not a bare
-# number dump — even on a lean rule-based (no-LLM) run.
+# number dump, even on a lean rule-based (no-LLM) run.
 # ═══════════════════════════════════════════
 
 
@@ -286,7 +286,7 @@ class TestKnowledgeGraph:
         assert len(rankings) >= 2
         assert rankings[0].technique == "sqli_union"
         assert rankings[0].posterior_success_rate > 0.5
-        # xxe should rank low — 0/3 succeeded
+        # xxe should rank low, 0/3 succeeded
         xxe = next(r for r in rankings if r.technique == "xxe")
         assert xxe.posterior_success_rate < 0.5
 
@@ -338,7 +338,7 @@ class TestAuthSession:
     def test_empty_session_yields_no_auth_kwargs(self):
         # With no active session, no AUTH material (cookies/headers) is
         # contributed. The global per-target throttle rides along as a
-        # trace_config regardless — that's the only key allowed here.
+        # trace_config regardless, that's the only key allowed here.
         from heaven.recon.auth_session import aiohttp_session_kwargs, clear_active_session
         clear_active_session()
         kw = aiohttp_session_kwargs()
@@ -466,7 +466,7 @@ class TestCoverageGrader:
         })
         report = grade_engagement_rule_based(store)
         assert report.scope_target_count == 2
-        # ONLY other.example.com should be untested — app.example.com was scanned
+        # ONLY other.example.com should be untested, app.example.com was scanned
         assert report.untested_scope_targets == ["other.example.com"], \
             f"URL parsing bug regression: {report.untested_scope_targets}"
         assert report.scanned_target_count == 1
@@ -488,7 +488,7 @@ class TestCoverageGrader:
         assert report.scanned_target_count == 1
 
     def test_substring_does_not_match_different_hostname(self, tmp_path):
-        # "example.com" must NOT match a scope of "badexample.com" — the old
+        # "example.com" must NOT match a scope of "badexample.com", the old
         # `t in st` substring check was vulnerable to this.
         from heaven.ai.coverage_grader import grade_engagement_rule_based
         store = self._store(tmp_path)
@@ -506,7 +506,7 @@ class TestCoverageGrader:
 
 
 class TestTargetHost:
-    """Standalone tests for the URL/host normaliser — the function the
+    """Standalone tests for the URL/host normaliser, the function the
     coverage bug regression hinges on."""
 
     def test_url_strips_scheme_and_port(self):
@@ -573,7 +573,7 @@ class TestExploitDBClient:
 
 
 # ═══════════════════════════════════════════
-# LATERAL MOVEMENT (auth gating only — actual SSH/SMB needs targets)
+# LATERAL MOVEMENT (auth gating only, actual SSH/SMB needs targets)
 # ═══════════════════════════════════════════
 
 

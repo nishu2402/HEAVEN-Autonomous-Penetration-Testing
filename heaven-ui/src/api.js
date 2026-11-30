@@ -1,8 +1,8 @@
-// HEAVEN — API client.
+// HEAVEN: API client.
 //
 // Auth token is persisted in sessionStorage so a page refresh keeps you signed
 // in; it clears automatically when the browser tab closes. Tradeoff:
-// sessionStorage is readable by any XSS while the tab is open — acceptable for
+// sessionStorage is readable by any XSS while the tab is open, acceptable for
 // an operator console that already sits behind login, and far better UX than
 // logging out on every refresh. For maximum hardening, switch to an httpOnly
 // refresh cookie (a server-side change).
@@ -324,7 +324,7 @@ export const Engagement = {
     return api(`/engagement/leads?${q.toString()}`);
   },
   // Human adjudication: "promoted" (a human confirmed it) / "dismissed" (ruled
-  // out). Promoting does NOT auto-create a finding — that still needs evidence.
+  // out). Promoting does NOT auto-create a finding, that still needs evidence.
   setLeadStatus: (id, status) =>
     api(`/engagement/leads/${encodeURIComponent(id)}/status?status=${encodeURIComponent(status)}`,
       { method: "PUT" }),
@@ -333,7 +333,7 @@ export const Engagement = {
 export const Scans = {
   create: (req) =>
     api("/scans", { method: "POST", body: JSON.stringify(req) }),
-  // kind: "pentest" (default — active scans, no SAST/SCA), "sast", "sca", "all".
+  // kind: "pentest" (default, active scans, no SAST/SCA), "sast", "sca", "all".
   list: (limit = 20, kind = "pentest") =>
     api(`/scans?limit=${limit}&kind=${encodeURIComponent(kind)}`),
   get: (id, includeFindings = false) =>
@@ -346,12 +346,12 @@ export const Scans = {
   remove: (id) => api(`/scans/${encodeURIComponent(id)}`, { method: "DELETE" }),
   // Resume an interrupted / paused scan from its last checkpoints.
   resume: (id) => api(`/scans/${encodeURIComponent(id)}/resume`, { method: "POST" }),
-  // Count of currently-running scans — cheap in-memory count for the header
+  // Count of currently-running scans, cheap in-memory count for the header
   // badge, instead of pulling a full scan page just to count locally.
   runningCount: () => api("/scans/running-count"),
 };
 
-// Host & service inventory — open ports, service versions and OS per host, as
+// Host & service inventory, open ports, service versions and OS per host, as
 // observed by the network scanner. `scanId` narrows to one scan; otherwise the
 // whole engagement is aggregated. An OS flagged heuristic is a TTL guess.
 export const Assets = {
@@ -373,7 +373,7 @@ export const Assets = {
     }),
 };
 
-// Engagements — list all scanned engagements and switch which one the whole
+// Engagements, list all scanned engagements and switch which one the whole
 // app (dashboard, findings, reports) is currently viewing.
 // Notify in-app listeners (the header engagement chip) that the active
 // engagement changed without a route change, so they can re-fetch immediately.
@@ -410,7 +410,7 @@ export const Engagements = {
       .then((r) => { notifyEngagementChanged(); return r; }),
 };
 
-// Recycle Bin — deleted scans and engagements land here first (see the Scans
+// Recycle Bin, deleted scans and engagements land here first (see the Scans
 // "Remove" action and the Dashboard engagement delete) so an operator can review
 // and restore them before they are removed permanently. Items auto-purge after
 // the server's retention window. Backs the Bin page.
@@ -444,9 +444,9 @@ export const KillChain = {
 };
 
 export const Correlate = {
-  // GET /api/correlations/{scanId} — combinations from the engagement's findings.
+  // GET /api/correlations/{scanId}, combinations from the engagement's findings.
   get: (scanId = "latest") => api(`/correlations/${scanId}`),
-  // POST /api/correlate — correlate an operator-supplied findings list.
+  // POST /api/correlate, correlate an operator-supplied findings list.
   run: (findings) =>
     api(`/correlate`, { method: "POST", body: JSON.stringify({ findings }) }),
 };
@@ -455,7 +455,7 @@ export const Dashboard = {
   get: () => api("/dashboard"),
 };
 
-// System health — GET /api/system/health mirrors `heaven doctor`. Shape:
+// System health, GET /api/system/health mirrors `heaven doctor`. Shape:
 // { version, python, tools:[{name,present,purpose,hint}], tools_missing,
 //   install_command:"heaven install-tools", settings, modules, next_steps, … }.
 // `install_command` powers the "install missing tools" CTA on the Health page.
@@ -463,7 +463,7 @@ export const System = {
   health: () => api("/system/health"),
 };
 
-// Agent Fleet — GET /api/fleet/status reports the default-on multi-agent engine's
+// Agent Fleet, GET /api/fleet/status reports the default-on multi-agent engine's
 // state for the Health card: { tier, label, provider, model, available, enabled,
 // local_enabled, local_can_enable, concurrency, rate_limited, fallback_active,
 // modes:[…] }. fallback_active is true when the primary is cooling down but a
@@ -480,14 +480,14 @@ export const Fleet = {
   jobs: () => api(`/fleet/jobs`),
 };
 
-// Demo / sample data — POST /api/demo/seed populates the active engagement with
+// Demo / sample data, POST /api/demo/seed populates the active engagement with
 // realistic example findings so a fresh install shows a full dashboard.
 export const Demo = {
   seed: () => api("/demo/seed", { method: "POST" }),
   scan: () => api("/demo/scan", { method: "POST" }),
 };
 
-// Settings — API keys & integrations. Backed by GET/POST /api/settings, which
+// Settings, API keys & integrations. Backed by GET/POST /api/settings, which
 // persist to .env + the running process (shared with `heaven config` + the
 // wizard). Secrets come back masked only; sending an empty value clears a key.
 export const Settings = {
@@ -511,9 +511,11 @@ export const Settings = {
   // → { ok, provider, model, test:{available,reason}, status }
   aiLocalConfigure: (payload) =>
     api("/ai/local/configure", { method: "POST", body: JSON.stringify(payload || {}) }),
+  // One-click start of the local Ollama server (Settings wizard). → { started, status }
+  aiLocalStart: () => api("/ai/local/start", { method: "POST" }),
 };
 
-// Egress / anonymity — route scan traffic through TOR / VPN / WireGuard while
+// Egress / anonymity, route scan traffic through TOR / VPN / WireGuard while
 // the dashboard stays local. Config lives in Settings (the catalog above); these
 // are the live actions.
 export const Egress = {
@@ -605,7 +607,7 @@ export const ExploitProof = {
 };
 
 export const AI = {
-  // POST /api/ai/{kind}/run — kind ∈ {recon-parse, plan, fp-review}
+  // POST /api/ai/{kind}/run, kind ∈ {recon-parse, plan, fp-review}
   reconParse: (recon) =>
     api(`/ai/recon-parse/run`, { method: "POST", body: JSON.stringify({ recon }) }),
   plan: (findings, assets = [], objective_hint = "") =>
@@ -638,7 +640,7 @@ export const Postex = {
 export const Exploit = {
   // Registered exploit metadata (id, ports, signatures).
   list: () => api(`/exploit/list`),
-  // Active exploitation — confirms real RCE with a benign proof command.
+  // Active exploitation, confirms real RCE with a benign proof command.
   run: (body) =>
     api(`/exploit/run`, { method: "POST", body: JSON.stringify(body) }),
 };
@@ -651,7 +653,7 @@ export const Analyze = {
   // Kept for scripts; the UI uploads via runUpload (streamed multipart).
   run: (body) =>
     api(`/analyze/run`, { method: "POST", body: JSON.stringify(body) }),
-  // Analyze an artifact by streaming the raw file as multipart/form-data — no
+  // Analyze an artifact by streaming the raw file as multipart/form-data, no
   // base64 in memory, so large real-world captures/firmware upload cleanly.
   runUpload: (file, kind) => {
     const fd = new FormData();
@@ -731,7 +733,7 @@ export async function downloadMethodology(standard, format = "html", opts = {}) 
   return filename;
 }
 
-// Compliance frameworks — the finding-mapped report catalog (HIPAA, UK/EU GDPR,
+// Compliance frameworks, the finding-mapped report catalog (HIPAA, UK/EU GDPR,
 // PCI DSS, ISO 27001, SOC 2, NIST CSF). Returns { frameworks: [{id, title,
 // subtitle, reference, controls_total}] }. Download a mapped report via
 // downloadReport(fmt, { engagement, framework: id }).
@@ -796,7 +798,7 @@ export const Benchmark = {
   // or { available: false, note } when nothing has been generated yet.
   latest: () => api(`/benchmark/results`),
   // Regenerate the native, Docker-free benchmark on the server and return the
-  // fresh report (same shape as latest()). Takes ~1–20 s; needs the benchmark
+  // fresh report (same shape as latest()). Takes ~1-20 s; needs the benchmark
   // extras server-side (503 with a clear message otherwise).
   run: () => api(`/benchmark/run`, { method: "POST" }),
 };
@@ -935,12 +937,12 @@ export const SAST = {
 // ── Software Composition Analysis (OSV.dev) ──
 
 export const SCA = {
-  // POST /api/sca — audit dependency manifests against OSV.dev
+  // POST /api/sca, audit dependency manifests against OSV.dev
   scan: (body) =>
     api(`/sca`, { method: "POST", body: JSON.stringify(body) }),
 };
 
-// WebSocket helper — token via query string (browsers can't set headers on WS open)
+// WebSocket helper, token via query string (browsers can't set headers on WS open)
 export function openLogStream(onMessage) {
   if (!authToken) return null;
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";

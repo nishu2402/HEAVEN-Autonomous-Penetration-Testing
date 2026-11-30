@@ -1,11 +1,11 @@
-"""HEAVEN — out-of-band (OAST) prober for SSRF and XXE.
+"""HEAVEN: out-of-band (OAST) prober for SSRF and XXE.
 
 These two classes are *blind* by nature: a vulnerable server fetches a URL or
 resolves an XML entity but rarely reflects the result, so timing/heuristic
 detectors are noisy and unreliable. HEAVEN instead proves them: it hands the
 target a URL pointing at its own in-house collaborator (:mod:`heaven.vulnscan.oast`)
-and only reports a finding if the *target itself calls back*. That callback — a
-real inbound HTTP request tagged with a per-probe token — is the evidence.
+and only reports a finding if the *target itself calls back*. That callback, a
+real inbound HTTP request tagged with a per-probe token, is the evidence.
 
 Because a finding requires an observed interaction, the false-positive rate is
 effectively zero. The trade-off is reachability: the target must be able to reach
@@ -182,7 +182,7 @@ async def _probe_ssrf(session: "aiohttp.ClientSession", url: str,
             desc = ("The server resolved an attacker-controlled hostname, proven by an "
                     "out-of-band DNS callback from the target's resolver to HEAVEN's "
                     "collaborator. Outbound HTTP may be filtered, but the request reaches "
-                    "name resolution — the SSRF can still map internal names and exfiltrate "
+                    "name resolution, the SSRF can still map internal names and exfiltrate "
                     "data over DNS.")
         findings.append(_finding(
             url, "ssrf", "high", f"Server-Side Request Forgery via '{param}'",

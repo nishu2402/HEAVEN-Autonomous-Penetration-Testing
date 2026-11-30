@@ -1,4 +1,4 @@
-// HEAVEN — HelpTip: a small "?" icon with an on-hover/focus/tap explanation.
+// HEAVEN: HelpTip: a small "?" icon with an on-hover/focus/tap explanation.
 //
 // Demystifies the security jargon a non-expert operator hits (CVSS, EPSS,
 // confidence, kill-chain phases…) without cluttering the UI. Keyboard- and
@@ -18,7 +18,7 @@
 import React, { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-// Canonical glossary — keep definitions short and operator-friendly.
+// Canonical glossary, keep definitions short and operator-friendly.
 export const TERMS = {
   cvss: "CVSS: Common Vulnerability Scoring System (0-10 severity). HEAVEN shows two standard base scores per finding, CVSS v4.0 (the current standard) and CVSS v3.1, each labelled with its own band. The severity badge follows the calibrated v3.1 score; v4.0 scores some low-impact classes higher by design, so its band can sit above the badge. The badge is always reconciled to the exact CVSS-vector computation. Findings without a published score use HEAVEN's hybrid ML predictor as a ranking signal: a CVSS-vector model (R²=0.99) when metrics exist, else a TF-IDF text model trained on 304k real NVD CVEs (a ranking aid measured on the findings it actually scores: it orders them by true severity at Spearman ρ=0.81 and lands the right severity band 99% of the time within one level; exact-score R²=0.65).",
   epss: "EPSS: Exploit Prediction Scoring System: the probability (0-1) a vulnerability will be exploited in the wild within ~30 days.",

@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven diff` (differential scanning)."""
+"""HEAVEN: `heaven diff` (differential scanning)."""
 
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def diff(baseline_scan_id: str, current_scan_id: str,
     elif fmt == "markdown":
         out_text = render_diff_markdown(report, include_unchanged=include_unchanged)
     else:
-        # Table — pretty terminal output
+        # Table, pretty terminal output
         out_text = ""
         _print(f"\n[bold]Scan diff · {current_scan_id[:8]} vs. {baseline_scan_id[:8]}[/bold]")
         _print(f"  🆕 New:       [bold green]{s['new']:4}[/bold green]   "

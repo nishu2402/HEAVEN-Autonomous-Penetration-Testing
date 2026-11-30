@@ -4,32 +4,32 @@
 The primary Tests badge is a **live** GitHub Actions status badge (never stale),
 but the README also prints four counts in a few decorative spots:
 
-* the **test count** — the Project Summary table, the Project Structure listing,
+* the **test count**, the Project Summary table, the Project Structure listing,
   the footer stat-line (also the hero poster's alt-text) and the Development
   section's `pytest tests/` quick-command comment;
-* the **module count** — the shields.io badge, the Project Summary table, the
+* the **module count**, the shields.io badge, the Project Summary table, the
   Project Structure listing and the footer stat-line;
-* the **API-route count** — the hero poster's alt-text, the Project Structure
+* the **API-route count**, the hero poster's alt-text, the Project Structure
   listing and the footer stat-line;
-* the **CLI-command count** — the shields.io badge, the "What is HEAVEN" list,
+* the **CLI-command count**, the shields.io badge, the "What is HEAVEN" list,
   the Project Summary table, the CLI-reference line, the Project Structure
   listing and the footer stat-line (also the hero poster's alt-text).
 
-All four are derived mechanically here — tests via ``pytest --collect-only``,
+All four are derived mechanically here, tests via ``pytest --collect-only``,
 modules via ``find heaven -name '*.py'`` (i.e. every Python module in the
 ``heaven/`` package; this equals mypy's source-file count), API routes by
 statically parsing ``heaven/api/server.py`` for the ``@app.<method>("/api/…")``
 decorators (deduped by ``(method, path)``, so the two conditionally-registered
 ``/api/auth/login`` branches count once and WebSocket endpoints are included),
 and CLI commands by introspecting the root Click group (exactly what
-``heaven --help`` lists) — and rewritten in place, so a reviewer who clones the
+``heaven --help`` lists), and rewritten in place, so a reviewer who clones the
 repo and counts gets exactly the printed number and none can silently drift.
 
 The hero poster SVGs (``docs/assets/heaven-poster*.svg``) are hand-authored
 design artefacts with positionally-placed text, but their three
 mechanically-derived counts (tests, CLI commands, API routes) are **also** kept
-in sync here — both in the stat block (anchored by each ``<text>`` node's design
-x-coordinate) and in the accessibility ``aria-label`` — so the marketing poster
+in sync here, both in the stat block (anchored by each ``<text>`` node's design
+x-coordinate) and in the accessibility ``aria-label``, so the marketing poster
 can no longer silently drift from the code the way it used to. The poster's two
 hand-set figures (UI pages, scan modes) have no collector and are left untouched.
 
@@ -120,8 +120,8 @@ _POSTER_TEXT_ANCHORS = (   # (design x-coord of the stat's <text> node, count ke
 def sync_poster(text: str, values: dict[str, int]) -> str:
     """Rewrite the three collected counts in a hero-poster SVG, in place.
 
-    Touches only the count digits — in the aria-label and in each stat's
-    x-anchored ``<text>`` node — leaving the design, the ML R² and the hand-set
+    Touches only the count digits, in the aria-label and in each stat's
+    x-anchored ``<text>`` node, leaving the design, the ML R² and the hand-set
     UI-pages/scan-modes figures untouched.
     """
     for pat, key in _POSTER_ARIA:
@@ -149,8 +149,8 @@ def count_tests() -> int:
 def count_modules() -> int:
     """Return the number of Python modules in the ``heaven/`` package.
 
-    This is the project's long-standing definition — substantive modules only,
-    excluding package-marker ``__init__.py`` files — so the printed figure is
+    This is the project's long-standing definition, substantive modules only,
+    excluding package-marker ``__init__.py`` files, so the printed figure is
     reproducible via ``find heaven -name '*.py' ! -name __init__.py | wc -l``.
     """
     return sum(1 for p in (ROOT / "heaven").rglob("*.py") if p.name != "__init__.py")
@@ -164,7 +164,7 @@ def count_routes() -> int:
     decorator on a route handler contributes one ``(method, path)`` pair; the set
     dedupes the two conditionally-registered ``/api/auth/login`` branches to one,
     and WebSocket endpoints are counted (the app is a "REST + WebSocket API").
-    Only ``/api/*`` paths count — the SPA catch-all and ``/favicon.ico`` do not.
+    Only ``/api/*`` paths count, the SPA catch-all and ``/favicon.ico`` do not.
     """
     tree = ast.parse(SERVER.read_text())
     routes: set[tuple[str, str]] = set()
@@ -192,16 +192,16 @@ def count_routes() -> int:
 def count_cli_commands() -> int:
     """Return the number of top-level ``heaven <command>`` subcommands.
 
-    Introspected straight from the root Click group — the very object the CLI
-    exposes — so it equals what ``heaven --help`` lists and cannot drift from the
+    Introspected straight from the root Click group, the very object the CLI
+    exposes, so it equals what ``heaven --help`` lists and cannot drift from the
     registered command set. ``click`` is a base dependency, so the import always
     resolves in any environment that can run the test suite.
     """
     from heaven.cli import cli
     commands = getattr(cli, "commands", None)
-    if commands is None:  # click-absent fallback shim — not the real CLI
+    if commands is None:  # click-absent fallback shim, not the real CLI
         sys.stderr.write(
-            "could not introspect CLI commands — is 'click' installed?\n"
+            "could not introspect CLI commands, is 'click' installed?\n"
         )
         raise SystemExit(2)
     return len(commands)
@@ -249,7 +249,7 @@ def main(argv: list[str]) -> int:
     names = ", ".join(p.relative_to(ROOT).as_posix() for p, _ in stale)
     if check:
         sys.stderr.write(
-            f"Docs counts are stale in: {names} — actual {counts}. "
+            f"Docs counts are stale in: {names}, actual {counts}. "
             f"Run: python scripts/sync_test_count.py\n"
         )
         return 1

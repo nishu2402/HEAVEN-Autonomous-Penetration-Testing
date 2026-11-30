@@ -1,10 +1,11 @@
-"""Network service exposure analyzer — turns a router/switch/host inventory into
+"""Network service exposure analyzer, turns a router/switch/host inventory into
 findings (the fix for "scan a Cisco device → No findings recorded"), without
 false positives on a hardened host. SNMP default-community probing is disabled
 in these tests so nothing touches the network."""
 from __future__ import annotations
 
 import asyncio
+import struct
 
 from heaven.recon import network_exposure as nx
 from heaven.devsecops.vuln_kb import enrich_finding
@@ -35,7 +36,7 @@ def test_cisco_like_device_produces_findings():
 
 
 def test_hardened_host_has_no_false_positives():
-    # Only SSH + HTTPS — no cleartext, no SNMP, no SMI.
+    # Only SSH + HTTPS, no cleartext, no SNMP, no SMI.
     net = {"hosts": [{"ip": "10.0.0.5", "open_ports": [
         {"port": 22, "service": "ssh"},
         {"port": 443, "service": "https"},
@@ -99,7 +100,7 @@ def test_plain_ftp_keeps_cleartext_wording():
 
 def test_backdoor_bind_shell_flagged_critical():
     # Metasploitable's 1524 "root shell" bind shell: the banner/label advertises
-    # an unauthenticated shell — an unambiguous critical backdoor.
+    # an unauthenticated shell, an unambiguous critical backdoor.
     net = {"hosts": [{"ip": "192.168.0.162", "open_ports": [
         {"port": 1524, "service": "bindshell",
          "product": "Metasploitable root shell",
@@ -156,7 +157,7 @@ def test_extract_sysdescr_requires_getresponse():
 # ── Active default-/weak-credential + NFS export probes ──────────────────────
 # These are hermetic: the probe helpers that touch the network are monkeypatched
 # so the tests never open a socket. They verify the wiring, severity, taxonomy,
-# and — critically — the false-positive and stealth-gating discipline.
+# and, critically, the false-positive and stealth-gating discipline.
 
 def _net(ip, *ports):
     return {"hosts": [{"ip": ip, "open_ports": [
@@ -225,7 +226,7 @@ def test_nfs_confirmed_world_write_is_critical(monkeypatch):
 
 def test_nfs_confirmed_readonly_is_downgraded(monkeypatch):
     # When ACCESS proves anonymous clients only get read (root_squash), a
-    # non-sensitive share is medium, not high — accuracy over alarm.
+    # non-sensitive share is medium, not high, accuracy over alarm.
     async def _fake(host, port=111, timeout=5.0):
         return [("/pub", ["*"])]
     async def _ro(host, dirpath, timeout=5.0):
@@ -288,6 +289,74 @@ def test_postgres_default_creds_flagged(monkeypatch):
     assert "8.3.1" in f["evidence"]["server_version"]
 
 
+def test_mysql_default_creds_flagged(monkeypatch):
+    # The Metasploitable default (root / blank) is the high-value case: it was a
+    # silent false negative before this probe existed (PostgreSQL next to it was
+    # caught, MySQL was not).
+    async def _fake(host, port=3306, timeout=6.0):
+        return {"username": "root", "password_used": "",
+                "server_version": "5.0.51a-3ubuntu5"}
+    monkeypatch.setattr(nx, "_mysql_default_creds", _fake)
+    res = _run(nx.analyze_network_exposure(
+        _net("192.168.0.162", (3306, "mysql")), active_snmp=True))
+    f = _one(res, "weak_db_credentials")
+    assert f["severity"] == "critical" and f["typical_cvss"] == 9.8
+    assert "MySQL" in f["title"]
+    assert f["evidence"]["username"] == "root"
+    assert f["evidence"]["password"] == ""          # blank password preserved
+    assert "5.0.51a" in f["evidence"]["server_version"]
+    assert enrich_finding(f).get("cwe")             # taxonomy filled via the slug
+
+
+def test_mysql_password_protected_produces_no_finding(monkeypatch):
+    # A reachable MySQL we could NOT authenticate to must never be reported: only
+    # an OK packet yields a finding, so a password-protected server is silent.
+    async def _fake(host, port=3306, timeout=6.0):
+        return None
+    monkeypatch.setattr(nx, "_mysql_default_creds", _fake)
+    res = _run(nx.analyze_network_exposure(
+        _net("192.168.0.162", (3306, "mysql")), active_snmp=True))
+    assert not any(f["vuln_type"] == "weak_db_credentials" for f in res["findings"])
+
+
+def test_mysql_native_scramble_blank_and_nonblank():
+    # Blank password -> the server's no-password path (empty token). A real
+    # password -> a deterministic 20-byte mysql_native_password token that
+    # changes with the salt.
+    assert nx._mysql_native_scramble("", b"S" * 20) == b""
+    tok = nx._mysql_native_scramble("root", b"S" * 20)
+    assert len(tok) == 20 and tok == nx._mysql_native_scramble("root", b"S" * 20)
+    assert nx._mysql_native_scramble("root", b"T" * 20) != tok
+
+
+def test_mysql_greeting_parse_and_rejects_non_mysql():
+    greeting = (
+        bytes([10]) + b"5.0.51a-3ubuntu5\x00" + struct.pack("<I", 12345)
+        + b"ABCDEFGH" + b"\x00" + struct.pack("<H", 0xF7FF) + bytes([33])
+        + struct.pack("<H", 2) + struct.pack("<H", 0x0000) + bytes([21])
+        + b"\x00" * 10 + b"IJKLMNOPQRST\x00")
+    parsed = nx._parse_mysql_greeting(greeting)
+    assert parsed is not None
+    proto, ver, salt = parsed
+    assert proto == 10 and ver == "5.0.51a-3ubuntu5"
+    assert salt == b"ABCDEFGHIJKLMNOPQRST"          # auth part1 + part2, nul-trimmed
+    # Non-MySQL greetings never parse -> the probe can never false-positive.
+    assert nx._parse_mysql_greeting(b"\xff\x15\x04Host blocked") is None  # ERR packet
+    assert nx._parse_mysql_greeting(b"\x16\x03\x01\x00\x50") is None      # TLS record
+    assert nx._parse_mysql_greeting(b"") is None
+
+
+def test_mysql_handshake_response_is_wellformed():
+    resp = nx._build_mysql_handshake_response("root", "", b"A" * 20, 1)
+    body_len = resp[0] | (resp[1] << 8) | (resp[2] << 16)
+    assert body_len == len(resp) - 4                # 3-byte length + 1-byte seq
+    assert resp[3] == 1                             # sequence id
+    assert b"root\x00" in resp
+    assert resp[-1] == 0                            # blank password -> 0-length token
+    resp2 = nx._build_mysql_handshake_response("root", "secret", b"A" * 20, 1)
+    assert resp2[-21] == 20                         # token length byte precedes 20 bytes
+
+
 def test_vnc_no_auth_flagged_critical(monkeypatch):
     async def _fake(host, port=5900, timeout=6.0):
         return {"auth": "none"}
@@ -321,20 +390,112 @@ def test_vnc_strong_password_produces_no_finding(monkeypatch):
                    for f in res["findings"])
 
 
+def _smb_fake(**fields):
+    """Build an _smb_posture monkeypatch returning canned facts."""
+    async def _fake(host, ports, timeout=18.0):
+        return {"port": 445, **fields}
+    return _fake
+
+
+def test_smb_null_session_signing_and_smbv1_flagged(monkeypatch):
+    # The Metasploitable Samba case: anonymous bind accepted (and lists custom
+    # shares), signing not required, legacy SMBv1 dialect. All three were silent
+    # false negatives in NETWORK mode (the SMB posture checks only ran in AD
+    # mode against a domain controller).
+    monkeypatch.setattr(nx, "_smb_posture", _smb_fake(
+        null_session=True, signing_required=False, smbv1=True,
+        dialect="NT LM 0.12", server_os="Unix", server_name="METASPLOITABLE",
+        shares=["print$", "tmp", "opt", "IPC$", "ADMIN$"]))
+    res = _run(nx.analyze_network_exposure(
+        _net("192.168.0.162", (445, "microsoft-ds")), active_snmp=True))
+    nullf = _one(res, "smb_null_session")
+    # Medium: anonymous bind + share enumeration proven (anonymous READ is not
+    # attempted, so severity is not inflated past what the probe proves).
+    assert nullf["severity"] == "medium"
+    # Host-level target (no port), matching the AD scanner's SMB findings so the
+    # two dedup cleanly in a full scan.
+    assert nullf["target"] == "192.168.0.162"
+    assert nullf["evidence"]["non_default_shares"] == ["tmp", "opt"]
+    assert nullf["evidence"]["proven"] is True
+    signf = _one(res, "smb_signing_not_required")
+    assert signf["severity"] == "medium"
+    smb1f = _one(res, "smbv1_enabled")
+    assert smb1f["severity"] == "medium"
+    # On a non-Windows host EternalBlue/MS17-010 must NOT be claimed (that is a
+    # Windows SMB bug; citing it on Unix Samba would be a false claim).
+    assert "EternalBlue" not in smb1f["description"]
+    assert "MS17-010" not in smb1f["description"]
+    for f in (nullf, signf, smb1f):
+        assert enrich_finding(f).get("cwe")          # taxonomy never blank
+
+
+def test_smb_null_session_default_shares_only_is_medium(monkeypatch):
+    # Only administrative shares visible -> anonymous enumeration, but no custom
+    # data share exposed, so the null session is medium rather than high.
+    monkeypatch.setattr(nx, "_smb_posture", _smb_fake(
+        null_session=True, signing_required=True, smbv1=False,
+        server_os="Windows Server 2019", shares=["IPC$", "ADMIN$", "C$"]))
+    res = _run(nx.analyze_network_exposure(
+        _net("10.0.0.5", (445, "microsoft-ds")), active_snmp=True))
+    nullf = _one(res, "smb_null_session")
+    assert nullf["severity"] == "medium"
+    assert nullf["evidence"]["non_default_shares"] is None
+    # Signing required + not SMBv1 -> no signing/smbv1 findings.
+    assert not any(f["vuln_type"] in ("smb_signing_not_required", "smbv1_enabled")
+                   for f in res["findings"])
+
+
+def test_smb_hardened_host_produces_no_smb_findings(monkeypatch):
+    # Anonymous bind refused, signing required, modern dialect -> nothing proven,
+    # so no SMB posture finding at all (FP-safety).
+    monkeypatch.setattr(nx, "_smb_posture", _smb_fake(
+        null_session=False, signing_required=True, smbv1=False,
+        dialect=0x0311, server_os="Windows Server 2022"))
+    res = _run(nx.analyze_network_exposure(
+        _net("10.0.0.6", (445, "microsoft-ds")), active_snmp=True))
+    assert not any(f["vuln_type"].startswith("smb") or f["vuln_type"] == "smbv1_enabled"
+                   for f in res["findings"])
+
+
+def test_smb_smbv1_on_windows_cites_eternalblue(monkeypatch):
+    # The SAME SMBv1 fact on a Windows host DOES warrant the MS17-010 reference.
+    monkeypatch.setattr(nx, "_smb_posture", _smb_fake(
+        null_session=False, signing_required=True, smbv1=True,
+        dialect="NT LM 0.12", server_os="Windows 7 Professional 7601"))
+    res = _run(nx.analyze_network_exposure(
+        _net("10.0.0.7", (445, "microsoft-ds")), active_snmp=True))
+    smb1f = _one(res, "smbv1_enabled")
+    assert "MS17-010" in smb1f["description"]
+
+
+def test_smb_posture_none_produces_no_finding(monkeypatch):
+    # impacket unavailable / no SMB port answered -> probe returns None -> silent.
+    async def _none(host, ports, timeout=18.0):
+        return None
+    monkeypatch.setattr(nx, "_smb_posture", _none)
+    res = _run(nx.analyze_network_exposure(
+        _net("10.0.0.8", (445, "microsoft-ds")), active_snmp=True))
+    assert not any(f["vuln_type"] in ("smb_null_session", "smb_signing_not_required",
+                                      "smbv1_enabled") for f in res["findings"])
+
+
 def test_credential_probes_never_run_in_passive_mode(monkeypatch):
-    # With active_probes off (stealthy profile), NONE of the credential/NFS
-    # probes may be invoked — they must not touch the network at all.
+    # With active_probes off (stealthy profile), NONE of the credential/NFS/SMB
+    # probes may be invoked, they must not touch the network at all.
     def _boom(*a, **k):
         raise AssertionError("active probe called in passive mode")
     for name in ("_nfs_exports", "_nfs_world_write_check",
                  "_tomcat_manager_default_creds",
-                 "_postgres_default_creds", "_vnc_weak_auth"):
+                 "_postgres_default_creds", "_mysql_default_creds",
+                 "_vnc_weak_auth", "_smb_posture"):
         monkeypatch.setattr(nx, name, _boom)
     net = _net("192.168.0.162", (111, "rpcbind"), (2049, "nfs"),
-               (5432, "postgresql"), (5900, "vnc"), (8180, "http"))
+               (5432, "postgresql"), (3306, "mysql"),
+               (5900, "vnc"), (8180, "http"), (445, "microsoft-ds"))
     res = _run(nx.analyze_network_exposure(net, active_snmp=False))
     active = {"nfs_export_exposed", "tomcat_manager_default_creds",
-              "weak_db_credentials", "vnc_no_auth", "vnc_weak_credentials"}
+              "weak_db_credentials", "vnc_no_auth", "vnc_weak_credentials",
+              "smb_null_session", "smb_signing_not_required", "smbv1_enabled"}
     assert not any(f["vuln_type"] in active for f in res["findings"])
 
 

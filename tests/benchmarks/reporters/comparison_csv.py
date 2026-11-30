@@ -3,11 +3,11 @@ Head-to-head CSV exporter.
 
 Produces two CSVs from a benchmark run:
 
-  gt_coverage_<scanner>.csv  — one row per ground-truth entry, with detected
+  gt_coverage_<scanner>.csv, one row per ground-truth entry, with detected
     yes/no for this scanner. Drop multiple scanners' CSVs into a spreadsheet
     and a diff column shows where they disagree.
 
-  findings_<scanner>.csv     — one row per scanner finding, with whether it
+  findings_<scanner>.csv, one row per scanner finding, with whether it
     matched any GT entry. For false-positive analysis.
 
 To compare HEAVEN vs Burp vs ZAP:

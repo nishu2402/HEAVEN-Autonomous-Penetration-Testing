@@ -1,4 +1,4 @@
-// HEAVEN — shared chat panel (messages + composer). Used by the Chat page and
+// HEAVEN: shared chat panel (messages + composer). Used by the Chat page and
 // the floating ChatWidget so both behave identically. Presentational only; all
 // state comes from the useChat hook passed in.
 

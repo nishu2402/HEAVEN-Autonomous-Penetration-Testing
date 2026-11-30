@@ -1,11 +1,11 @@
-"""RFI evidence must name our probe host — not merely mention a PHP directive.
+"""RFI evidence must name our probe host, not merely mention a PHP directive.
 
 The Remote File Inclusion check fires when the app *processes* the unroutable
 remote URL we supply (an unroutable host always fails to fetch, so PHP emits a
 `Failed opening 'http://<host>/...'` / `failed to open stream: ... <host>` warning
 that names it). A page that only *mentions* ``allow_url_include`` /
-``allow_url_fopen`` — PHP documentation, a phpinfo dump, or DVWA's own File
-Inclusion help page — is NOT evidence of RFI. Keying on that bare directive was a
+``allow_url_fopen``, PHP documentation, a phpinfo dump, or DVWA's own File
+Inclusion help page, is NOT evidence of RFI. Keying on that bare directive was a
 live false-positive source (it fired on DVWA's instructions.php). These tests pin
 the soundness of the RFI patterns so that regression can't return.
 
@@ -65,8 +65,8 @@ def test_unrelated_stream_error_without_host_is_not_rfi() -> None:
 # ── Refusal guard: allow_url_include=Off is NOT RFI (live DVWA false positive) ──
 #
 # When allow_url_include is Off (the PHP default since 5.2) the interpreter still
-# echoes an `include(http://<our host>/…)` warning naming the probe host — so the
-# body matches RFI_PATTERNS — but it REFUSED to fetch, printing "URL file-access
+# echoes an `include(http://<our host>/…)` warning naming the probe host, so the
+# body matches RFI_PATTERNS, but it REFUSED to fetch, printing "URL file-access
 # is disabled in the server configuration" / "no suitable wrapper could be
 # found". Reporting that as RFI was a live false positive on DVWA/PHP 5.2. The
 # scanner must recognise the refusal and stay silent, while a genuine RFI (a
@@ -109,7 +109,7 @@ class _FakeResp:
 
 
 class _FakeSession:
-    """Returns one canned (status, body) for every GET/POST — no network."""
+    """Returns one canned (status, body) for every GET/POST, no network."""
 
     def __init__(self, body: str, status: int = 200) -> None:
         self._body, self._status = body, status
@@ -130,7 +130,7 @@ def _rfi_findings(body: str) -> list[dict]:
 
 
 def test_refused_remote_include_is_not_rfi() -> None:
-    # The raw patterns DO match the refusal body — that was exactly the FP.
+    # The raw patterns DO match the refusal body, that was exactly the FP.
     assert _matches(_DVWA_REFUSED) is True
     # …but a blocked-wrapper guard also matches, so the scanner suppresses it.
     assert any(g.search(_DVWA_REFUSED) for g in RFI_BLOCKED_PATTERNS)

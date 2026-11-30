@@ -1,8 +1,8 @@
-"""HEAVEN — `heaven update`: bring this HEAVEN install up to date.
+"""HEAVEN: `heaven update`: bring this HEAVEN install up to date.
 
 Two things get refreshed, in order:
 
-  1. HEAVEN's own code — a genuine self-update for the standard git-checkout
+  1. HEAVEN's own code, a genuine self-update for the standard git-checkout
      install (``git clone`` + ``scripts/install.sh``, which does an *editable*
      ``pip install -e .``). Because the install is editable, a fast-forward
      ``git pull`` makes the new Python live on your very next ``heaven`` command
@@ -10,17 +10,17 @@ Two things get refreshed, in order:
      dependencies changed, and rebuilds the web UI only when the frontend
      changed (its built ``heaven-ui/dist/`` is gitignored, so a plain pull would
      otherwise leave the UI stale).
-  2. Detection knowledge — Nuclei templates, the NVD recent-CVE delta, and the
+  2. Detection knowledge, Nuclei templates, the NVD recent-CVE delta, and the
      ExploitDB CSV mirror.
 
-Honest scope & safety (load-bearing — no fabrication, never destroys work):
+Honest scope & safety (load-bearing, no fabrication, never destroys work):
   - The self-update needs a git checkout installed editable (the installer's
     default). A release tarball / Docker image / non-editable pip install can't
-    be updated in place — HEAVEN says so and points you at the right step
+    be updated in place, HEAVEN says so and points you at the right step
     instead of pretending it worked.
   - It NEVER discards uncommitted work: a dirty tree is refused (use ``--force``
     to stash → pull → un-stash, non-destructively), and it only ever
-    *fast-forwards* — never a merge, rebase, or ``reset --hard``.
+    *fast-forwards*, never a merge, rebase, or ``reset --hard``.
   - It reports the real version it moved to and never claims success on a failed
     pull.
   - Each detection-data step degrades gracefully when its tool isn't installed.
@@ -57,7 +57,7 @@ from heaven.cli._helpers import _print
 # ══════════════════════════════════════════════════════════════════════════
 #  Self-update core (git-checkout aware).  Pure, subprocess-thin functions so
 #  the whole flow is unit-testable by monkeypatching `_run_git` / `_pip_reinstall`
-#  / `_ui_rebuild` — no network and no real git needed in tests.
+#  / `_ui_rebuild`, no network and no real git needed in tests.
 # ══════════════════════════════════════════════════════════════════════════
 
 _VERSION_RE = re.compile(r'^__version__\s*=\s*["\']([^"\']+)["\']', re.M)
@@ -67,12 +67,12 @@ _DEP_FILES = ("pyproject.toml", "setup.py", "setup.cfg")
 
 # Tracked files that HEAVEN's OWN build regenerates deterministically. A fresh
 # `git clone && ./scripts/install.sh` (and the updater's own UI rebuild) used to
-# run `npm install`, which rewrites the tracked lockfile — so a just-installed
+# run `npm install`, which rewrites the tracked lockfile, so a just-installed
 # tree shows up "dirty" on these through no user action, which then made every
 # self-update refuse ("uncommitted changes"). That is the trap essentially every
 # user hits once. These are safe to reset to HEAD before a fast-forward because
 # the post-update rebuild regenerates them from source (package.json), so no real
-# work is lost. NEVER add a hand-edited source file here — only machine-generated
+# work is lost. NEVER add a hand-edited source file here, only machine-generated
 # build artifacts that happen to be tracked. Builds now prefer `npm ci` (see
 # `_ui_rebuild` / install.sh), which never writes the lockfile, so new installs
 # stop generating this phantom dirt at the source; this list is the bridge for
@@ -119,14 +119,14 @@ def _parse_version(text: str) -> str:
 def _root_from_pkg_file(pkg_file: str) -> Optional[Path]:
     """The editable-checkout root for a given ``heaven/__init__.py`` path.
 
-    Returns ``None`` when it is not an updatable git checkout — e.g. HEAVEN was
+    Returns ``None`` when it is not an updatable git checkout, e.g. HEAVEN was
     installed from a release tarball or lives in ``site-packages`` (non-editable
     pip). We require BOTH a ``.git`` dir and a ``pyproject.toml`` at the root so
     we never try to ``git pull`` something that isn't the HEAVEN repo.
     """
     try:
         root = Path(pkg_file).resolve().parent.parent
-    except Exception:  # noqa: BLE001 — a weird __file__ just means "not updatable"
+    except Exception:  # noqa: BLE001 - a weird __file__ just means "not updatable"
         return None
     if (root / ".git").is_dir() and (root / "pyproject.toml").is_file():
         return root
@@ -175,8 +175,8 @@ def _run_git(root: Path, *args: str, timeout: int = 60) -> tuple[int, str, str]:
 # firewall/VPN or the box is offline. So before the real fetch we do ONE short,
 # bounded TCP connect to the remote host and, if it fails, report an honest,
 # classified, actionable message in seconds instead. The probe FAILS OPEN (treats
-# the remote as reachable) whenever it can't be sure — behind a proxy, a local
-# path remote, or on any probe glitch — so it can never block a legitimate update;
+# the remote as reachable) whenever it can't be sure, behind a proxy, a local
+# path remote, or on any probe glitch, so it can never block a legitimate update;
 # it only short-circuits a genuinely unreachable network.
 
 DEFAULT_CONNECT_TIMEOUT_S = 6.0
@@ -225,7 +225,7 @@ def _parse_remote_endpoint(url: str) -> Optional[tuple[str, int, str]]:
         scheme = (parts.scheme or "").lower()
         port = parts.port or _SCHEME_DEFAULT_PORT.get(scheme, 443)
         return host, int(port), scheme or "https"
-    except Exception:  # noqa: BLE001 — unparseable URL → skip the probe
+    except Exception:  # noqa: BLE001 - unparseable URL → skip the probe
         return None
 
 
@@ -280,7 +280,7 @@ def _preflight_remote(root: Path, remote: str) -> tuple[bool, str, str]:
         host, port, _scheme = ep
         ok, reason = _probe_tcp(host, port, _connect_timeout_s())
         return ok, reason, host
-    except Exception:  # noqa: BLE001 — a probe glitch must never block an update
+    except Exception:  # noqa: BLE001 - a probe glitch must never block an update
         return True, "", ""
 
 
@@ -353,7 +353,7 @@ def _inspect_repo(root: Path) -> UpdateCheck:
         c.upstream = up
         c.remote = up.split("/", 1)[0]
     else:
-        # No upstream configured (rare) — fall back to origin/<branch>.
+        # No upstream configured (rare), fall back to origin/<branch>.
         c.upstream = f"origin/{c.branch}" if c.branch else "origin/main"
         c.remote = "origin"
 
@@ -374,7 +374,7 @@ def _inspect_repo(root: Path) -> UpdateCheck:
 def check_for_update(root: Path, *, fetch: bool = True) -> UpdateCheck:
     """Fetch the remote and report whether a newer version is available.
 
-    ``fetch=False`` skips the network hop (uses the already-known remote ref) —
+    ``fetch=False`` skips the network hop (uses the already-known remote ref),
     handy for tests and offline re-checks.
     """
     if not _git_available():
@@ -410,7 +410,7 @@ def check_for_update(root: Path, *, fetch: bool = True) -> UpdateCheck:
             c.behind = int(parts[0]) if parts[0].isdigit() else 0
             c.ahead = int(parts[1]) if parts[1].isdigit() else 0
 
-    # The version we'd move to — read straight from the fetched remote file so
+    # The version we'd move to, read straight from the fetched remote file so
     # we can show a real "vX → vY" before touching anything.
     rc, txt, _ = _run_git(root, "show", f"{c.upstream}:heaven/__init__.py")
     c.latest_version = _parse_version(txt) if rc == 0 else ""
@@ -480,7 +480,7 @@ def _ui_rebuild(root: Path) -> tuple[bool, str]:
         # not blocked by a lockfile the build itself changed. Fall back to
         # `npm install` only when there is no lockfile or the lock has drifted out
         # of sync with package.json (npm ci refuses that) so an install still
-        # succeeds — Layer-2 dirty handling then covers the resulting phantom dirt.
+        # succeeds, Layer-2 dirty handling then covers the resulting phantom dirt.
         used_ci = (ui / "package-lock.json").is_file()
         # B607 is not raised here (the argv is a ternary, not a literal list
         # bandit can inspect), so only B603 needs suppressing on this line;
@@ -524,7 +524,7 @@ def _needs_pip_reinstall(paths: list[str]) -> bool:
 
 
 def _needs_ui_rebuild(paths: list[str]) -> bool:
-    # Frontend source changed — but the built dist/ isn't tracked, so ignore it.
+    # Frontend source changed, but the built dist/ isn't tracked, so ignore it.
     return any(
         p.startswith("heaven-ui/") and not p.startswith("heaven-ui/dist/")
         for p in paths
@@ -578,7 +578,7 @@ def apply_code_update(root: Path, check: UpdateCheck, *, force: bool = False,
             return res
         res.stashed = True
 
-    # Fast-forward ONLY — never a merge commit, rebase, or history rewrite.
+    # Fast-forward ONLY, never a merge commit, rebase, or history rewrite.
     rc, _, err = _run_git(root, "merge", "--ff-only", check.upstream, timeout=120)
     if rc != 0:
         res.error = (f"fast-forward failed ({err or 'the branch has diverged'}). "
@@ -629,7 +629,7 @@ def _non_git_message(indent: str = "  ") -> str:
 
 
 # ══════════════════════════════════════════════════════════════════════════
-#  Detection-data refresh (Nuclei / NVD / ExploitDB) — the pre-2.1 behavior.
+#  Detection-data refresh (Nuclei / NVD / ExploitDB), the pre-2.1 behavior.
 # ══════════════════════════════════════════════════════════════════════════
 
 
@@ -671,7 +671,7 @@ async def _update_exploitdb() -> tuple[bool, str, int]:
     """Refresh the ExploitDB CSV mirror cached in data/cache/.
 
     Both `refresh_csv_mirror` (new) and `_ensure_csv_cache` (older) are
-    optional — newer builds have one, older builds the other. getattr +
+    optional, newer builds have one, older builds the other. getattr +
     Any-typed handle keeps mypy quiet across both.
     """
     try:

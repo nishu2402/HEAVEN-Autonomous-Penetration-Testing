@@ -1,6 +1,6 @@
-"""HEAVEN — unauthenticated cloud-misconfiguration scanner.
+"""HEAVEN: unauthenticated cloud-misconfiguration scanner.
 
-:mod:`heaven.recon.cloud_enum` audits a cloud account *from the inside* — it
+:mod:`heaven.recon.cloud_enum` audits a cloud account *from the inside*, it
 needs the target's boto3/gcloud/azure credentials. That is the wrong tool for a
 black-box engagement, where the tester has no such keys. This module closes that
 gap with two self-contained, credential-free checks a real external pentester
@@ -9,7 +9,7 @@ runs first:
   1. **Public cloud-storage exposure.** Company data routinely leaks through
      world-readable S3 / GCS / Azure Blob buckets whose names are guessable from
      the target domain. :class:`CloudStorageScanner` derives candidate names,
-     probes each provider, and — crucially — distinguishes a **listable** bucket
+     probes each provider, and, crucially, distinguishes a **listable** bucket
      (critical: contents are enumerable) from one that merely **exists but is
      private** (informational) from one that is **absent**, by parsing the
      provider's own XML/HTTP response. No guessing, no false "it's public".
@@ -20,7 +20,7 @@ runs first:
      IAM credentials. :data:`CLOUD_METADATA_ENDPOINTS` catalogs the AWS/GCP/Azure
      endpoints (with the required headers and a success indicator) and
      :func:`classify_metadata_response` confirms a hit only on a real credential
-     marker — so this plugs into HEAVEN's existing SSRF proof rather than
+     marker, so this plugs into HEAVEN's existing SSRF proof rather than
      guessing.
 
 Everything degrades gracefully without ``aiohttp`` (returns no findings, never
@@ -234,7 +234,7 @@ def base_names_from_target(target: str) -> list[str]:
     host = host.strip().lower().rstrip(".")
     if not host:
         return []
-    # A bare IP literal has no registrable domain label — deriving bucket names
+    # A bare IP literal has no registrable domain label, deriving bucket names
     # from its octets ("192-assets", "0-backup") can only ever coincidentally hit
     # an unrelated third party's bucket and mis-attribute it to the target. Skip
     # it, for the same reason reserved base names are skipped.
@@ -297,7 +297,7 @@ def classify_bucket_response(provider: str, status: int, body: str) -> tuple[str
     """Map an HTTP status + body to ``(state, detail)``.
 
     Pure and provider-aware: an open bucket is one whose *listing* is returned,
-    proven by the provider's XML root element — never inferred from status alone.
+    proven by the provider's XML root element, never inferred from status alone.
     """
     body = body or ""
     low = body.lower()
@@ -333,8 +333,8 @@ class CloudStorageScanner:
 
     ``endpoint_url`` points the scanner at an S3-compatible object store instead
     of the public AWS/GCS/Azure hostnames. Real black-box engagements routinely
-    turn up such endpoints — MinIO, Ceph RADOS Gateway, LocalStack, Wasabi,
-    DigitalOcean Spaces — and a world-readable bucket there leaks data exactly
+    turn up such endpoints, MinIO, Ceph RADOS Gateway, LocalStack, Wasabi,
+    DigitalOcean Spaces, and a world-readable bucket there leaks data exactly
     like a public S3 bucket does. When set (directly or via the
     ``HEAVEN_S3_ENDPOINT`` environment variable) the scanner probes only the
     ``s3`` provider, path-style by default (``{endpoint}/{bucket}/``), which is
@@ -358,7 +358,7 @@ class CloudStorageScanner:
         self.timeout = timeout
 
     def _urls_for(self, bucket: str) -> dict[str, str]:
-        """Candidate URL per provider for ``bucket`` — honoring an S3-compatible
+        """Candidate URL per provider for ``bucket``, honoring an S3-compatible
         ``endpoint_url`` when one is configured."""
         if self.endpoint_url:
             if self.path_style:
@@ -386,7 +386,7 @@ class CloudStorageScanner:
         timeout = aiohttp.ClientTimeout(total=self.timeout)
 
         # Providers whose endpoint answers a KNOWN-NONEXISTENT name with a bare
-        # 403 "AccessDenied" — i.e. a blanket deny that cannot distinguish an
+        # 403 "AccessDenied", i.e. a blanket deny that cannot distinguish an
         # existing-private bucket from an absent one. MinIO and some S3-compatible
         # / account-level-deny endpoints do this, so a 403-only "exists" there is
         # a false "bucket exists (private)". For such a provider we report ONLY
@@ -422,7 +422,7 @@ class CloudStorageScanner:
                     logger.debug("bucket probe %s failed: %s", url, e)
             # A listable bucket is always reported (its state is PROVEN by the XML
             # root, not inferred from status). A private "exists" is reported only
-            # when the endpoint actually distinguishes existence — never on a
+            # when the endpoint actually distinguishes existence, never on a
             # blanket-deny endpoint, where it would be a fabricated discovery.
             if state == "open":
                 buckets.append(BucketResult(provider, bucket, url, state, detail))

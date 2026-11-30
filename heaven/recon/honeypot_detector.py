@@ -1,5 +1,5 @@
 """
-HEAVEN — Honeypot & CTF Trap Detector
+HEAVEN: Honeypot & CTF Trap Detector
 Intelligent detection of honeypots, CTF challenges, and deception systems.
 Uses banner analysis, timing heuristics, port profiles, and known signatures.
 """
@@ -121,7 +121,7 @@ def analyze_banners(host: str, port_results: list[dict]) -> tuple[float, list[st
 
 
 def analyze_timing(response_times: list[float]) -> tuple[float, list[str]]:
-    """Analyze response time patterns — real services vary, honeypots are uniform."""
+    """Analyze response time patterns, real services vary, honeypots are uniform."""
     score = 0.0
     indicators = []
 
@@ -136,7 +136,7 @@ def analyze_timing(response_times: list[float]) -> tuple[float, list[str]]:
         score += 0.2
         indicators.append(f"Suspiciously uniform response times (σ={stdev:.2f}ms)")
 
-    # All services responding very fast (< 1ms) — unusual for real systems
+    # All services responding very fast (< 1ms), unusual for real systems
     if mean < 1.0 and len(response_times) > 10:
         score += 0.15
         indicators.append(f"All services respond in <1ms (avg={mean:.2f}ms)")
@@ -240,7 +240,7 @@ async def analyze_host(host: str, port_results: list[dict], total_scanned: int =
         analysis.weights.get(k, 0) * w for k, w in weights.items()
     )
     # A banner that matches known honeypot software (cowrie, kippo, dionaea, …)
-    # is near-conclusive on its own. The weighted composite under-counts it —
+    # is near-conclusive on its own. The weighted composite under-counts it,
     # banners are only 35% of the score, so even a 100% banner match tops out
     # at ~0.28 and would never cross the 0.5 threshold. Floor the score when a
     # software signature actually matched so these get flagged on banner alone.
@@ -276,7 +276,7 @@ async def check_honeypots(
     Called by the orchestrator after Network Reconnaissance, which passes the
     list of host dicts (each with ``open_ports`` carrying banners and response
     times). Runs the real per-host :func:`analyze_host` and returns a genuine
-    summary — every number here comes from actual analysis, nothing is faked.
+    summary, every number here comes from actual analysis, nothing is faked.
     Hosts with no open ports are skipped (nothing to analyze).
     """
     hosts = hosts or []
@@ -296,7 +296,7 @@ async def check_honeypots(
             honeypots += 1
         if analysis.is_ctf:
             ctfs += 1
-        # Only surface hosts that scored at all — keeps the report signal-dense
+        # Only surface hosts that scored at all, keeps the report signal-dense
         if analysis.is_honeypot or analysis.is_ctf or analysis.score > 0.0:
             results.append({
                 "host": host,

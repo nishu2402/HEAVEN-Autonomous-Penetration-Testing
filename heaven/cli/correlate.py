@@ -1,4 +1,4 @@
-"""HEAVEN — `correlate` command.
+"""HEAVEN: `correlate` command.
 
 Suggests combinations of findings that, taken together, elevate into a more
 critical issue (e.g. local file inclusion + file upload → remote code
@@ -129,7 +129,7 @@ def correlate(engagement: Optional[str], input_path: Optional[str],
                 _print(f"      {st.get('position')}. {st.get('name')}{via}")
         _print("")
 
-    # "Break the chain" — highest-leverage single fixes.
+    # "Break the chain", highest-leverage single fixes.
     rem = summary.get("remediation") or {}
     top = rem.get("top_fix") or {}
     if top.get("chains_broken"):

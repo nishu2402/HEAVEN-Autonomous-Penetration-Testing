@@ -1,15 +1,15 @@
-"""HEAVEN — curated GTFOBins privilege-escalation catalog.
+"""HEAVEN: curated GTFOBins privilege-escalation catalog.
 
 GTFOBins (https://gtfobins.github.io) documents how standard Unix binaries can
 be abused to break out of a restricted context or escalate privileges. HEAVEN
 does not ship the full project; it ships a *curated, offline* subset of the
 binaries that matter for the three escalation surfaces the enum engine detects:
 
-  - ``suid``          — the binary is SUID-root and can spawn a root shell / read
+  - ``suid``, the binary is SUID-root and can spawn a root shell / read
                         arbitrary files as root.
-  - ``sudo``          — the binary is runnable via a ``sudo`` rule and can escape
+  - ``sudo``, the binary is runnable via a ``sudo`` rule and can escape
                         to a root shell / write arbitrary files.
-  - ``capabilities``  — the binary carries a Linux file capability (e.g.
+  - ``capabilities``, the binary carries a Linux file capability (e.g.
                         ``cap_setuid+ep``) that grants elevated privileges.
 
 Each entry records which surfaces apply plus a one-line abuse note the report
@@ -43,7 +43,7 @@ _READ = "reads arbitrary files as root"
 _WRITE = "writes/overwrites arbitrary files as root"
 
 GTFOBINS: dict[str, GTFOEntry] = {e.name: e for e in (
-    # classic shell escapes — abusable both SUID and via sudo
+    # classic shell escapes, abusable both SUID and via sudo
     _e("bash", suid=True, sudo=True, note=_SHELL),
     _e("sh", suid=True, sudo=True, note=_SHELL),
     _e("dash", suid=True, sudo=True, note=_SHELL),

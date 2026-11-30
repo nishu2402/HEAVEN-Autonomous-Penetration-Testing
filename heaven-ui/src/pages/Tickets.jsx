@@ -1,4 +1,4 @@
-// HEAVEN — Ticketing status + push viewer
+// HEAVEN: Ticketing status + push viewer
 // Mirrors `heaven tickets status` from the CLI.
 
 import React, { useEffect, useState } from "react";

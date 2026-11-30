@@ -1,4 +1,4 @@
-"""Tests for heaven/ai/local_llm.py — the offline-safe Ollama helpers.
+"""Tests for heaven/ai/local_llm.py, the offline-safe Ollama helpers.
 
 All mocked; no real Ollama server is contacted.
 """
@@ -55,6 +55,43 @@ def test_local_status_for_generic_endpoint(monkeypatch):
     assert st["provider"] == "local"
     assert st["reachable"] is True
     assert st["host"] == "http://localhost:1234/v1"
+
+
+# ── start_ollama_server: best-effort auto-start for `heaven ai setup` ──
+
+def test_start_server_already_running_is_noop(monkeypatch):
+    monkeypatch.setattr(L, "ollama_reachable", lambda timeout=1.0: True)
+    called = {"popen": False}
+    monkeypatch.setattr(L.subprocess, "Popen",
+                        lambda *a, **k: called.__setitem__("popen", True))
+    assert L.start_ollama_server() is True
+    assert called["popen"] is False  # already up → never spawns a second server
+
+
+def test_start_server_spawns_and_waits(monkeypatch):
+    # First probe says "down", so it spawns; the next probe says "up".
+    seen = {"n": 0}
+
+    def fake_reachable(timeout=1.0):
+        seen["n"] += 1
+        return seen["n"] > 1
+    monkeypatch.setattr(L, "ollama_reachable", fake_reachable)
+    monkeypatch.setattr(L, "is_ollama_installed", lambda: True)
+    spawned = {}
+    monkeypatch.setattr(L.subprocess, "Popen",
+                        lambda argv, **k: spawned.update(argv=argv) or object())
+    assert L.start_ollama_server(wait_s=2.0) is True
+    assert spawned["argv"] == ["ollama", "serve"]
+
+
+def test_start_server_not_installed_returns_false(monkeypatch):
+    monkeypatch.setattr(L, "ollama_reachable", lambda timeout=1.0: False)
+    monkeypatch.setattr(L, "is_ollama_installed", lambda: False)
+    called = {"popen": False}
+    monkeypatch.setattr(L.subprocess, "Popen",
+                        lambda *a, **k: called.__setitem__("popen", True))
+    assert L.start_ollama_server() is False
+    assert called["popen"] is False  # not installed → nothing to start
 
 
 # ── pull_progress_frame: normalize Ollama /api/pull streaming lines ──

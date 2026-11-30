@@ -1,4 +1,4 @@
-"""``_build_coverage_notes`` — the orchestrator's honest coverage caveats.
+"""``_build_coverage_notes``, the orchestrator's honest coverage caveats.
 
 A fan-out scanner that hit its soft budget COMPLETED with partial findings, and
 a task that failed / timed out contributed none. Both are silent misses unless

@@ -1,7 +1,7 @@
 """
 Tests for the differential scanning engine + ticketing dispatcher.
 
-All tests run without network — the Jira / Linear adapters are tested for
+All tests run without network, the Jira / Linear adapters are tested for
 config detection only; actual issue creation is HTTP and would need real
 credentials.
 """
@@ -12,14 +12,14 @@ import pytest
 
 
 # ═══════════════════════════════════════════
-# DIFF ENGINE — set-arithmetic logic
+# DIFF ENGINE, set-arithmetic logic
 # ═══════════════════════════════════════════
 
 
 class TestDiffEngine:
     """The diff engine anchors on scan timestamps (scans.started_at and
     scans.completed_at) and the findings' first_seen_at / last_seen_at,
-    because HEAVEN dedupes findings globally on content-hash — the per-row
+    because HEAVEN dedupes findings globally on content-hash, the per-row
     scan_id is only the most-recent scan that observed the finding."""
 
     def _store(self, tmp_path):
@@ -41,7 +41,7 @@ class TestDiffEngine:
         return fid
 
     def _mark_scan_complete(self, store, scan_id, ts: str):
-        """Manually backdate a scan's completed_at — needed so tests can
+        """Manually backdate a scan's completed_at, needed so tests can
         deterministically order finding timestamps vs. scan completion."""
         import sqlite3
         with sqlite3.connect(store.db_path) as c:
@@ -66,7 +66,7 @@ class TestDiffEngine:
         # Current scan started later at T2, completed at T3
         store.record_scan_start("curr", name="c", mode="x", config={})
         self._mark_scan_complete(store, "curr", "2020-01-01T11:00:00+00:00")
-        # Add a finding "discovered" at 10:30 — AFTER baseline completed
+        # Add a finding "discovered" at 10:30, AFTER baseline completed
         fid = self._add(store, "curr", "p1")
         self._backdate_finding(store, fid, "2020-01-01T10:30:00+00:00", "2020-01-01T10:30:00+00:00")
         d = compute_diff(store, "base", "curr")
@@ -81,7 +81,7 @@ class TestDiffEngine:
         # Finding was around in baseline timeframe
         fid = self._add(store, "base", "p1")
         self._backdate_finding(store, fid, "2020-01-01T09:30:00+00:00", "2020-01-01T09:45:00+00:00")
-        # Current scan starts later — finding has not been re-observed since
+        # Current scan starts later, finding has not been re-observed since
         store.record_scan_start("curr", name="c", mode="x", config={})
         # record_scan_start sets started_at = now(), which is later than 09:45
         d = compute_diff(store, "base", "curr")
@@ -112,7 +112,7 @@ class TestDiffEngine:
         fid = self._add(store, "base", "p1")
         self._backdate_finding(store, fid, "2020-01-01T09:30:00+00:00", "2020-01-01T09:45:00+00:00")
         store.record_scan_start("curr", name="c", mode="x", config={})
-        # Re-observe — last_seen_at moves to now()
+        # Re-observe, last_seen_at moves to now()
         self._add(store, "curr", "p1")
         d = compute_diff(store, "base", "curr")
         # status is still open, last_seen >= curr.started_at, first_seen <= base.completed_at
@@ -184,7 +184,7 @@ class TestDiffEngine:
 
 
 # ═══════════════════════════════════════════
-# TICKETING — configuration detection (HTTP paths need creds)
+# TICKETING, configuration detection (HTTP paths need creds)
 # ═══════════════════════════════════════════
 
 
@@ -254,7 +254,7 @@ class TestTicketingConfig:
 
 
 # ═══════════════════════════════════════════
-# RISK DRIFT — severity-weighted posture delta
+# RISK DRIFT, severity-weighted posture delta
 # ═══════════════════════════════════════════
 
 

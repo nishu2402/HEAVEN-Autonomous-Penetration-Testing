@@ -4,7 +4,7 @@ Shared hosting, parked domains and SPA origins answer EVERY path with the same
 200 HTML shell. Before the guard, ``fuzz_endpoints`` "discovered" the whole
 ``COMMON_API_PATHS`` list (/api, /graphql, /v1 …) as real endpoints and fed them
 forward to the API/web scanners, which then ran their full battery against dozens
-of nonexistent paths — observed live on a cPanel host, driving the API task into
+of nonexistent paths, observed live on a cPanel host, driving the API task into
 its 600s timeout and firing a ``no_rate_limit`` false positive on every path.
 
 The guard probes a random path that cannot exist: if the origin answers it with a
@@ -24,7 +24,7 @@ import pytest
 
 aiohttp = pytest.importorskip("aiohttp")
 
-# A representative slice of the real COMMON_API_PATHS — enough to prove the guard
+# A representative slice of the real COMMON_API_PATHS, enough to prove the guard
 # without probing the full list on every run.
 _API_PATHS = ["/api", "/api/v1", "/graphql", "/graphiql", "/v1", "/rest"]
 

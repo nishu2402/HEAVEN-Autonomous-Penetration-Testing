@@ -1,12 +1,17 @@
 """
-HEAVEN — Directory & File Fuzzer
+HEAVEN: Directory & File Fuzzer
 Discovers hidden paths, admin panels, backup files, configuration files, and
 API endpoints.  Uses ffuf when available; falls back to a high-speed pure-async
 implementation that requires no external tools.
 
 Key features
 ────────────
-• 3 000+ path wordlist curated from real-world findings (SecLists-derived)
+• Large curated high-signal wordlist (4 000+ real paths) shipped in
+  heaven/vulnscan/wordlists/content_discovery.txt; the in-code high-value core
+  is always unioned in first so a time-budget truncation keeps the best paths.
+  Operators can point HEAVEN_WORDLIST at a bigger SecLists file, or set it to
+  'auto' to autodetect a local SecLists install. Both backends (native + ffuf)
+  sweep the same effective list.
 • Technology-aware extensions: PHP, ASP, JSP, Ruby, Python, Node, ColdFusion
 • Recursive scanning up to configurable depth
 • Smart false-positive filtering: wildcard-response detection, size + hash
@@ -18,10 +23,12 @@ Key features
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import time
 import shutil
 import tempfile
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import urljoin, urlparse
@@ -31,6 +38,7 @@ try:
 except ImportError:
     aiohttp = None  # type: ignore[assignment]
 
+from heaven.utils import seclists as _seclists
 from heaven.utils.logger import get_logger
 from heaven.vulnscan import proof_capture
 
@@ -40,7 +48,11 @@ logger = get_logger("vulnscan.dirfuzz")
 # Wordlist
 # ─────────────────────────────────────────────────────────────────
 
-# Core 3 000-path wordlist (high-value paths from SecLists + real-world breaches)
+# High-value "core" path list (admin panels, backup archives, .git/.env, config
+# and secret files from real-world breaches). This is NOT the full sweep: it is
+# always unioned in FIRST by ``load_wordlist`` so the breach-signal names rank
+# ahead of the big shipped list and survive a time-budget truncation. The large
+# default list (4 000+ paths) ships in wordlists/content_discovery.txt.
 WORDLIST: list[str] = [
     # ── Admin / Management panels ──────────────────────────────────
     "admin", "admin/", "admin/login", "administrator", "administrator/",
@@ -237,11 +249,141 @@ TECH_EXTENSIONS: dict[str, list[str]] = {
     "generic_backup": [".bak", ".old", ".orig", ".backup", ".copy", ".tmp", "~"],
 }
 
+# ─────────────────────────────────────────────────────────────────
+# Wordlist loading (shipped big list + core union + operator override)
+# ─────────────────────────────────────────────────────────────────
+
+# The large curated default list, shipped inside the wheel (see package-data).
+_SHIPPED_WORDLIST = Path(__file__).resolve().parent / "wordlists" / "content_discovery.txt"
+
+# Safety ceiling so an operator-supplied 220k SecLists file cannot make a single
+# host's sweep unbounded (the per-task time budget truncates too; this keeps the
+# request count sane up front). Override with HEAVEN_WORDLIST_MAX.
+_DEFAULT_WORDLIST_MAX = 20000
+
+# SecLists roots/relnames probed ONLY when the operator sets HEAVEN_WORDLIST=auto.
+# Never read unless explicitly opted in, so a default scan stays on the shipped
+# curated list and is reproducible. The paths live in heaven.utils.seclists (the
+# single source of truth shared with `heaven install-tools seclists`), so the
+# autodetect below and the installer can never probe different locations. Imported
+# under the module-local names the rest of this file (and its tests) already use.
+_SECLISTS_ROOTS: tuple[str, ...] = _seclists.SECLISTS_ROOTS
+_SECLISTS_RELNAMES: tuple[str, ...] = _seclists.SECLISTS_RELNAMES
+# Standalone dirb / dirbuster wordlists that are not a full SecLists tree.
+_WORDLIST_EXTRA_CANDIDATES: tuple[str, ...] = (
+    "/usr/share/wordlists/dirbuster/directory-list-2.3-medium.txt",
+    "/usr/share/wordlists/dirbuster/DirBuster-2007_directory-list-2.3-medium.txt",
+    "/usr/share/wordlists/dirb/common.txt",
+)
+
+
+@lru_cache(maxsize=8)
+def _read_wordlist_file(path: str) -> tuple[str, ...]:
+    """Read a wordlist file → cleaned, de-duplicated entries (cached).
+
+    Blank lines and ``#`` comments (SecLists files carry a comment header) are
+    skipped and a leading ``/`` is stripped so each entry joins cleanly onto a
+    base URL. Cached so a multi-target sweep reads each file once. Returns an
+    empty tuple on any read error, never raises."""
+    try:
+        raw = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        logger.debug("wordlist read failed for %s", path, exc_info=True)
+        return ()
+    out: list[str] = []
+    seen: set[str] = set()
+    for line in raw:
+        w = line.strip()
+        if not w or w.startswith("#"):
+            continue
+        w = w.lstrip("/")
+        if w and w not in seen:
+            seen.add(w)
+            out.append(w)
+    return tuple(out)
+
+
+def _external_wordlist_path() -> Optional[str]:
+    """Resolve an operator-chosen wordlist from HEAVEN_WORDLIST, or None.
+
+    The value may be an explicit file path, or the literal ``auto`` to probe the
+    well-known SecLists install locations. An unreadable path or an ``auto`` with
+    nothing installed returns None, so the caller falls back to the shipped
+    curated list (never an error)."""
+    val = (os.environ.get("HEAVEN_WORDLIST") or "").strip()
+    if not val:
+        return None
+    if val.lower() == "auto":
+        for root in _SECLISTS_ROOTS:
+            for rel in _SECLISTS_RELNAMES:
+                cand = str(Path(root) / rel)
+                if Path(cand).is_file():
+                    logger.info("DirFuzzer: using autodetected SecLists wordlist %s", cand)
+                    return cand
+        for cand in _WORDLIST_EXTRA_CANDIDATES:
+            if Path(cand).is_file():
+                logger.info("DirFuzzer: using autodetected wordlist %s", cand)
+                return cand
+        return None
+    return val if Path(val).is_file() else None
+
+
+def load_wordlist(path: Optional[str] = None, *,
+                  max_entries: Optional[int] = None) -> list[str]:
+    """Build the effective directory-fuzz wordlist.
+
+    Precedence for the *base* list:
+      1. the ``path`` argument (an explicit operator wordlist), else
+      2. ``HEAVEN_WORDLIST`` (a file path, or ``auto`` → SecLists autodetect), else
+      3. the shipped curated ``content_discovery.txt`` (4 000+ high-signal paths),
+         else
+      4. the in-code :data:`WORDLIST` core (only when the shipped file is missing,
+         e.g. an incomplete source checkout).
+
+    The high-value :data:`WORDLIST` core is ALWAYS unioned on top, FIRST, so the
+    breach-signal names rank ahead of a dumb external list and a truncation keeps
+    them. The result is de-duplicated (first/highest occurrence wins) and capped
+    at ``max_entries`` (default ``HEAVEN_WORDLIST_MAX`` or
+    :data:`_DEFAULT_WORDLIST_MAX`) so a huge SecLists file can't make one host's
+    sweep unbounded. Paths are returned without a leading ``/`` for clean joining."""
+    src = path or _external_wordlist_path()
+    base: tuple[str, ...] = _read_wordlist_file(src) if src else ()
+    if not base:
+        base = _read_wordlist_file(str(_SHIPPED_WORDLIST))
+
+    seen: set[str] = set()
+    merged: list[str] = []
+    for w in (*WORDLIST, *base):
+        k = w.strip().lstrip("/")
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        merged.append(k)
+    if not merged:  # pathological: shipped file missing AND core somehow empty
+        merged = [w.strip().lstrip("/") for w in WORDLIST if w.strip()]
+
+    if max_entries is None:
+        try:
+            max_entries = int(os.environ.get("HEAVEN_WORDLIST_MAX",
+                                             _DEFAULT_WORDLIST_MAX))
+        except ValueError:
+            max_entries = _DEFAULT_WORDLIST_MAX
+    if max_entries and max_entries > 0:
+        merged = merged[:max_entries]
+    return merged
+
+
+# The in-code core, normalised once (leading slash stripped) for recursion and
+# the extension fan-out, so drilling into a discovered directory sweeps the
+# bounded high-value core instead of the full big list times the breadth.
+_CORE_NORMALISED: list[str] = [w.strip().lstrip("/") for w in WORDLIST if w.strip()]
+
+
 # Status codes that indicate a real hit (not redirects to login, which often 302).
 # A 200/201/204 is served, a 401/403 is "exists but protected", a 405 is "exists,
 # wrong method", and a 3xx is a redirect worth triaging. A 500 is deliberately
 # EXCLUDED: an Internal Server Error is a server fault, not a discovered sensitive
-# resource — many SPAs / API gateways return a templated 500 ("Unexpected path:
+# resource, many SPAs / API gateways return a templated 500 ("Unexpected path:
 # /api/v2") for every unmatched route, which is a 404-equivalent that used to
 # flood the report with bogus "Sensitive path discovered (500)" findings. Genuine
 # error/stack-trace disclosure is caught by the dedicated error-disclosure checks,
@@ -268,12 +410,12 @@ _DENY_SIZE_BUCKET = 128
 # 401/403 for several DIFFERENT guessed sensitive names carries no per-resource
 # signal, even below _DENY_MIN. This catches a control-panel port (e.g. cPanel
 # :2078) that yields only a handful of wordlist hits yet denies every path with an
-# identical 36-byte 401 — which the ffuf backend, lacking the native per-base
+# identical 36-byte 401, which the ffuf backend, lacking the native per-base
 # wildcard probe, would otherwise leak as "sensitive file" findings.
 _DENY_UNIFORM_MIN = 3
 
 # A response whose <title> names a hosting control panel is that panel's OWN
-# login/landing page, served for a probed path on a shared-hosting port — not a
+# login/landing page, served for a probed path on a shared-hosting port, not a
 # discovered sensitive resource. On a cPanel host the fuzzer otherwise reports the
 # panel UI (e.g. /img → "cPanel Login", /whm → "cPanel Redirect") as a sensitive
 # file. Matched on the <title> (always within the captured response head).
@@ -284,7 +426,7 @@ _PANEL_TITLE_RE = re.compile(
 WILDCARD_SAMPLE = "h3av3n_wildcard_probe_9z8x7"
 # A second, deliberately LONGER non-existent path. Probing two random paths of
 # different lengths reveals soft-404 pages that reflect the requested path
-# ("The page /<path> was not found"), whose size scales with path length — a
+# ("The page /<path> was not found"), whose size scales with path length, a
 # single fixed-length probe misses those and lets the catch-all leak as "hits".
 WILDCARD_SAMPLE_LONG = ("h3av3n_wildcard_probe_9z8x7_"
                         "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8_notexist")
@@ -346,6 +488,7 @@ class DirectoryFuzzer:
         max_depth: int = 2,
         extensions: Optional[list[str]] = None,
         time_budget: Optional[float] = None,
+        wordlist_path: Optional[str] = None,
     ) -> None:
         self._concurrency = concurrency
         self._delay = request_delay
@@ -357,6 +500,10 @@ class DirectoryFuzzer:
         self._sem = asyncio.Semaphore(concurrency)
         self._findings: list[dict] = []
         self._seen_paths: set[str] = set()
+        # Explicit operator wordlist (CLI/caller). None → HEAVEN_WORDLIST env →
+        # shipped curated list. Resolved once per run in _effective_wordlist.
+        self._wordlist_path = wordlist_path
+        self._wordlist: Optional[list[str]] = None
         # Soft wall-clock deadline. The per-path fan-out below scales with the
         # wordlist (hundreds-thousands of probes per target), so on a slow host
         # it can outrun the orchestrator's hard task timeout and lose EVERY path
@@ -371,27 +518,35 @@ class DirectoryFuzzer:
         # (/logout, /signout, …): the app tears the shared session down
         # server-side, and every OTHER scanner reusing it then probes
         # UNAUTHENTICATED and finds nothing (this silently collapsed DVWA
-        # authenticated recall — SQLi/XSS/cmdi → 0 — because "logout" is in the
+        # authenticated recall, SQLi/XSS/cmdi → 0, because "logout" is in the
         # wordlist). The crawler already guards this; the fuzzer now does too.
         self._authed = False
+
+    # ── Wordlist ──────────────────────────────────────────────────
+
+    def _effective_wordlist(self) -> list[str]:
+        """The full path list to sweep at the entry depth, resolved + cached once."""
+        if self._wordlist is None:
+            self._wordlist = load_wordlist(self._wordlist_path)
+        return self._wordlist
 
     # ── Wildcard detection ────────────────────────────────────────
 
     async def _detect_wildcard(self, session, base_url: str) -> Optional[dict]:
-        """Detect a soft-404 / catch-all responder — including redirect-based ones.
+        """Detect a soft-404 / catch-all responder, including redirect-based ones.
 
         Probes several non-existent paths (two no-slash of different lengths, one
         with a trailing slash). For each it records both the *immediate* response
-        (no redirects — how :meth:`_probe` requests) and, for a 3xx, where it
+        (no redirects, how :meth:`_probe` requests) and, for a 3xx, where it
         *finally* lands after following redirects. From that it builds a catch-all
         model :meth:`_probe` uses to drop noise:
 
-        * ``status`` / ``lo`` / ``hi`` — an immediate body-size band (only when the
+        * ``status`` / ``lo`` / ``hi``, an immediate body-size band (only when the
           random paths share one status; ``None`` otherwise);
-        * ``finals`` — the set of URLs a nonexistent path ultimately resolves to
+        * ``finals``, the set of URLs a nonexistent path ultimately resolves to
           (e.g. ``{(host, "/")}`` for a "unknown path → homepage" catch-all);
-        * ``final_lo`` / ``final_hi`` — the *followed* body-size band (the homepage
-          size), so a path that redirects to — or directly serves — the homepage is
+        * ``final_lo`` / ``final_hi``, the *followed* body-size band (the homepage
+          size), so a path that redirects to, or directly serves, the homepage is
           recognised whatever status it used.
 
         Returns ``None`` when the server 404s honestly (nothing to filter). Earlier
@@ -485,7 +640,7 @@ class DirectoryFuzzer:
                     ssl=False,
                 ) as resp:
                     status = resp.status
-                    # Where a 3xx points — useful triage (an open redirect, or a
+                    # Where a 3xx points, useful triage (an open redirect, or a
                     # login/redirect that reveals a real resource exists).
                     if 300 <= status < 400:
                         location = (resp.headers.get("Location") or "").strip()
@@ -501,13 +656,13 @@ class DirectoryFuzzer:
             return None
 
         # ── Soft-404 / catch-all filter ──────────────────────────────────────
-        # A catch-all responder answers *every* path — a probed path is only a
+        # A catch-all responder answers *every* path, a probed path is only a
         # real discovery when it behaves differently from a known-nonexistent one.
         req = _norm_target(url, url)
         if 300 <= status < 400:
             loc = _norm_target(url, location)
             # A redirect to the site root / homepage never *exposes* the probed
-            # resource — it's the universal "unknown path → home" catch-all.
+            # resource, it's the universal "unknown path → home" catch-all.
             if _is_root(loc):
                 return None
             if wildcard:
@@ -542,7 +697,7 @@ class DirectoryFuzzer:
                 return None
 
         # Severity is status-aware (see _severity_for): the path-name ratings only
-        # apply when the resource is actually served — a 401/403 or a surviving
+        # apply when the resource is actually served, a 401/403 or a surviving
         # 3xx is honest discovery, never an "Exposed .env (critical)".
         path = urlparse(url).path.lower()
         # The expected front door and standard public files are not findings.
@@ -578,20 +733,25 @@ class DirectoryFuzzer:
         base = base_url.rstrip("/")
         wildcard = await self._detect_wildcard(session, base)
 
-        # Build path list
-        paths = list(WORDLIST)
-        # Append extra extensions to base wordlist entries (non-directory ones)
-        extra: list[str] = []
-        for word in WORDLIST[:200]:  # only apply to top 200 to keep it fast
-            for ext in self._extra_exts:
-                candidate = word.rstrip("/") + ext
-                if candidate not in paths:
-                    extra.append(candidate)
-        paths.extend(extra)
+        # Full big list at the entry depth; a bounded high-value core when
+        # drilling into a discovered directory, so recursion can't multiply the
+        # big list by the discovered-directory breadth.
+        paths = list(self._effective_wordlist()) if depth == 0 else list(_CORE_NORMALISED)
+        # Append technology-aware extensions to the top of the core (bounded),
+        # using a set for O(1) de-dup against the already-large path list.
+        if self._extra_exts:
+            have = set(paths)
+            for word in _CORE_NORMALISED[:200]:
+                stem = word.rstrip("/")
+                for ext in self._extra_exts:
+                    candidate = stem + ext
+                    if candidate not in have:
+                        have.add(candidate)
+                        paths.append(candidate)
 
         candidate_urls = [f"{base}/{p.lstrip('/')}" for p in paths]
         # While authenticated, drop logout/session-kill candidates BEFORE fetching
-        # them — one GET to /logout with the shared session ends it for the whole
+        # them, one GET to /logout with the shared session ends it for the whole
         # scan (see __init__).
         if self._authed:
             candidate_urls = [u for u in candidate_urls if not _session_destroying(u)]
@@ -648,7 +808,7 @@ class DirectoryFuzzer:
 
         Returns the parsed findings on success (an empty list is a *valid* "ffuf
         ran and found nothing"), or ``None`` when ffuf could not be run to
-        completion — a missing binary, an unsupported flag, a non-zero exit, or a
+        completion, a missing binary, an unsupported flag, a non-zero exit, or a
         missing/'unparseable output file. A ``None`` tells :meth:`fuzz` to fall
         back to the native async engine so a broken/mismatched ffuf never silently
         zeroes out directory discovery.
@@ -657,18 +817,21 @@ class DirectoryFuzzer:
             return None
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as wf:
-            wf.write("\n".join(WORDLIST))
+            # Feed ffuf the SAME effective list the native engine sweeps (shipped
+            # big list + core union, or the operator's HEAVEN_WORDLIST), not the
+            # bare core, so ffuf is not silently under-fuzzing versus the fallback.
+            wf.write("\n".join(self._effective_wordlist()))
             wf_path = wf.name
 
         with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tf:
             out_file = tf.name
-        # NB: no `-silent` — that flag was removed in modern ffuf (2.x), and
+        # NB: no `-silent`, that flag was removed in modern ffuf (2.x), and
         # passing it makes ffuf abort with "flag provided but not defined",
         # producing zero output. stdout is already routed to DEVNULL below, so
         # the run stays quiet across every ffuf version.
         # Match codes stay in lock-step with HIT_CODES (the native engine's set)
         # so the two backends agree on what counts as a hit. 500 is deliberately
-        # excluded — an Internal Server Error is a server fault, not a discovered
+        # excluded, an Internal Server Error is a server fault, not a discovered
         # resource, and a templated 500 catch-all ("Unexpected path: …") that ffuf
         # -ac cannot calibrate away (it calibrates on a 200 SPA root) used to flood
         # the report with bogus "Sensitive path discovered (500)" findings.
@@ -762,7 +925,7 @@ class DirectoryFuzzer:
         self._truncated = False
 
         # Try ffuf first (per target); fall back to the native async engine for
-        # any target where ffuf could not run — a missing binary, an unsupported
+        # any target where ffuf could not run, a missing binary, an unsupported
         # flag, a non-zero exit or an unparseable output file (``_run_ffuf``
         # returns None in those cases). A target ffuf handled and simply found
         # nothing on ([]) is trusted and not re-scanned.
@@ -799,7 +962,7 @@ class DirectoryFuzzer:
                         "native engine covers them", len(native_targets), len(targets))
 
         logger.info(f"DirFuzzer: async engine: {len(native_targets)} targets, "
-                    f"{len(WORDLIST)} paths each")
+                    f"{len(self._effective_wordlist())} paths each")
         if aiohttp is None:
             if all_findings:
                 return {"findings": self._dedup(all_findings),
@@ -814,7 +977,7 @@ class DirectoryFuzzer:
             tasks = [self._scan_target(session, url) for url in native_targets]
             raw: list[Any] = list(await asyncio.gather(*tasks, return_exceptions=True))
 
-        # Merge native results ON TOP of any ffuf results already collected —
+        # Merge native results ON TOP of any ffuf results already collected,
         # never overwrite them.
         for r in raw:
             if isinstance(r, list):
@@ -871,7 +1034,7 @@ class DirectoryFuzzer:
                     proof_capture.record(url, resp.status, body)
                 await asyncio.gather(*[_cap(f) for f in need[:80]],
                                      return_exceptions=True)
-        except Exception:  # noqa: BLE001 — capture is best-effort, never fatal
+        except Exception:  # noqa: BLE001 - capture is best-effort, never fatal
             logger.debug("dir_fuzzer response capture failed", exc_info=True)
 
     @staticmethod
@@ -916,7 +1079,7 @@ class DirectoryFuzzer:
             else:
                 passthrough.append(f)
         if not any(len(g) > 1 for g in by_body.values()):
-            return findings  # nothing to collapse — preserve original list/order
+            return findings  # nothing to collapse, preserve original list/order
         out: list[dict] = list(passthrough)
         for group in by_body.values():
             if len(group) == 1:
@@ -1003,11 +1166,11 @@ class DirectoryFuzzer:
         1. A ``.ht*`` path answered with an access-controlled status. Apache's
            universal ``<Files ~ "^\\.ht">`` rule returns 403 for EVERY ``.ht*`` path
            whether or not it exists, so a 401/403 there is the global deny, never a
-           disclosure — a real leak is a 200 carrying the file's bytes, which is kept.
+           disclosure, a real leak is a 200 carrying the file's bytes, which is kept.
         2. A response whose body is a hosting control-panel surface (cPanel / WHM /
            Webmail / Plesk …). On shared hosting these ports answer guessed paths with
            the panel's own login/landing page (``/img`` → "cPanel Login", ``/whm`` →
-           "cPanel Redirect") — the panel UI, not a discovered sensitive resource.
+           "cPanel Redirect"), the panel UI, not a discovered sensitive resource.
            Matched on the <title>; a genuinely sensitive file (config, backup, source,
            a real listing) carries no control-panel title and is untouched.
         """
@@ -1067,7 +1230,7 @@ def _is_git_vcs_path(p: str) -> bool:
 
 
 # The normal front door and standard public artifacts. Discovering a login
-# page, a home page, or robots.txt is not a security finding — every site has
+# page, a home page, or robots.txt is not a security finding, every site has
 # them, and reporting them as "sensitive" only inflates noise (and precision on
 # any benchmark). Entry pages match on the full path so a genuinely sensitive
 # subdir isn't skipped by its index.php; the public files match by name because
@@ -1090,7 +1253,7 @@ def _is_benign_public_path(path: str) -> bool:
         return True
     # RFC 8615 "/.well-known/" URIs are standardized PUBLIC metadata (ACME
     # challenges, security.txt, OIDC discovery, MTA-STS …). A 200 on one is the
-    # designed behaviour, not a sensitive-file exposure — flagging /.well-known/
+    # designed behaviour, not a sensitive-file exposure, flagging /.well-known/
     # or /.well-known/acme-challenge/ as "sensitive" was a false positive.
     if p == "/.well-known" or p.startswith("/.well-known/"):
         return True
@@ -1100,12 +1263,12 @@ def _is_benign_public_path(path: str) -> bool:
 def _severity_for(path: str, status: int) -> str:
     """Status-aware severity. The path-name ratings (exposed .env → critical, an
     admin panel → high, …) apply ONLY when the resource is actually served. A
-    401/403 (access-controlled — the secure state) or a surviving 3xx (a path that
+    401/403 (access-controlled, the secure state) or a surviving 3xx (a path that
     exists but redirects) is honest low/info discovery, never an "exposure"."""
     p = path.lower()
     if not _served(status):
         return "low" if status in (401, 403) else "info"
-    # The VCS directory itself is source-code disclosure — critical. A .gitignore
+    # The VCS directory itself is source-code disclosure, critical. A .gitignore
     # / .gitattributes / .github file is not (see _is_git_vcs_path).
     if _is_git_vcs_path(p):
         return "critical"
@@ -1131,8 +1294,8 @@ def _confidence_for(status: int) -> float:
     """Status-aware confidence, mirroring :func:`_severity_for`.
 
     A resource actually SERVED (2xx) is a confident exposure. A path that only
-    exists behind an access control (401/403 — the secure state) or that
-    redirects (3xx) is weak discovery, not a confirmed exposure — so it carries a
+    exists behind an access control (401/403, the secure state) or that
+    redirects (3xx) is weak discovery, not a confirmed exposure, so it carries a
     deliberately low confidence (< 0.5, no CVE). That is exactly the signal
     ``cvss.is_unconfirmed_finding`` keys on to cap the severity to the detector's
     honest low/info band, instead of letting a generic class CVSS inflate a bare
@@ -1143,7 +1306,7 @@ def _confidence_for(status: int) -> float:
 
 def _path_title(path: str, status: int, served: bool = True) -> str:
     p = path.lower()
-    # Access-controlled / redirecting paths exist but are NOT exposed — never
+    # Access-controlled / redirecting paths exist but are NOT exposed, never
     # title them "Exposed …". Report them honestly as discovery instead.
     if not served:
         if status == 403:
@@ -1208,6 +1371,7 @@ async def fuzz_directories(
     stealth_level: str = "normal",
     tech_hints: Optional[list[str]] = None,
     time_budget: Optional[float] = None,
+    wordlist_path: Optional[str] = None,
 ) -> dict:
     """
     Entry point called from the orchestrator.
@@ -1217,6 +1381,10 @@ async def fuzz_directories(
       normal     → concurrency=30, delay=0
       stealth    → concurrency=15, delay=0.3
       paranoid   → concurrency=5,  delay=1.5
+
+    wordlist_path overrides the shipped list for this run; when None the loader
+    honours HEAVEN_WORDLIST (a path, or 'auto') and otherwise uses the shipped
+    curated big list. See :func:`load_wordlist`.
     """
     level_map = {
         "aggressive": (50, 0.0),
@@ -1239,5 +1407,6 @@ async def fuzz_directories(
         request_delay=delay,
         extensions=extra_exts,
         time_budget=time_budget,
+        wordlist_path=wordlist_path,
     )
     return await fuzzer.fuzz(targets)

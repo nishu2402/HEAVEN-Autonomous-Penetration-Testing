@@ -2,7 +2,7 @@
 
 These lock in the fix for the weekly DVWA benchmark's 900s scan timeout: the
 heavy active web fuzzers (advanced exploitation, anomaly probe) used to fire
-their full per-URL battery — several probes time-based — at every discovered
+their full per-URL battery, several probes time-based, at every discovered
 URL, including a target's static, parameter-less documents (DVWA's official
 image ships 14 localized ``README.*.md`` files), and the CL.TE request-smuggling
 probe (an origin-level property that stalls to its timeout on a normal server)

@@ -156,13 +156,13 @@ function GridPlane({ isLight }) {
 }
 
 function Scene({ hosts, onSelect, isLight }) {
-  // Key the layout on the actual host identities, not just the count — switching
+  // Key the layout on the actual host identities, not just the count, switching
   // to another engagement with the same number of hosts (but different IPs) must
   // still relayout so the topology reflects the engagement you're viewing.
   const hostKey = hosts.map((h) => h.ip || h.host || '?').join('|')
 
   // Deterministic phyllotaxis (sunflower) spread: evenly area-filling, never
-  // overlapping, and — crucially — stable across re-renders. The previous layout
+  // overlapping, and, crucially, stable across re-renders. The previous layout
   // used Math.random() for height + random cross-links, which read as a jittery,
   // tangled mess. Height is a fixed 3-tier band by index for depth without chaos.
   const positions = useMemo(() => {
@@ -215,7 +215,7 @@ function Scene({ hosts, onSelect, isLight }) {
       {/* A neutral key light in light mode shades the icosahedra into faceted
           solids instead of flat discs; dark keeps its moody accent-only glow. */}
       {isLight && <directionalLight position={[4, 6, 5]} intensity={0.7} color="#ffffff" />}
-      {/* A starfield only makes sense against a dark void — drop it in light mode. */}
+      {/* A starfield only makes sense against a dark void, drop it in light mode. */}
       {!isLight && (
         <Stars radius={30} depth={20} count={300} factor={2} saturation={0} fade speed={0.5} />
       )}

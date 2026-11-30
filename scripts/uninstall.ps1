@@ -19,7 +19,7 @@ param()
 
 $ErrorActionPreference = 'Continue'   # run every cleanup step even if one fails
 
-# Windows uninstaller — refuse to run on macOS / Linux (PowerShell 7+ is cross-platform),
+# Windows uninstaller, refuse to run on macOS / Linux (PowerShell 7+ is cross-platform),
 # where it would delete the Unix venv/ and can't touch the user PATH anyway. Use the shell
 # script. (On Windows PowerShell 5.1 $IsWindows is undefined and Major is 5, so this never
 # fires there.)
@@ -63,7 +63,7 @@ if (-not [string]::IsNullOrEmpty($userPath)) {
 
 # Strip the Tab-completion block from $PROFILE and delete the completion script.
 # Done directly (not via `heaven completion --uninstall`) because the venv is
-# removed in Step 2 — the command may already be gone.
+# removed in Step 2, the command may already be gone.
 $profilePath = $PROFILE.CurrentUserAllHosts
 if ($profilePath -and (Test-Path $profilePath)) {
     $text = Get-Content -Raw -Path $profilePath
@@ -125,6 +125,15 @@ foreach ($rel in @('data\scans', 'data\reports', 'data\cache', 'data\audit', 'da
     }
 }
 if (-not $hasData) { Write-Ok "No residual scan data found" }
+
+# SecLists wordlists land in ~\.seclists when `heaven install-tools` provisioned
+# them, a large download outside the repo. Report it so it is not left behind
+# silently, but never auto-delete it (it may be shared with other tools).
+$seclistsDir = Join-Path $HOME '.seclists'
+if (Test-Path $seclistsDir) {
+    Write-Warn "Keeping SecLists wordlists: $seclistsDir"
+    Write-Host "    Remove manually with: Remove-Item -Recurse -Force `"$seclistsDir`""
+}
 
 Write-Host ""
 Write-Host "============================================================" -ForegroundColor Green

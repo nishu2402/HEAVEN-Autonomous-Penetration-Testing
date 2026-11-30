@@ -112,7 +112,7 @@ def test_state_changing_helper_is_conservative():
 
 def test_login_form_is_not_flagged_as_csrf():
     # A GET login form (user identifier + password) is authentication, not a
-    # CSRF state change — flagging it would be a false positive (login CSRF is a
+    # CSRF state change, flagging it would be a false positive (login CSRF is a
     # separate, lower class). This is DVWA's /vulnerabilities/brute/ shape.
     login = {
         "action": "http://t/vulnerabilities/brute/",
@@ -128,9 +128,9 @@ def test_login_form_is_not_flagged_as_csrf():
 
 
 def test_js_login_form_with_unnamed_fields_is_not_flagged():
-    # Regression (live www.certifiedhacker.com): a JS-driven login form — HTML
+    # Regression (live www.certifiedhacker.com): a JS-driven login form, HTML
     # default GET, action defaulting to the page, inputs with NO `name` attribute
-    # (names assigned at runtime) — was misread as a password-reset state change,
+    # (names assigned at runtime), was misread as a password-reset state change,
     # firing a HIGH "CSRF Token Missing in GET Form" on an ordinary SPA login.
     # With no identifiable user field and an UNNAMED password input, it must not
     # be flagged.

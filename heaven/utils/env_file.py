@@ -23,7 +23,7 @@ from typing import Union
 # A .env value is one physical line: KEY=value. A raw newline or carriage
 # return in the value would split it into a second line, and a caller that
 # persists a user-influenced value (the Settings API, the change-password flow)
-# could smuggle in an out-of-catalog key such as HEAVEN_DISABLE_AUTH=1 — a
+# could smuggle in an out-of-catalog key such as HEAVEN_DISABLE_AUTH=1, a
 # persistent, tool-wide auth bypass that survives the next restart (CWE-93, .env
 # line injection). NUL can't appear in a text file or an os.environ value at all.
 # None of these ever occur in a legitimate API key, host, URL or password, so we
@@ -60,7 +60,7 @@ def write_private_file(path: Union[str, Path], text: str) -> Path:
       it, leaving a window where a local user can read the secrets (CWE-276,
       incorrect default permissions).
     - ``write_text`` also truncates before it writes, so a crash mid-write can
-      leave an existing ``.env`` empty — the admin password and every API key
+      leave an existing ``.env`` empty, the admin password and every API key
       gone, and the next boot generating a fresh random admin password.
 
     ``tempfile.mkstemp`` creates the scratch file 0600 from the start, in the
@@ -110,7 +110,7 @@ def set_env_var(path: Union[str, Path], key: str, value: str) -> Path:
     Returns the resolved path written to.
 
     Raises ``ValueError`` if ``key`` is not a valid env name or ``value`` holds a
-    newline, carriage return or NUL — the characters that would let a value break
+    newline, carriage return or NUL, the characters that would let a value break
     out of its own ``KEY=value`` line and inject another (CWE-93).
     """
     if not _VALID_KEY_RE.match(key):

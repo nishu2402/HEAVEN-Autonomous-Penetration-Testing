@@ -1,17 +1,17 @@
-"""HEAVEN — generic archive forensics (zip / jar / tar / gz / bz2 / xz / 7z / rar / iso).
+"""HEAVEN: generic archive forensics (zip / jar / tar / gz / bz2 / xz / 7z / rar / iso).
 
 APK/IPA/OOXML zips already route to their specialised analyzers; this handles
-*every other* archive an operator might be handed. It never extracts to disk —
-it reads the container's directory/metadata only — and reports:
+*every other* archive an operator might be handed. It never extracts to disk,
+it reads the container's directory/metadata only, and reports:
 
-* **Zip-slip / path traversal** — members whose path escapes the extraction
+* **Zip-slip / path traversal**, members whose path escapes the extraction
   root (``../`` or absolute / drive-letter paths, or tar symlinks pointing out).
-* **Decompression bombs** — an implausible uncompressed:compressed ratio or a
+* **Decompression bombs**, an implausible uncompressed:compressed ratio or a
   huge declared uncompressed size (the "zip bomb" DoS).
-* **Dropped executables** — entries that are executables / scripts, or that use a
+* **Dropped executables**, entries that are executables / scripts, or that use a
   deceptive double extension (``invoice.pdf.exe``).
-* **Embedded secrets** — API keys / private keys inside small text members.
-* **Encryption / oddities** — password-protected members, device/symlink tar
+* **Embedded secrets**, API keys / private keys inside small text members.
+* **Encryption / oddities**, password-protected members, device/symlink tar
   members, and excessive entry counts.
 
 Pure-Python (stdlib ``zipfile`` / ``tarfile`` / ``gzip`` / ``lzma`` / ``bz2``);
@@ -147,7 +147,7 @@ def _analyze_zip(path: str, target: str) -> dict[str, Any]:
             continue
         # Bounded, incremental inflate: never materialise a whole member (a
         # bomb entry could expand to gigabytes even though file_size claims to
-        # be small — read() does not enforce the declared size).
+        # be small, read() does not enforce the declared size).
         blob = safe_zip_read(zf, zi, 512 * 1024)
         if not blob:
             continue
@@ -228,7 +228,7 @@ def _analyze_tar(path: str, target: str) -> dict[str, Any]:
             total += m.size
             # Stop before iterating into an implausibly large declared member:
             # for a compressed tar, advancing past it would force tarfile to
-            # inflate that member's data just to reach the next header — a
+            # inflate that member's data just to reach the next header, a
             # decompression-bomb DoS. We flag it and stop reading.
             if total >= _BOMB_TOTAL:
                 bomb = True

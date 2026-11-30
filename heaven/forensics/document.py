@@ -1,24 +1,24 @@
-r"""HEAVEN — document forensics (PDF / OOXML / legacy-OLE / RTF).
+r"""HEAVEN: document forensics (PDF / OOXML / legacy-OLE / RTF).
 
 Malicious documents are the single most common initial-access vector in the
 real world (phishing attachments), and none of it can be judged from a live
-target — it is pure offline artifact work. This analyzer reads the raw bytes of
+target, it is pure offline artifact work. This analyzer reads the raw bytes of
 a document and reports, with evidence:
 
-* **PDF** — active content that runs on open (``/JavaScript`` + ``/OpenAction``
+* **PDF**, active content that runs on open (``/JavaScript`` + ``/OpenAction``
   / ``/AA``), ``/Launch`` actions, embedded files, external-resource actions
   (``/URI`` / ``/GoToR`` / ``/SubmitForm``), AcroForm/XFA, encryption, and
   obfuscation via object streams. Compressed (FlateDecode) streams are inflated
   so JavaScript hidden inside a compressed object is still seen.
-* **OOXML** (docx/xlsx/pptx and the macro-enabled *m variants) — VBA macros
+* **OOXML** (docx/xlsx/pptx and the macro-enabled *m variants), VBA macros
   (``vbaProject.bin``), remote-template / remote-object *relationship* injection
   (the CVE-2017-0199 class), DDE / DDEAUTO field execution, embedded OLE
   objects, and remote (tracking) resources.
-* **Legacy OLE** compound files (.doc/.xls/.ppt/.msg) — parsed with a
+* **Legacy OLE** compound files (.doc/.xls/.ppt/.msg), parsed with a
   pure-Python CFB reader: VBA macro storages (with MS-OVBA decompression of the
   module source and keyword triage), and Equation-Editor / packager exploit
   markers (CVE-2017-11882 / CVE-2018-0802 / Ole10Native).
-* **RTF** — embedded OLE objects (``\object`` / ``\objdata``), the exploit
+* **RTF**, embedded OLE objects (``\object`` / ``\objdata``), the exploit
   object classes (``Equation.3`` → CVE-2017-11882, ``OLE2Link`` →
   CVE-2017-0199), and remote-template references.
 
@@ -133,7 +133,7 @@ def _pdf_inflate_streams(data: bytes) -> bytes:
         for wbits in (15, -15, 47):        # zlib, raw-deflate, gzip/auto
             # Bounded inflate: a single stream can be a decompression bomb, so
             # cap each one and stop accumulating once the aggregate ceiling is
-            # reached — enough to see hidden /JavaScript without risking OOM.
+            # reached, enough to see hidden /JavaScript without risking OOM.
             out = safe_inflate(blob, wbits, max_output=_PDF_STREAM_CAP)
             if out:
                 extra += b"\n" + out
@@ -460,7 +460,7 @@ class _CFB:
     """Minimal, defensive pure-Python OLE2 / Compound-File-Binary reader.
 
     Enumerates directory entries and reads streams (both regular and mini). Only
-    what document triage needs — enough to find and read VBA module streams and
+    what document triage needs, enough to find and read VBA module streams and
     exploit-object streams. Never raises: a malformed field yields fewer entries,
     never a crash.
     """
@@ -583,7 +583,7 @@ def _ovba_decompress(comp: bytes) -> bytes:
     """Decompress an MS-OVBA compressed container (the VBA module source format).
 
     Implements the RLE/copy-token algorithm from [MS-OVBA] 2.4.1. Returns the
-    decompressed bytes, best-effort — a malformed chunk stops decompression but
+    decompressed bytes, best-effort, a malformed chunk stops decompression but
     keeps what was produced so far.
     """
     if not comp or comp[0] != 0x01:

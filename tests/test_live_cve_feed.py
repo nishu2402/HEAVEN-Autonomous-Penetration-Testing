@@ -105,7 +105,7 @@ def test_merge_preserves_version_confirmed_from_losing_record():
     # NVD confirmed the version range (bounded match) but scores this CVE lower
     # than CIRCL's record for the same id (CIRCL often carries a higher v4 score).
     # The higher-CVSS CIRCL record wins the merge, but the confirmation must not be
-    # dropped — otherwise to_finding() silently demotes a confirmed CVE to a 0.55
+    # dropped, otherwise to_finding() silently demotes a confirmed CVE to a 0.55
     # "potential".
     recs = [
         LiveCVE("CVE-2021-1", cvss=7.5, source="nvd", version_confirmed=True),
@@ -214,7 +214,7 @@ def test_guess_cpe_shape():
 def test_guess_cpe_sanitises_multiword_product():
     # Regression: "apache http server" must never leak a raw space into the CPE.
     # NVD answers a space-bearing virtualMatchString with HTTP 404, which the
-    # client used to misread as a rejected API key — zeroing CVEs for every
+    # client used to misread as a rejected API key, zeroing CVEs for every
     # multi-word product. The leading token becomes the vendor, the rest the
     # underscored product, matching how NVD names the project.
     cpe = _guess_cpe("apache http server", "2.4.7")
@@ -277,7 +277,7 @@ def test_cache_miss_returns_none(tmp_path):
 
 def test_negative_cache_expires_before_positive_ttl(tmp_path):
     # An empty (negative) answer must expire far sooner than the week-long
-    # positive TTL — otherwise a transient feed outage (CIRCL 503, NVD
+    # positive TTL, otherwise a transient feed outage (CIRCL 503, NVD
     # rate-limit) freezes "no CVEs" for an otherwise-vulnerable product.
     feed = LiveCVEFeed(cache_dir=tmp_path)
     feed._cache_write("empty", [])
@@ -289,7 +289,7 @@ def test_negative_cache_expires_before_positive_ttl(tmp_path):
 
 
 def test_positive_cache_survives_negative_ttl(tmp_path):
-    # A NON-empty hit of the same age is still served — only empties expire early.
+    # A NON-empty hit of the same age is still served, only empties expire early.
     feed = LiveCVEFeed(cache_dir=tmp_path)
     feed._cache_write("hit", [LiveCVE("CVE-2021-1", cvss=9.8, source="nvd")])
     p = feed._cache_path("hit")
@@ -314,7 +314,7 @@ def test_live_cve_finding_persists_into_engagement(tmp_path):
 
     found = store.list_findings(scan_id="cve-s1")
     assert len(found) == 1
-    # The record's cvss is 8.1, which is the High band — the store reconciles the
+    # The record's cvss is 8.1, which is the High band, the store reconciles the
     # label to the real score, so a "critical" label on an 8.1 score (the exact
     # "CVSS 8.1 / Critical" contradiction reconcile_severity exists to prevent) is
     # persisted as High. regreSSHion (CVE-2024-6387) is in fact rated 8.1 High.
@@ -498,6 +498,6 @@ async def test_map_vulnerabilities_live_feed_error_is_swallowed():
         "host": "10.0.0.11",
         "open_ports": [{"port": 9000, "service": "obscured", "banner": "", "version": ""}],
     }]
-    # A failing live feed must never break the scan — it just yields no live hits.
+    # A failing live feed must never break the scan, it just yields no live hits.
     vulns = await map_vulnerabilities(host_results, live_feed=_BoomFeed())
     assert all(not v.get("source", "").startswith("live:") for v in vulns)

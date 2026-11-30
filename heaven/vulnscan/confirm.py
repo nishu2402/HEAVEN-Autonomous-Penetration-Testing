@@ -1,9 +1,9 @@
 """
-HEAVEN — Active Confirmation dispatcher (one entry point for *every* finding).
+HEAVEN: Active Confirmation dispatcher (one entry point for *every* finding).
 
 The web "Active Confirmation" panel and the CLI both call :func:`confirm_finding`
 to answer a single question honestly for **any** finding: *can we prove this is
-real, right now, against the live target — without doing anything destructive?*
+real, right now, against the live target, without doing anything destructive?*
 
 Design goals
 ------------
@@ -11,7 +11,7 @@ Design goals
    actually run it against the target and report the observable we saw:
 
    * **Injection** (SQLi / command-injection / SSRF / XSS) → the exploit-proof
-     dispatcher (:mod:`heaven.vulnscan.exploit_proof`) — a real canary/callback.
+     dispatcher (:mod:`heaven.vulnscan.exploit_proof`), a real canary/callback.
    * **Known-CVE behaviour** (Apache path-traversal, Shellshock, …) → the safe
      read-only probe registry (:mod:`heaven.vulnscan.active_verifier`).
    * **HTTP-observable misconfig** (missing security headers, directory listing,
@@ -26,7 +26,7 @@ Design goals
 
 2. **Honest.** A finding class with no safe automated proof is **never** reported
    as "not proven" as if a probe had run and failed. It returns
-   ``status="not_applicable"`` with a specific reason and a manual next step —
+   ``status="not_applicable"`` with a specific reason and a manual next step,
    distinct from ``unconfirmed`` (a probe ran but could not reproduce the issue,
    e.g. it was patched or is unreachable from here). A finding already Confirmed
    by its original evidence returns ``already_confirmed`` when no live re-check
@@ -40,9 +40,9 @@ Design goals
 
 Return contract (:class:`ConfirmResult`)
 ----------------------------------------
-``status`` — ``confirmed`` | ``already_confirmed`` | ``unconfirmed`` |
+``status``, ``confirmed`` | ``already_confirmed`` | ``unconfirmed`` |
 ``not_applicable`` | ``unauthorized`` | ``unavailable``.
-``proved`` — True only when a fresh probe produced an unambiguous observable.
+``proved``, True only when a fresh probe produced an unambiguous observable.
 Plus ``method`` / ``technique`` / ``summary`` / ``detail`` / ``evidence``.
 
 On a fresh proof the finding is mutated in place (``validated=True``,
@@ -74,7 +74,7 @@ logger = get_logger("vulnscan.confirm")
 # RESULT
 # ═══════════════════════════════════════════════════════════════════════════
 
-# Status vocabulary — kept as constants so callers/tests never typo a literal.
+# Status vocabulary, kept as constants so callers/tests never typo a literal.
 CONFIRMED = "confirmed"                # a fresh probe proved it now
 ALREADY_CONFIRMED = "already_confirmed"  # original evidence already proves it
 UNCONFIRMED = "unconfirmed"            # a probe ran but could not reproduce it
@@ -205,7 +205,7 @@ def classify(finding: dict[str, Any]) -> str:
     if _finding_cve(finding) in active_verifier._PROBES:
         return "cve_probe"
 
-    # 3. TLS/SSL — a cert/protocol issue on a service we can re-handshake.
+    # 3. TLS/SSL, a cert/protocol issue on a service we can re-handshake.
     _TLS = ("cert_expired", "cert_expiring", "self_signed", "weak_cipher",
             "tls10", "tls11", "no_forward_secrecy", "forward_secrecy",
             "sha1_signature", "heartbleed", "poodle", "beast", "freak",
@@ -232,7 +232,7 @@ def classify(finding: dict[str, Any]) -> str:
                                  "registry", "docker_api")):
             return "http_endpoint"
 
-    # 5. Exposed network service / port — a plain TCP reachability proof.
+    # 5. Exposed network service / port, a plain TCP reachability proof.
     if host and port and any(
         k in vt for k in ("service", "database", "db_exposed", "exposed",
                           "telnet", "snmp", "ftp", "rdp", "smb", "socket",
@@ -262,7 +262,7 @@ async def _http_get(session: Any, url: str, *, headers: Optional[dict] = None,
             body = await resp.text(errors="replace")
             hdrs = {k.lower(): v for k, v in resp.headers.items()}
             return resp.status, hdrs, body
-    except Exception as exc:  # noqa: BLE001 — a failed probe is not fatal
+    except Exception as exc:  # noqa: BLE001 - a failed probe is not fatal
         logger.debug("confirm GET failed for %s: %s", url, exc)
         return 0, {}, ""
 
@@ -282,7 +282,7 @@ async def _http_get_final(session: Any, url: str, *, timeout: float = 8.0
             body = await resp.text(errors="replace")
             hdrs = {k.lower(): v for k, v in resp.headers.items()}
             return resp.status, hdrs, body, str(resp.url)
-    except Exception as exc:  # noqa: BLE001 — a failed probe is not fatal
+    except Exception as exc:  # noqa: BLE001 - a failed probe is not fatal
         logger.debug("confirm GET(final) failed for %s: %s", url, exc)
         return 0, {}, "", ""
 
@@ -301,10 +301,10 @@ async def _tcp_reachable(host: str, port: int, timeout: float = 6.0) -> bool:
         writer.close()
         try:
             await writer.wait_closed()
-        except Exception:  # noqa: BLE001 — connection already proven; close is best-effort
+        except Exception:  # noqa: BLE001 - connection already proven; close is best-effort
             logger.debug("confirm TCP close failed for %s:%s", host, port, exc_info=True)
         return True
-    except Exception as exc:  # noqa: BLE001 — closed/filtered port is a valid answer
+    except Exception as exc:  # noqa: BLE001 - closed/filtered port is a valid answer
         logger.debug("confirm TCP connect failed for %s:%s: %s", host, port, exc)
         return False
 
@@ -417,7 +417,7 @@ _FILE_SIGNATURES: dict[str, tuple[str, ...]] = {
 # Management / DB-admin tools whose exposed page carries an unmistakable body
 # signature. If a probed path *names* one of these but the served body isn't
 # actually that tool (e.g. a catch-all served the site homepage instead), the
-# tool is NOT exposed — this kills the classic "/phpmyadmin/ → homepage" false
+# tool is NOT exposed, this kills the classic "/phpmyadmin/ → homepage" false
 # positive. Keyed by a path fragment; matched case-insensitively.
 _TOOL_SIGNATURES: dict[str, tuple[str, ...]] = {
     "phpmyadmin": ("phpmyadmin", "pma_", "set_session"),
@@ -430,7 +430,7 @@ def _required_signature(url: str) -> tuple[str, tuple[str, ...]]:
     """The content signature a path *must* exhibit to count as exposed, if any.
 
     Returns ``(label, markers)`` for a path that names a known file/tool whose
-    genuine body is unmistakable, else ``("", ())`` — for which we fall back to
+    genuine body is unmistakable, else ``("", ())``, for which we fall back to
     the soft-404 / redirect checks instead of a body signature."""
     low = url.lower()
     for frag, sigs in _TOOL_SIGNATURES.items():
@@ -446,7 +446,7 @@ async def _confirm_http_endpoint(session: Any, finding: dict[str, Any]) -> Confi
     """Exposed file or management endpoint: prove it is genuinely served now.
 
     Read-only, false-positive-safe. A finding is confirmed only when the live
-    resource is truly served at its own URL — not when a catch-all / soft-404
+    resource is truly served at its own URL, not when a catch-all / soft-404
     redirects the probe to the site homepage (the common SPA/framework default),
     and not when a path that names a specific tool serves something that isn't it.
     """
@@ -520,7 +520,7 @@ async def _confirm_http_endpoint(session: Any, finding: dict[str, Any]) -> Confi
             detail=f"GET {url} → HTTP 200, {len(body)} bytes, but none of the expected "
                    f"{label} content markers are present, so it is not actually exposed.",
             evidence=ev)
-    # An error/login page masquerading as 200 — but a *matched* tool/file
+    # An error/login page masquerading as 200, but a *matched* tool/file
     # signature means the body genuinely IS the artefact (a real phpMyAdmin login
     # page contains "login"), so the signature wins over this generic heuristic.
     looks_like_html_error = (not signature_hit
@@ -711,7 +711,7 @@ def _record(finding: dict[str, Any], result: ConfirmResult) -> None:
             "summary": result.summary,
         })
     if result.proved:
-        # The live probe IS ground truth — promote to Confirmed and stamp the
+        # The live probe IS ground truth, promote to Confirmed and stamp the
         # evidence so a persisted-then-reloaded finding still reads Confirmed.
         finding["validated"] = True
         finding["proved"] = True

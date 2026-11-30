@@ -4,7 +4,7 @@ Each test pins a concrete FP path that the deep-audit pass closed:
 
 API scanner (``heaven/vulnscan/api_scanner.py``)
   * ``test_api_key_leakage`` no longer reports a normal session/CSRF *token* in a
-    response, nor a placeholder ``api_key`` value, as a leaked credential — but a
+    response, nor a placeholder ``api_key`` value, as a leaked credential, but a
     real provider key (AWS ``AKIA…``) and a real-looking generic secret still fire.
   * ``test_rate_limiting`` no longer flags an endpoint that does not exist
     (all-404) as "no rate limiting".
@@ -56,12 +56,12 @@ class _FakeResp:
 
 class _FakeSession:
     """`session.get/post/put(...)` return an async-context-manager response,
-    exactly like aiohttp — so the scanner code path is exercised unchanged.
+    exactly like aiohttp, so the scanner code path is exercised unchanged.
 
     ``post`` is URL-aware so the rate-limit catch-all guard can be exercised: the
     guard first probes a random ``/api/login-<hex>`` sibling that must NOT exist,
     then the real ``/api/login``. ``catch_all=True`` makes every path (sibling
-    included) answer identically — the shared-hosting / SPA shell behaviour that
+    included) answer identically, the shared-hosting / SPA shell behaviour that
     previously produced a bogus ``no_rate_limit`` on every guessed API path."""
 
     def __init__(self, *, get_text="", get_status=200,
@@ -178,7 +178,7 @@ async def test_html_catch_all_is_not_no_rate_limit():
 @pytest.mark.asyncio
 async def test_json_catch_all_sibling_match_is_not_no_rate_limit():
     # Even a JSON catch-all that answers a non-existent /api/login-<rand> sibling
-    # identically to /api/login is not a confirmed endpoint — suppress.
+    # identically to /api/login is not a confirmed endpoint, suppress.
     findings = await api.RESTAPIScanner.test_rate_limiting(
         _FakeSession(post_status=200, post_ctype="application/json",
                      post_text='{"ok":true}', catch_all=True),

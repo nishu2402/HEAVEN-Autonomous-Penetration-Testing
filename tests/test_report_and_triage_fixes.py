@@ -1,9 +1,9 @@
-"""HEAVEN — regression tests for the report + triage fixes.
+"""HEAVEN: regression tests for the report + triage fixes.
 
 Covers the operator-reported defects:
   * a finding flagged ``false_positive`` still appeared in the downloaded report;
   * the PDF export failed with the misleading "reportlab installed?" whenever the
-    real build raised — the message now carries the true reason, and one bad
+    real build raised, the message now carries the true reason, and one bad
     finding can no longer take the whole PDF down;
   * operator notes typed without a status change were silently discarded;
   * report layout: CVSS floats rendered as ``9.2000000000001``, roadmap actions
@@ -287,7 +287,7 @@ def _pdf_text(path: str) -> str:
 
 def test_pdf_includes_combined_risk_when_correlations_exist(tmp_path):
     """When findings correlate, the PDF grows a real 'Combined Risk & Attack
-    Paths' section with the 'break the chain' leverage analysis — the flagship
+    Paths' section with the 'break the chain' leverage analysis, the flagship
     feature the web UI and HTML report already show, now in the PDF deliverable."""
     from heaven.devsecops.pdf_report import PDFReportGenerator
     from heaven.vulnscan.correlation import CorrelationEngine

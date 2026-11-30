@@ -18,7 +18,7 @@ from heaven.vulnscan.injection_scanner import InjectionScanner
 
 class _SlowScanner(InjectionScanner):
     """Records a finding per URL immediately, then hangs well past the deadline.
-    No network I/O — deterministic and offline."""
+    No network I/O, deterministic and offline."""
 
     async def _scan_url(self, session, url, forms=None):  # type: ignore[override]
         self._add_finding(
@@ -47,6 +47,14 @@ def test_soft_deadline_returns_partial_findings():
     # Every URL recorded its finding before hanging, so all three survive.
     assert len(res["findings"]) == 3
     assert {f["vuln_type"] for f in res["findings"]} == {"sqli"}
+    # A time-starved sweep must flag PARTIAL coverage with the same signal the
+    # other fan-out scanners use, so _build_coverage_notes raises a report-level
+    # "coverage is PARTIAL" note. Without it, zero injection findings on a slow
+    # target reads as a clean app rather than an unfinished sweep.
+    assert res["budget_exhausted"] is True
+    assert res["urls_requested"] == 3
+    # Every URL hung past the 0.2s deadline, so none completed: audited == 0.
+    assert res["urls_audited"] == 0
 
 
 def test_no_deadline_completes_normally():
@@ -54,6 +62,8 @@ def test_no_deadline_completes_normally():
     res = asyncio.run(scanner.scan(["http://t/a", "http://t/b"]))
     assert res["partial"] is False
     assert len(res["findings"]) == 2
+    # A completed sweep carries no budget-exhausted coverage signal.
+    assert not res.get("budget_exhausted")
 
 
 def test_param_bearing_urls_are_scanned_first():

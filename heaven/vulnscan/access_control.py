@@ -1,4 +1,4 @@
-"""HEAVEN — Broken Access Control audit (multi-role differential).
+"""HEAVEN: Broken Access Control audit (multi-role differential).
 
 Broken Access Control is OWASP #1, and the only way to test it *without* false
 positives is to compare what different privilege tiers can actually retrieve. A
@@ -6,29 +6,29 @@ single-session scan can't: a page returning 200 tells you nothing about whether
 the requester was *supposed* to see it. This module fetches the same URL under up
 to three identities and reasons about the **differential**:
 
-  * **privileged** — the primary authenticated session (what the crawler used,
+  * **privileged**, the primary authenticated session (what the crawler used,
     typically an admin/high-privilege login). This is the "ground truth" of what
     the protected content looks like.
-  * **low-priv**   — an optional second, deliberately lower-privilege session
+  * **low-priv**, an optional second, deliberately lower-privilege session
     (``--low-priv-cookie-file`` / ``--low-priv-auth``).
-  * **anonymous**  — no credentials at all (always tested).
+  * **anonymous**, no credentials at all (always tested).
 
 A finding is only raised on a *proven* differential:
 
-  1. **Proven (high) — authorization not enforced.** The app *does* protect the
+  1. **Proven (high), authorization not enforced.** The app *does* protect the
      resource (anonymous is denied: 401/403/login-redirect) **yet a lower-
      privilege session retrieves content identical to the privileged view.** The
      app checks that you're logged in but not *who* you are. Ground truth, so the
      confidence is high.
 
-  2. **Detected (medium, "verify") — privileged path served anonymously.** A
+  2. **Detected (medium, "verify"), privileged path served anonymously.** A
      URL whose path is privilege-scoped (``/admin`` /``/manage`` /``/internal`` …)
-     returns identical content to an anonymous request. This is heuristic — the
-     page *might* be intentionally public — so it is medium severity, explicitly
+     returns identical content to an anonymous request. This is heuristic, the
+     page *might* be intentionally public, so it is medium severity, explicitly
      labelled for manual verification, never inflated.
 
 Public pages (every tier gets the same content and nothing is ever denied) raise
-**nothing** — that is the trap this design exists to avoid. All requests are
+**nothing**, that is the trap this design exists to avoid. All requests are
 read-only GETs; the module never mutates target state.
 """
 
@@ -49,7 +49,7 @@ from heaven.vulnscan import proof_capture
 logger = get_logger("vulnscan.access_control")
 
 # Path segments that denote privileged / administrative functionality. Used only
-# to gate the *heuristic* (medium) finding — never the proven one.
+# to gate the *heuristic* (medium) finding, never the proven one.
 _PRIV_PATH_RE = re.compile(
     r"/(admin|administrator|manage|management|manager|internal|config|"
     r"configuration|settings|setup|dashboard|console|users?|accounts?|"
@@ -108,7 +108,7 @@ def _similar(a: str, b: str) -> float:
     a, b = _norm(a), _norm(b)
     if not a or not b:
         return 0.0
-    # Length guard first — cheap and rejects obviously different pages before the
+    # Length guard first, cheap and rejects obviously different pages before the
     # O(n²) matcher. Compare a bounded prefix so huge pages stay fast.
     la, lb = len(a), len(b)
     if min(la, lb) / max(la, lb) < 0.6:
@@ -116,8 +116,8 @@ def _similar(a: str, b: str) -> float:
     sm = SequenceMatcher(None, a[:4000], b[:4000])
     # quick_ratio() is a fast UPPER BOUND on ratio() (it compares the character
     # multiset, ignoring order), so use it only to reject cheaply. The decision
-    # that two bodies are "the same page" — which drives the headline *proven*
-    # BAC finding — must use the real, order-sensitive ratio(); otherwise two
+    # that two bodies are "the same page", which drives the headline *proven*
+    # BAC finding, must use the real, order-sensitive ratio(); otherwise two
     # different pages that merely share a template and length (common in web
     # apps) could read as identical and manufacture a false positive.
     qr = sm.quick_ratio()
@@ -162,7 +162,7 @@ async def scan_access_control(
     """Run the multi-role access-control differential over ``urls``.
 
     ``privileged``/``low_priv`` are ``AuthSession`` objects (or ``None``). When
-    ``privileged`` is ``None`` the audit is skipped — without a known-good
+    ``privileged`` is ``None`` the audit is skipped, without a known-good
     privileged baseline there is nothing to diff against, and guessing would
     produce false positives.
     """
@@ -253,7 +253,7 @@ async def scan_access_control(
                         },
                     )
 
-            # ── Rule 2: heuristic — privileged-scoped path served anonymously
+            # ── Rule 2: heuristic, privileged-scoped path served anonymously
             if anon.granted and _PRIV_PATH_RE.search(urlparse(url).path or ""):
                 sim = _similar(priv.body, anon.body)
                 if sim >= _SIMILAR:

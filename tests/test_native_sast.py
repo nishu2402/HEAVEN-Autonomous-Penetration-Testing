@@ -69,7 +69,7 @@ def test_interpolated_secret_value_is_not_flagged():
     # A line that *reports* a secret found on a target is not a hardcoded secret:
     # the quoted "value" is an interpolation field, never a literal. Both lines
     # below match the generic-credential shape `secret: '<value>'` yet the value
-    # is only a template token — the native scanner's own false positive on
+    # is only a template token, the native scanner's own false positive on
     # advanced_attacks.py (an f-string field) and its %-format sibling.
     for code in (
         "title = f\"JWT Weak Signing Secret: '{cracked_secret}'\"\n",
@@ -98,7 +98,7 @@ def test_weak_hash_guard_on_a_continuation_line_is_honored():
     assert not any(f.rule_id.endswith("py-weak-hash")
                    for f in scan_text("a.py", wrapped))
     # …but an unguarded weak hash still flags, and the classic same-line guard
-    # still suppresses — the widened window only removes false positives.
+    # still suppresses, the widened window only removes false positives.
     assert any(f.rule_id.endswith("py-weak-hash")
                for f in scan_text("a.py", "import hashlib\nhashlib.md5(pw.encode())\n"))
     assert not any(f.rule_id.endswith("py-weak-hash") for f in scan_text(

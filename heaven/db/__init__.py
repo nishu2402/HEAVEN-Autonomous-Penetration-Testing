@@ -1,5 +1,5 @@
 """
-HEAVEN — Database Package
+HEAVEN: Database Package
 =========================
 Public interface for all database operations.
 

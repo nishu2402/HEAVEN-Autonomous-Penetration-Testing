@@ -1,11 +1,11 @@
 """
-HEAVEN vs. Metasploitable-2 — network / service-tier benchmark.
+HEAVEN vs. Metasploitable-2, network / service-tier benchmark.
 
 This is the service-tier analogue of the DVWA web benchmark. It scores HEAVEN's
 recall / precision on host:port service findings (backdoors, RCE service CVEs,
 default credentials, cleartext protocols, EOL software) against a labelled
 ground truth (``ground_truth/msf2.yaml``), using the SAME metrics layer the DVWA
-and native benchmarks use — so the network number is produced by exactly the
+and native benchmarks use, so the network number is produced by exactly the
 same scoring code, not a parallel one.
 
 Two kinds of test live here:
@@ -15,7 +15,7 @@ Two kinds of test live here:
     rules. These protect the metrics extension + ground truth without the VM.
 
   * Gated live run: an actual ``heaven scan -m network`` against a reachable
-    Metasploitable-2 host, scored end to end. The VM is NOT bundled — you point
+    Metasploitable-2 host, scored end to end. The VM is NOT bundled, you point
     the benchmark at your own authorised lab:
 
         HEAVEN_RUN_BENCHMARKS=1 HEAVEN_MSF2_TARGET=192.168.0.162 \\
@@ -81,20 +81,20 @@ def test_msf2_ground_truth_parses_and_is_network_tier() -> None:
     gt = _load_gt()
     assert gt.target_app == "metasploitable-2"
     assert len(gt.vulnerabilities) >= 25
-    # The signature must-find set — enough distinct criticals to be meaningful.
+    # The signature must-find set, enough distinct criticals to be meaningful.
     assert gt.required_count >= 10
     from tests.benchmarks.metrics import CANONICAL_CATEGORIES
     for e in gt.vulnerabilities:
         assert e.tier == "network", f"{e.id} should be network tier"
         assert e.category in CANONICAL_CATEGORIES, e.category
-    # No two entries share a (port, category) key — otherwise one finding would
+    # No two entries share a (port, category) key, otherwise one finding would
     # be credited to two entries and the score would be ambiguous.
     keys = [(e.port, e.category) for e in gt.vulnerabilities]
     assert len(keys) == len(set(keys)), "duplicate (port, category) in msf2.yaml"
 
 
-# A fixture of realistic HEAVEN finding shapes — one per required signature vuln
-# plus a few supporting findings — modelled on a real Metasploitable-2 scan. It
+# A fixture of realistic HEAVEN finding shapes, one per required signature vuln
+# plus a few supporting findings, modelled on a real Metasploitable-2 scan. It
 # lets CI prove the ground truth + matcher score a correct run at 100/100 without
 # needing the live VM.
 _FIXTURE_FINDINGS: list[dict] = [
@@ -116,6 +116,8 @@ _FIXTURE_FINDINGS: list[dict] = [
      "severity": "critical", "title": "Apache Tomcat Manager Default Credentials"},
     {"target": "192.168.0.162:5432", "vuln_type": "weak_db_credentials",
      "severity": "critical", "title": "PostgreSQL Default Credentials"},
+    {"target": "192.168.0.162:3306", "vuln_type": "weak_db_credentials",
+     "severity": "critical", "title": "MySQL Default Credentials"},
     {"target": "192.168.0.162:5900", "vuln_type": "vnc_weak_credentials",
      "severity": "critical", "title": "VNC Server Accepts a Default Password"},
     {"target": "ssh://192.168.0.162:22", "vuln_type": "default_credentials",
@@ -137,6 +139,8 @@ _FIXTURE_FINDINGS: list[dict] = [
      "severity": "high", "title": "SMB Signing Not Required"},
     {"target": "192.168.0.162", "vuln_type": "smb_null_session",
      "severity": "medium", "title": "SMB Null Session Allows Share Enumeration"},
+    {"target": "192.168.0.162", "vuln_type": "smbv1_enabled",
+     "severity": "medium", "title": "Legacy SMBv1 Dialect Enabled"},
     {"target": "192.168.0.162", "vuln_type": "potential_vulnerable_service",
      "severity": "low", "title": "Potential vulnerable service: Vnc (version unconfirmed)"},
     {"target": "192.168.0.162:137", "vuln_type": "netbios_information_disclosure",
@@ -164,7 +168,7 @@ def test_msf2_fixture_replays_to_perfect_score() -> None:
         f"unmatched (each an FP to fix or a real finding to label): "
         f"{[(f.category, f.port, f.url) for f in result.unmatched_findings]}"
     )
-    # Two ProFTPD findings collapse onto one cluster entry — that entry is
+    # Two ProFTPD findings collapse onto one cluster entry, that entry is
     # detected once, and both findings still count as true positives.
     assert "msf2-proftpd-cve-cluster" in result.detected_gt_ids
     assert result.matched_finding_count == len(_FIXTURE_FINDINGS)

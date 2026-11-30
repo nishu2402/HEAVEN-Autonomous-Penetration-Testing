@@ -1,5 +1,5 @@
 """
-HEAVEN — Input Sanitizer & Rate Limiter
+HEAVEN: Input Sanitizer & Rate Limiter
 Validates and sanitizes all scan targets to prevent self-exploitation.
 Blocks scanning of reserved/private ranges unless explicitly allowed.
 Rate limiting per user/API key.
@@ -82,8 +82,8 @@ class InputSanitizer:
         """Return an error string if this IP must not be scanned, else None.
 
         BLOCKED_RANGES (link-local incl. the 169.254.169.254 cloud-metadata
-        endpoint, multicast, TEST-NETs, reserved) are *always* rejected —
-        independent of allow_private/allow_localhost — because they represent
+        endpoint, multicast, TEST-NETs, reserved) are *always* rejected,
+        independent of allow_private/allow_localhost, because they represent
         SSRF-against-infrastructure rather than legitimate targets.
         """
         if not self._allow_localhost and ip_obj.is_loopback:
@@ -155,7 +155,7 @@ class InputSanitizer:
                 return result
             # If the host is an IP literal, apply the same range policy as a bare
             # IP target. This is what blocks SSRF to cloud-metadata via a URL such
-            # as http://169.254.169.254/ — previously only bare-IP targets were
+            # as http://169.254.169.254/, previously only bare-IP targets were
             # range-checked, so URL-form metadata reads slipped through.
             try:
                 ip = ipaddress.ip_address(hostname)
@@ -165,14 +165,14 @@ class InputSanitizer:
                     result.errors.append(err)
                     return result
             except ValueError:
-                pass  # Not an IP — that's fine
+                pass  # Not an IP, that's fine
         except Exception as e:
             result.valid = False
             result.errors.append(f"Invalid URL: {e}")
         return result
 
     def sanitize_target(self, target: str) -> SanitizationResult:
-        """Validate a single scan target of *any* form — IP, CIDR, hostname or URL.
+        """Validate a single scan target of *any* form, IP, CIDR, hostname or URL.
 
         This is the one entry point the API boundary should use, because a scan
         request mixes all of those in its ``targets``/``urls`` lists. It blocks:
@@ -182,7 +182,7 @@ class InputSanitizer:
           - command/SQL/XSS/traversal metacharacters (INJECTION_PATTERNS);
           - SSRF-to-infrastructure ranges (cloud metadata, loopback/private per
             policy) for both bare IPs and IP-literal URLs.
-        Ordinary hostnames pass through — the scanner resolves them.
+        Ordinary hostnames pass through, the scanner resolves them.
         """
         t = (target or "").strip()
         result = SanitizationResult(sanitized_value=t)
@@ -219,8 +219,8 @@ class InputSanitizer:
                 result.errors.append(err)
             return result
         except ValueError:
-            pass  # Not an IP/CIDR — treat as a hostname below.
-        # Hostname — injection chars already rejected above; enforce a safe charset
+            pass  # Not an IP/CIDR, treat as a hostname below.
+        # Hostname, injection chars already rejected above; enforce a safe charset
         # so nothing exotic reaches the scanners' argv.
         if not self._allow_localhost and t.lower() == "localhost":
             result.valid = False

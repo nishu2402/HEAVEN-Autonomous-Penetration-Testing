@@ -1,9 +1,9 @@
-// HEAVEN — the "Ascendant Aegis" brand mark. Single source of truth for the
+// HEAVEN: the "Ascendant Aegis" brand mark. Single source of truth for the
 // logo across the whole web app (Sidebar, LoginPage, forced-password screen).
 //
 // Design: a faceted violet→cyan→emerald hexagonal aegis (the guardian; its six
-// pointed vertices read as a targeting reticle — offensive-security precision)
-// enclosing an "H" whose crossbar rises to a glowing apex node — ascension, the
+// pointed vertices read as a targeting reticle, offensive-security precision)
+// enclosing an "H" whose crossbar rises to a glowing apex node, ascension, the
 // literal meaning of HEAVEN. Kept in lock-step with heaven-ui/public/heaven-mark.svg,
 // the favicon in index.html, and the report/CLI marks.
 import React, { useId } from "react";

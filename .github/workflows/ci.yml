@@ -33,7 +33,7 @@ jobs:
   type-check:
     name: Type check (mypy)
     runs-on: ubuntu-latest
-    continue-on-error: true  # mypy not enforced yet — surface issues without blocking
+    continue-on-error: true  # mypy not enforced yet, surface issues without blocking
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -184,7 +184,7 @@ jobs:
       - name: Parse-check the .ps1 installers
         shell: pwsh
         run: |
-          # A parse error means the script is broken syntax — fail hard. This is
+          # A parse error means the script is broken syntax, fail hard. This is
           # the guard that catches Windows-only bugs the macOS/Linux dev host
           # can't execute-test.
           $failed = $false
@@ -260,11 +260,11 @@ jobs:
           python-version: "3.12"
       - uses: actions/setup-node@v5
         with:
-          # react-router 8 requires Node >=22.22.0 — pin the minor to match.
+          # react-router 8 requires Node >=22.22.0, pin the minor to match.
           node-version: "22.22"
           cache: npm
           cache-dependency-path: heaven-ui/package-lock.json
-      # Actually EXECUTE install.ps1 on real Windows — the one thing a macOS/Linux
+      # Actually EXECUTE install.ps1 on real Windows, the one thing a macOS/Linux
       # dev host cannot do. -SkipTools avoids pulling heavyweight system packages
       # (Docker Desktop, etc.) onto the runner, but everything else runs natively:
       # the venv, the full editable pip install + feature packs, the user-PATH
@@ -320,7 +320,7 @@ jobs:
           cache-from: type=gha,scope=ci
           cache-to: type=gha,mode=max,scope=ci
       - name: Smoke-test the built image
-        # Building isn't enough — a broken install path produces an image that
+        # Building isn't enough, a broken install path produces an image that
         # builds fine but crashes on startup. Actually run it to prove the
         # `heaven` entry point imports and executes.
         run: |

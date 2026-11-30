@@ -68,7 +68,7 @@ def test_ai_local_status_shape(client):
         assert key in d
 
 
-# ── POST /api/ai/local/configure — one-click web setup ──
+# ── POST /api/ai/local/configure, one-click web setup ──
 
 def test_ai_local_configure_ollama_applies_and_tests(client, monkeypatch):
     import heaven.ai.llm_gateway as gw_mod
@@ -113,7 +113,7 @@ def test_ai_local_configure_local_requires_base_url(client):
     assert r.status_code == 422, r.text
 
 
-# ── WS /api/ai/local/pull — streamed model pull for the web wizard ──
+# ── WS /api/ai/local/pull, streamed model pull for the web wizard ──
 
 def test_ai_local_pull_streams_progress_then_done(client, monkeypatch):
     import json as _json

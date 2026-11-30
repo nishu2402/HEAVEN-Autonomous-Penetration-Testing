@@ -69,7 +69,7 @@ def test_tolerates_invalid_utf8_bytes():
 
 def test_wordlist_helper_templates_are_dropped():
     # `top-xss-params` is a parameter wordlist that feeds other templates, not a
-    # vulnerability — it must not surface as a finding (it did live, as a HIGH
+    # vulnerability, it must not surface as a finding (it did live, as a HIGH
     # "Top 38 Parameters - Cross-Site Scripting" with empty vuln_type).
     out = _parse_nuclei_output(_b(
         '{"host":"h","template-id":"top-xss-params",'

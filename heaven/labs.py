@@ -1,29 +1,29 @@
-"""HEAVEN — the lab matrix: an honest ledger of what proves what.
+"""HEAVEN: the lab matrix: an honest ledger of what proves what.
 
 The rule this file enforces is simple and load-bearing: *a scan mode only earns
 its "10/10" when it is green against a real, reproducible vulnerable lab for its
-domain, and its label promises exactly what it delivers — no more.* Rather than
+domain, and its label promises exactly what it delivers, no more.* Rather than
 leave that as a claim in a README, this module encodes it as data and a test
 (``tests/test_lab_matrix.py``) checks it, so the moment a mode or an exploit
 starts claiming a capability nothing proves, CI goes red.
 
 Nothing here is aspirational. Each entry states the *actual* current status:
 
-* ``GREEN``          — a reproducible lab (an in-repo compose file / native app,
+* ``GREEN``, a reproducible lab (an in-repo compose file / native app,
                        or a documented external VM the benchmark drives) exercises
                        this mode's detectors end to end and scores recall live.
-* ``PARTIAL``        — real detectors, unit-tested, and a lab covers *part* of the
+* ``PARTIAL``, real detectors, unit-tested, and a lab covers *part* of the
                        surface; the rest is honestly still ``NEEDS_LAB``.
-* ``NEEDS_LAB``      — the detectors exist and are unit-tested, but no reproducible
+* ``NEEDS_LAB``, the detectors exist and are unit-tested, but no reproducible
                        domain lab is wired yet, so live recall is unproven.
-* ``NEEDS_HARDWARE`` — the mode's *full* promise needs hardware a network-reachable
+* ``NEEDS_HARDWARE``, the mode's *full* promise needs hardware a network-reachable
                        scanner cannot have (an 802.11 radio in monitor mode). The
                        module is deliberately scoped to the reachable subset and
                        its label says so.
-* ``NEEDS_AGENT``    — the active part needs an on-host / on-segment agent; the
+* ``NEEDS_AGENT``, the active part needs an on-host / on-segment agent; the
                        network-reachable susceptibility check is the honest scope.
 
-The ``NEEDS_HARDWARE`` / ``NEEDS_AGENT`` statuses are not failures — they are the
+The ``NEEDS_HARDWARE`` / ``NEEDS_AGENT`` statuses are not failures, they are the
 honest gate the rule demands. What the test forbids is a mode of that kind
 quietly claiming ``GREEN``.
 """
@@ -64,7 +64,7 @@ class Lab:
     status: str
     proves: str            # what a green run of this lab demonstrates
     note: str = ""         # honest caveat / what is still unproven
-    artifact: str = ""     # repo-relative path (COMPOSE/NATIVE) — checked to exist
+    artifact: str = ""     # repo-relative path (COMPOSE/NATIVE), checked to exist
     target: str = ""       # how the lab is reached (URL / env var / host)
 
     def artifact_path(self) -> Path | None:
@@ -159,7 +159,7 @@ LAB_MATRIX: dict[ScanMode, list[Lab]] = {
                  "test_logic_lab_proves_mass_assignment in "
                  "tests/benchmarks/test_domain_labs.py.",
             artifact=_LAB_LOGIC, target="http://127.0.0.1:5002"),
-        Lab("HTTP/2 cleartext (h2c) smuggling — access-control bypass",
+        Lab("HTTP/2 cleartext (h2c) smuggling: access-control bypass",
             COMPOSE, GREEN,
             "Confirmed h2c smuggling scored live against a real proxy+backend "
             "chain. An nginx reverse proxy blocks /admin over HTTP/1.1 (403) but "
@@ -461,7 +461,7 @@ LAB_MATRIX: dict[ScanMode, list[Lab]] = {
     # ── hardware/agent-gated modes: the reachable subset can be proven live,
     #    but each MUST keep an explicit NEEDS_HARDWARE / NEEDS_AGENT entry naming
     #    the part that genuinely needs a radio / on-segment agent (the gate is
-    #    never hidden — see validate() rule 3). RF / active capture is never
+    #    never hidden, see validate() rule 3). RF / active capture is never
     #    simulated. ────────────────────────────────────────────────────────────
     ScanMode.WIRELESS: [
         Lab("Exposed WLAN admin panel (posture review)", COMPOSE, GREEN,
@@ -556,7 +556,7 @@ EXPLOIT_LABS: dict[str, str] = {
     "distccd_exec": "Metasploitable-2 (distccd, CVE-2004-2687)",
     "samba_usermap_script": "Metasploitable-2 (Samba usermap, CVE-2007-2447)",
     # Live: proven end to end against an in-repo from-source lab (unpatched bash
-    # 4.3 behind a busybox CGI) — a real reverse-callback RCE returning root.
+    # 4.3 behind a busybox CGI), a real reverse-callback RCE returning root.
     "shellshock_cgi": "In-repo from-source lab (unpatched bash 4.3 CGI, "
                       "tests/benchmarks/labs/shellshock-compose.yml)",
 }
@@ -605,7 +605,7 @@ def validate() -> list[MatrixIssue]:
                     f"{mode.value}/{lab.name}",
                     f"unknown status {lab.status!r}"))
             # A proven status must be backed by a real artifact OR an external
-            # lab with a stated target — never a bare NONE kind.
+            # lab with a stated target, never a bare NONE kind.
             if lab.status in _PROVEN and lab.kind == NONE:
                 issues.append(MatrixIssue(
                     f"{mode.value}/{lab.name}",
@@ -627,7 +627,7 @@ def validate() -> list[MatrixIssue]:
     # 3. The hardware/agent-gated modes may prove their network-reachable subset
     #    live, but the gate must NEVER be hidden: each MUST retain at least one
     #    NEEDS_HARDWARE / NEEDS_AGENT entry naming the part that genuinely needs a
-    #    radio / on-segment agent. This is the honest core of the rule — the
+    #    radio / on-segment agent. This is the honest core of the rule, the
     #    RF / active-capture result is never simulated to manufacture a green.
     _GATE_STATUS = {ScanMode.WIRELESS: NEEDS_HARDWARE, ScanMode.SNIFF: NEEDS_AGENT}
     for mode, required_gate in _GATE_STATUS.items():

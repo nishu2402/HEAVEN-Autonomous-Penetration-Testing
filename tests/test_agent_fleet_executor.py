@@ -1,7 +1,7 @@
 """Phase 2 tests: the propose→verify executor (the honesty gate).
 
 These prove the executor turns a task into REAL oracle activity and persists only
-what the oracle returned — never a role's own claim. The oracles themselves
+what the oracle returned, never a role's own claim. The oracles themselves
 (orchestrator pipeline, verify_hypotheses, fp_review, coverage grader) are
 monkeypatched to hermetic fakes so the tests exercise the executor's wiring and
 its persistence contract, not the network.
@@ -112,7 +112,7 @@ async def test_scan_without_target_is_skipped():
 async def test_scan_out_of_scope_is_refused(monkeypatch):
     import heaven.orchestrator as orch_mod
 
-    def _must_not_build(*a, **kw):  # pragma: no cover — asserts it is never reached
+    def _must_not_build(*a, **kw):  # pragma: no cover - asserts it is never reached
         raise AssertionError("build_full_scan must not run for an out-of-scope target")
 
     monkeypatch.setattr(orch_mod, "build_full_scan", _must_not_build)

@@ -3,8 +3,8 @@ sqlmap output → list[Finding] adapter.
 
 sqlmap has two parsable outputs:
   1. Session SQLite (`~/.local/share/sqlmap/output/<target>/session.sqlite`)
-     — most reliable, machine-readable
-  2. Console transcript — fragile but useful when only the log file is saved
+     most reliable, machine-readable
+  2. Console transcript, fragile but useful when only the log file is saved
 
 We support both. The transcript parser is forgiving: any line matching
 the canonical "Parameter: X (METHOD)" + a "Type: ..." block produces

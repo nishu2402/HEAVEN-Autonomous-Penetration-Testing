@@ -4,20 +4,20 @@
 implementation (``asyncssh/crypto/umac.py``) that is an **untyped ctypes binding
 to the native Nettle library**. On some platforms that binding is
 ABI-incompatible with the installed ``libnettle`` and **segfaults the instant a
-MAC is computed** — reproduced here on Apple Silicon + CPython 3.14 + Homebrew
+MAC is computed**, reproduced here on Apple Silicon + CPython 3.14 + Homebrew
 ``nettle`` 9 (``nettle_umac64_digest`` → ``SIGSEGV``). A segfault is a *native*
 crash, not a Python exception, so it cannot be caught: it takes down the whole
-interpreter — the API server or CLI process — aborting any in-flight scan with
+interpreter, the API server or CLI process, aborting any in-flight scan with
 the OS "Python quit unexpectedly" dialog.
 
 The trigger is entirely ordinary: HEAVEN opens an SSH connection to a target
 (credential validation, lateral movement, loot, post-ex enumeration) and the SSH
-handshake negotiates a ``umac-64@openssh.com`` / ``umac-128@openssh.com`` MAC —
+handshake negotiates a ``umac-64@openssh.com`` / ``umac-128@openssh.com`` MAC,
 which OpenSSH offers by default. Metasploitable-2's OpenSSH is one such server.
 
 **The fix.** ``asyncssh`` is explicitly designed to run *without* UMAC: it only
 registers those MACs when the Nettle binding imports, and negotiates
-HMAC-SHA2 MACs otherwise — which every SSH server supports. So we simply remove
+HMAC-SHA2 MACs otherwise, which every SSH server supports. So we simply remove
 the UMAC MACs from ``asyncssh``'s negotiation lists before any connection is
 made. :func:`connect` is a drop-in replacement for ``asyncssh.connect`` that
 guarantees this; :func:`harden_asyncssh` can also be called once at process
@@ -64,7 +64,7 @@ def harden_asyncssh() -> list[str]:
         return []
     try:
         from asyncssh import mac as _mac  # type: ignore[import-not-found]
-    except Exception:  # asyncssh missing / import failure — nothing to harden
+    except Exception:  # asyncssh missing / import failure, nothing to harden
         _hardened = True
         return []
 
@@ -107,7 +107,7 @@ def harden_asyncssh() -> list[str]:
 def connect(*args: Any, **kwargs: Any) -> Any:
     """Drop-in replacement for ``asyncssh.connect`` that first strips unsafe MACs.
 
-    Returns the object ``asyncssh.connect`` returns, unchanged — so it works with
+    Returns the object ``asyncssh.connect`` returns, unchanged, so it works with
     both ``await`` and ``async with`` exactly like the original.
     """
     harden_asyncssh()
@@ -121,8 +121,8 @@ def friendly_conn_error(exc: BaseException, host: str = "", port: int = 0) -> st
 
     The post-ex, loot, enum and pivot engines all reach a target over SSH (or a
     raw TCP connect for pivots). When that fails the caller previously surfaced
-    ``f"{type(e).__name__}: {e}"`` — e.g. ``ConnectionRefusedError: [Errno 61]
-    Connection refused`` — which makes a pentester decode a Python class name and
+    ``f"{type(e).__name__}: {e}"``, e.g. ``ConnectionRefusedError: [Errno 61]
+    Connection refused``, which makes a pentester decode a Python class name and
     an errno. This maps the handful of failure modes that actually happen to a
     message that names the host, the cause, and the next thing to check. Used at
     every engine boundary so the CLI, the API and the fleet all read the same.
@@ -175,7 +175,7 @@ def enable_crash_dumps() -> bool:
 
     This is a safety net, not a fix: it does not prevent a segfault, but if any
     C extension ever faults again it will dump the offending Python stack to
-    stderr instead of dying silently — turning "Python quit unexpectedly" into a
+    stderr instead of dying silently, turning "Python quit unexpectedly" into a
     diagnosable stack trace. Idempotent; never raises.
     """
     global _crash_dumps_enabled

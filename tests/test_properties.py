@@ -1,5 +1,5 @@
 """
-HEAVEN — property-based tests using Hypothesis.
+HEAVEN: property-based tests using Hypothesis.
 
 Property tests find edge cases that example-based tests miss. We check:
   - parse_port_range is total over its valid input domain
@@ -67,7 +67,7 @@ def test_parse_single_port_round_trip(p):
     assert parse_port_range(str(p)) == [p]
 
 
-# Negative tests — invalid input should raise, never crash
+# Negative tests, invalid input should raise, never crash
 INVALID_SPECS = [
     "",              # empty
     "0",             # below range
@@ -199,10 +199,10 @@ def test_bucket_boundaries():
 
 def test_auth_manager_token_roundtrip(monkeypatch):
     monkeypatch.setenv("HEAVEN_ADMIN_PASSWORD", "test-rt-pwd-12345")
-    import sys
-    for mod in list(sys.modules.keys()):
-        if mod.startswith("heaven"):
-            del sys.modules[mod]
+    # Rebuild the cached auth-manager singleton under this test's admin password
+    # instead of purging all heaven.* modules from sys.modules.
+    import heaven.security.auth as _auth
+    monkeypatch.setattr(_auth, "_auth_manager", None)
     from heaven.security.auth import get_auth_manager
 
     auth = get_auth_manager()
@@ -220,10 +220,10 @@ def test_auth_manager_token_roundtrip(monkeypatch):
 
 def test_auth_manager_rejects_wrong_password(monkeypatch):
     monkeypatch.setenv("HEAVEN_ADMIN_PASSWORD", "test-pwd-correct")
-    import sys
-    for mod in list(sys.modules.keys()):
-        if mod.startswith("heaven"):
-            del sys.modules[mod]
+    # Rebuild the cached auth-manager singleton under this test's admin password
+    # instead of purging all heaven.* modules from sys.modules.
+    import heaven.security.auth as _auth
+    monkeypatch.setattr(_auth, "_auth_manager", None)
     from heaven.security.auth import get_auth_manager
     auth = get_auth_manager()
     assert auth.authenticate("admin", "wrong-password") is None

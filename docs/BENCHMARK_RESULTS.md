@@ -99,10 +99,14 @@ protected collection (API2), **mass assignment** of a privileged field (API3 / A
 a real **secret leaked** in a response body (API3), **no rate limiting** on
 authentication (API4), an **OpenAPI spec exposed** without authentication (API9),
 and the GraphQL classes: **introspection** (API3) plus **unbounded batching** and a
-**deep query accepted with no cost limit** (API4). Each is a genuine sink the
-scanner observes over HTTP; the target only reports what is really there, so the
-scanner's own false-positive guards (a single 200 is not BOLA, a placeholder is not
-a secret, a batching-disabled server is not flagged) are exercised too.
+**deep query accepted with no cost limit** (API4). When introspection is disabled,
+the scanner falls back to **field-suggestion recovery** (API8): it reads the schema
+field by field from the server's own "Did you mean" validation hints, so a GraphQL
+endpoint that looks locked down but still leaks its schema is caught. Each is a
+genuine sink the scanner observes over HTTP; the target only reports what is really
+there, so the scanner's own false-positive guards (a single 200 is not BOLA, a
+placeholder is not a secret, a batching-disabled server is not flagged, and a
+non-GraphQL endpoint yields no suggestions) are exercised too.
 
 Like the other tiers, every finding comes from a deterministic observation of the
 service's HTTP response, not from an LLM.
@@ -153,6 +157,22 @@ honestly rather than by ignoring everything the scan legitimately reports.
 Like the web tier, every finding comes from a deterministic scanner observing
 the service, not from an LLM. Version-unconfirmed service CVEs are folded into
 one honest low-confidence roll-up rather than asserted as confirmed.
+
+The network exposure analyzer confirms the high-value service exposures by a
+read-only protocol handshake rather than inferring them from an open port. For
+the engines that bind with no authentication by default (Redis, Memcached,
+MongoDB, Elasticsearch, CouchDB), it proves unauthenticated access directly, so
+an instance that actually requires a password is reported as a lower-severity
+public exposure instead of a false Critical, and an engine on a non-standard
+port is still caught. It also completes the JDWP handshake to confirm an exposed
+Java debug channel (remote code execution by design), reads an rsync daemon's
+anonymous module list, and checks whether a ZooKeeper four-letter-word (4lw) admin
+interface answers 'ruok' with 'imok' (confirming an unauthenticated admin surface
+that an 'envi' dump then proves leaks the server environment). It also sends the
+X11 connection-setup handshake to a display server (ports 6000-6005) and reports
+it only when the server replies Success, which proves access control is disabled
+and the display is open to keylogging, screen capture and input injection. Each
+probe is strictly read-only: it never writes, deploys or runs a command.
 
 ---
 
@@ -259,7 +279,9 @@ Docker-free run above). Both use the same deterministic scanners.
 ## Quality engineering behind the numbers
 
 The first end-to-end DVWA run surfaced, and we fixed, the bugs that separate a
-demo from a usable tool:
+demo from a usable tool. These fixes took live-DVWA precision to **100%** and
+recall to **100%** (0 false positives, every required class detected); each row
+below is one bug found and fixed on the way there:
 
 | Problem found via benchmark | Fix | Impact |
 |---|---|---|

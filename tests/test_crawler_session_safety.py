@@ -1,7 +1,7 @@
 """The authenticated crawler must never follow a logout / session-destroying URL.
 
 Following one logs the crawler (and every scanner sharing the session) out, after
-which protected pages redirect to login and detection silently collapses — the
+which protected pages redirect to login and detection silently collapses, the
 exact failure that reduced the DVWA benchmark's authenticated recall to ~0. These
 tests pin the ``_is_session_destroying`` classifier so that regression can't
 return. See heaven/recon/web_crawler.py.

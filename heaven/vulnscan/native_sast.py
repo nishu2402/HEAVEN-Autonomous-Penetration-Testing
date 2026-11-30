@@ -1,4 +1,4 @@
-"""HEAVEN — native, dependency-free SAST engine.
+"""HEAVEN: native, dependency-free SAST engine.
 
 Semgrep is excellent and stays the primary SAST engine, but it is an external
 binary that an air-gapped or minimal host may not have. This module is a
@@ -259,7 +259,7 @@ _SECRET_PLACEHOLDERS = re.compile(
 # A "value" that is nothing but interpolation tokens is a template, not a literal
 # secret: an f-string / str.format field (``{cracked_secret}``, ``{}``) or a
 # percent-format specifier (``%s``, ``%(name)s``). This is how a line that merely
-# *reports* a secret found on a target — e.g. ``f"Weak secret: '{cracked}'"`` — used
+# *reports* a secret found on a target, e.g. ``f"Weak secret: '{cracked}'"``, used
 # to be flagged as a hardcoded secret in our own source.
 _INTERP_ONLY = re.compile(r"(?:\{[^}]*\}|%\(?\w*\)?[sdrfxeiu])+")
 
@@ -284,7 +284,7 @@ def _logical_window(lines: list[str], idx: int, max_span: int = 8) -> str:
     still seen. A long ``hashlib.md5(\\n  data,\\n  usedforsecurity=False,\\n)``
     keeps its ``usedforsecurity=False`` guard on line 3; a strictly per-line
     check would miss it and flag a false weak-hash. Bracket depth is counted
-    naively (string/comment contents included) — acceptable because this only
+    naively (string/comment contents included), acceptable because this only
     *widens* an ``unless`` guard, so at worst it suppresses a borderline hit,
     never invents one. Bounded by ``max_span`` to stay O(1) per match."""
     depth = 0

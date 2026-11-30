@@ -1,5 +1,5 @@
 """
-Tests for watch loop + SAST. Avoid network/subprocess where possible —
+Tests for watch loop + SAST. Avoid network/subprocess where possible,
 exercise the pure logic (config parsing, normalisation) and stub the
 heavy pieces with monkeypatch.
 """
@@ -10,7 +10,7 @@ import pytest
 
 
 # ═══════════════════════════════════════════
-# WATCH — config + duration parser
+# WATCH, config + duration parser
 # ═══════════════════════════════════════════
 
 
@@ -25,7 +25,7 @@ class TestWatchConfig:
         from heaven.utils.watcher import WatchConfig
         c = WatchConfig(targets={}, engagement_name="x",
                         interval_s=100, jitter_pct=0.2)
-        # ±20% — every draw must fall in [80, 120]
+        # ±20%, every draw must fall in [80, 120]
         for _ in range(50):
             s = c.next_sleep()
             assert 80.0 <= s <= 120.0
@@ -204,7 +204,7 @@ class TestWatchAlerting:
 
 
 # ═══════════════════════════════════════════
-# SAST — result normaliser
+# SAST, result normaliser
 # ═══════════════════════════════════════════
 
 
@@ -287,7 +287,7 @@ class TestSastNormaliser:
 
 
 # ═══════════════════════════════════════════
-# SAST RUNNER — error path (no semgrep)
+# SAST RUNNER, error path (no semgrep)
 # ═══════════════════════════════════════════
 
 

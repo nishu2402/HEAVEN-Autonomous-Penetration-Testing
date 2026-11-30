@@ -1,4 +1,4 @@
-"""HEAVEN — tests for the methodology↔findings overlay, multi-framework
+"""HEAVEN: tests for the methodology↔findings overlay, multi-framework
 compliance reports, the AI model catalog, and the web self-update.
 
 All offline: the compliance/methodology pieces are pure functions; the API tests
@@ -19,7 +19,7 @@ _DOCS = Path(__file__).resolve().parents[1] / "docs" / "methodology"
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# Workstream A — methodology overlay attaches the concrete findings per row
+# Workstream A, methodology overlay attaches the concrete findings per row
 # ══════════════════════════════════════════════════════════════════════════
 
 def _sample_findings():
@@ -76,7 +76,7 @@ def test_render_coverage_html_and_markdown():
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# Workstream B — compliance frameworks map findings to controls honestly
+# Workstream B, compliance frameworks map findings to controls honestly
 # ══════════════════════════════════════════════════════════════════════════
 
 def test_finding_signals_from_owasp_cwe_and_keyword():
@@ -191,7 +191,7 @@ def test_pdf_report_compliance_section_builds():
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# API tests (auth disabled) — endpoints wired correctly
+# API tests (auth disabled), endpoints wired correctly
 # ══════════════════════════════════════════════════════════════════════════
 
 @pytest.fixture(scope="module")
@@ -204,7 +204,7 @@ def api_client():
     # Enter the TestClient as a context manager so every request in this module
     # shares ONE persistent event loop. Without this, Starlette spins up a fresh
     # blocking portal (a throwaway loop) per request and tears it down when the
-    # request returns — which cancels any background task the request spawned via
+    # request returns, which cancels any background task the request spawned via
     # asyncio.create_task (e.g. /api/update/apply's worker). That cancellation is
     # a scheduling race: it happened to lose on Python 3.12 and pass on 3.11.
     with TestClient(app) as client:
@@ -430,7 +430,7 @@ def test_compliance_pdf_render_builds():
 
 def test_exercised_count_equals_distinct_findings():
     """exercised_count must equal the number of distinct findings attached to a
-    row — never a token-hit sum — so the page never advertises phantom
+    row, never a token-hit sum, so the page never advertises phantom
     "+N more findings" it is actually already showing."""
     from heaven import methodology as M
     built = M.build(_sample_findings(), _DOCS)
@@ -443,7 +443,7 @@ def test_exercised_count_equals_distinct_findings():
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# API — methodology PDF export + compliance coverage/export endpoints
+# API, methodology PDF export + compliance coverage/export endpoints
 # ══════════════════════════════════════════════════════════════════════════
 
 def test_methodology_pdf_export_endpoint(api_client):
@@ -484,7 +484,7 @@ def test_compliance_export_endpoint(api_client):
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# LLM false-positive review — manual review forces past the borderline band
+# LLM false-positive review, manual review forces past the borderline band
 # ══════════════════════════════════════════════════════════════════════════
 
 def test_fp_reviewer_force_bypasses_band():

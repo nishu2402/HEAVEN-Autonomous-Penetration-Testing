@@ -1,7 +1,7 @@
 """Tests for passive OSINT enrichment (`heaven/recon/passive_intel.py`).
 
 The feature exists so HEAVEN never misses a port / service / CVE that is already
-publicly visible on the target — the exact class of miss where an authenticated
+publicly visible on the target, the exact class of miss where an authenticated
 Shodan record shows 80/443 + MySQL/PostgreSQL but a single flaky active scan
 came back without them. These tests pin the honesty contract:
 
@@ -181,7 +181,7 @@ def test_enrich_never_grafts_a_different_products_version(monkeypatch):
     """REGRESSION: InternetDB publishes a FLAT, port-less CPE list, so a port that
     nmap labelled 'Apache httpd' (no version) can be handed a DIFFERENT product's
     CPE that shares the port (an nginx CPE on :80). The CPE's version must NOT be
-    grafted onto the nmap product — that invented 'Apache httpd 1.29.8' on
+    grafted onto the nmap product, that invented 'Apache httpd 1.29.8' on
     certifiedhacker.com and read as end-of-life. The product that genuinely has no
     name still takes the whole CPE pair, and a port with its own version keeps it.
     """
@@ -205,10 +205,10 @@ def test_enrich_never_grafts_a_different_products_version(monkeypatch):
             # nmap guessed Apache on :80 with NO version (the real server is nginx)
             {"port": 80, "service": "http", "state": "open",
              "product": "Apache httpd", "version": "", "banner": "Apache httpd"},
-            # versionless SSH — should take the openssh CPE pair wholesale
+            # versionless SSH, should take the openssh CPE pair wholesale
             {"port": 22, "service": "ssh", "state": "open",
              "product": "", "version": ""},
-            # already-versioned MySQL — untouched
+            # already-versioned MySQL, untouched
             {"port": 3306, "service": "mysql", "state": "open",
              "product": "MySQL", "version": "5.7.44"},
         ],
@@ -216,13 +216,13 @@ def test_enrich_never_grafts_a_different_products_version(monkeypatch):
     _run(pi.enrich_hosts(hosts, stealth_level="normal"))
     ports = {p["port"]: p for p in hosts[0]["open_ports"]}
 
-    # :80 — product unchanged, and nginx's 1.29.8 is NOT grafted onto Apache.
+    # :80, product unchanged, and nginx's 1.29.8 is NOT grafted onto Apache.
     assert ports[80]["product"] == "Apache httpd"
     assert not (ports[80].get("version") or "").strip()
     assert "1.29.8" not in (ports[80].get("service_version") or "")
-    # :22 — had no product, so it takes the matching CPE pair (product + version).
+    # :22, had no product, so it takes the matching CPE pair (product + version).
     assert ports[22].get("version") == "9.9"
-    # :3306 — keeps its own real version.
+    # :3306, keeps its own real version.
     assert ports[3306].get("version") == "5.7.44"
 
 
@@ -257,7 +257,7 @@ def test_enrich_stealth_skips_reprobe(monkeypatch):
 
     hosts = [{"host": "45.33.32.156", "ip": "45.33.32.156", "open_ports": []}]
     _run(pi.enrich_hosts(hosts, stealth_level="paranoid"))
-    # No active traffic in a paranoid profile — the port still merges, passive.
+    # No active traffic in a paranoid profile, the port still merges, passive.
     assert called["n"] == 0
     assert hosts[0]["open_ports"][0]["state"] == "passive-observed"
 

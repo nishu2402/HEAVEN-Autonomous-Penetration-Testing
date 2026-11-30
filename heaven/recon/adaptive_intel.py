@@ -1,5 +1,5 @@
 """
-HEAVEN — Adaptive Scanning Intelligence
+HEAVEN: Adaptive Scanning Intelligence
 Real-time scan strategy adaptation based on target responses.
 Like a human pentester: observe → hypothesize → test → adapt.
 
@@ -217,7 +217,7 @@ class AdaptiveIntelligence:
         """Build a comprehensive intelligence profile of a target."""
         profile = TargetProfile(host=url)
 
-        # Full profile for the level so header behaviour matches it — e.g.
+        # Full profile for the level so header behaviour matches it, e.g.
         # AGGRESSIVE deliberately does NOT rotate the User-Agent, which the bare
         # EvasionProfile(stealth_level=…) form would get wrong (it defaults
         # rotation on for every level).

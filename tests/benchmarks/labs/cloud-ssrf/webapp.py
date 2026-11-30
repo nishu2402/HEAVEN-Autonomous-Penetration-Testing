@@ -1,7 +1,7 @@
 """Deliberately SSRF-vulnerable web app for HEAVEN's cloud metadata-SSRF lab.
 
 The ``/fetch?url=`` endpoint performs a server-side GET of the operator-supplied
-URL and returns the body verbatim — a textbook SSRF (no allow-list, no private-
+URL and returns the body verbatim, a textbook SSRF (no allow-list, no private-
 IP / link-local blocking). In the lab this lets a request for
 ``http://169.254.169.254/...`` reach the sibling fake IMDS, exactly as a real
 cloud SSRF would. This is a lab target: it is meant to be vulnerable.

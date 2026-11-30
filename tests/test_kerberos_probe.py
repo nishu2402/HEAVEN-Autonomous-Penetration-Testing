@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(not k.HAS_KRB, reason="impacket/pyasn1 unavailab
 # These are REAL bytes off the wire, used so _probe_one's classifier is tested
 # against actual KDC output rather than a mock of it. The AS-REP's bulky ticket
 # cipher was zeroed to keep the fixture compact; the outer enc-part (all the
-# probe reads) is untouched — a 60-byte aes256 (etype 18) enc-part.
+# probe reads) is untouched, a 60-byte aes256 (etype 18) enc-part.
 _REAL_ASREP_AES_B64 = (
     "a4IBFTCCARGgAwIBBaEDAgELojMwMTAvoQMCAROiKAQmMCQwIqADAgESoRMbEUhFQVZFTi5M"
     "T0NBTGFsaWNlogYEBAAAEACjDhsMSEVBVkVOLkxPQ0FMpBIwEKADAgEBoQkwBxsFYWxpY2Wl"
@@ -31,8 +31,8 @@ _REAL_ASREP_AES_B64 = (
     "MTIzNDU2Nzg5Ojs="
 )
 # The KRB-ERROR (code 25, KDC_ERR_PREAUTH_REQUIRED) a real KDC returns for an
-# AS-REQ without pre-auth. impacket's sendReceive() does NOT raise on this — it
-# returns these raw bytes — which is exactly the case the classifier must not
+# AS-REQ without pre-auth. impacket's sendReceive() does NOT raise on this, it
+# returns these raw bytes, which is exactly the case the classifier must not
 # mistake for a roastable AS-REP.
 _REAL_KRBERR_25_B64 = (
     "foIBLTCCASmgAwIBBaEDAgEepBEYDzIwMjYwODMxMjAyMzQzWqUFAgMB84+mAwIBGacOGwxI"
@@ -112,7 +112,7 @@ def test_candidate_list_is_bounded(monkeypatch):
 
 # ── _probe_one classifier against genuine KDC bytes ──────────────────────────
 # Regression for a false positive confirmed live: impacket's sendReceive() does
-# NOT raise for KDC_ERR_PREAUTH_REQUIRED — it returns the raw KRB-ERROR bytes.
+# NOT raise for KDC_ERR_PREAUTH_REQUIRED, it returns the raw KRB-ERROR bytes.
 # The old code read "no exception" as "roastable", so EVERY pre-auth-required
 # account was mis-reported as AS-REP roastable. _probe_one must decode the reply
 # and only call it roastable when it is a real AS-REP.
@@ -146,7 +146,7 @@ def test_probe_one_kerberos_errors_classify(monkeypatch):
 
 def test_probe_one_garbage_reply_is_error(monkeypatch):
     # A reply that decodes as neither KRB-ERROR nor AS-REP (truncated read, a
-    # middlebox banner, raw garbage) must classify as "error" — never roastable.
+    # middlebox banner, raw garbage) must classify as "error", never roastable.
     # The old code fell straight through to roastable, emitting a HIGH-severity
     # AS-REP-roasting finding (hash=None) on bytes it never parsed.
     garbage = b"\x30\x05\x02\x01\x01\x04\x00not-a-kerberos-message"
@@ -157,8 +157,8 @@ def test_probe_one_garbage_reply_is_error(monkeypatch):
 
 
 def test_masking_kdc_suppresses_user_enumeration(monkeypatch):
-    # A KDC that answers PREAUTH_REQUIRED ("exists") for EVERY name — including the
-    # known-nonexistent oracle canary — is not leaking account existence, so the
+    # A KDC that answers PREAUTH_REQUIRED ("exists") for EVERY name, including the
+    # known-nonexistent oracle canary, is not leaking account existence, so the
     # enumeration oracle is unreliable and no "valid users" finding may be emitted.
     monkeypatch.setattr(k, "_probe_one",
                         lambda user, domain, kdc: {"state": "exists"})

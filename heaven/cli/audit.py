@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven self-audit` command (security self-check of the installation)."""
+"""HEAVEN: `heaven self-audit` command (security self-check of the installation)."""
 
 from __future__ import annotations
 

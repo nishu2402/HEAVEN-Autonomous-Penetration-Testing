@@ -1,1 +1,1 @@
-"""HEAVEN — smoke tests for the post-fix behaviour."""
+"""HEAVEN: smoke tests for the post-fix behaviour."""

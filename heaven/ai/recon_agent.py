@@ -1,5 +1,5 @@
 """
-HEAVEN — Agentic recon parser
+HEAVEN: Agentic recon parser
 
 Takes raw recon output (nmap-style port/service data, HTTP banners, response
 headers) and produces a structured AssetProfile using an LLM with tool use.
@@ -30,7 +30,7 @@ from typing import Any, Optional
 try:
     from pydantic import BaseModel, Field
     HAS_PYDANTIC = True
-except ImportError:  # pragma: no cover — pydantic is a hard dep, but be safe
+except ImportError:  # pragma: no cover - pydantic is a hard dep, but be safe
     HAS_PYDANTIC = False
     BaseModel = object  # type: ignore[misc,assignment]
 
@@ -189,7 +189,7 @@ class ReconAgent:
                 tool_results.append({"call": turn_resp.tool_call.model_dump(), "result": result})
                 continue
 
-            # Neither tool nor final — model misbehaved
+            # Neither tool nor final, model misbehaved
             logger.warning("recon agent: turn produced neither tool_call nor final_profile")
             return self._fallback_profile(recon)
 
@@ -274,7 +274,7 @@ class ReconAgent:
 
         Backed by the real exploitdb_client: searchsploit when the binary is
         present (Kali/Parrot), otherwise the cached ExploitDB CSV mirror. An
-        empty list means "no match in available sources" — the agent must
+        empty list means "no match in available sources", the agent must
         treat that as 'unknown', not 'no exploits exist'.
         """
         try:
@@ -333,6 +333,6 @@ class ReconAgent:
             host=host, tech_stack=tech[:10],
             likely_cves=[], exploitation_surface=surface[:5],
             waf_detected=None, honeypot_likelihood=0.0,
-            confidence=0.35,  # low confidence — rules-only
+            confidence=0.35,  # low confidence, rules-only
             reasoning="LLM gateway unavailable; profile derived from rules-only extraction.",
         )

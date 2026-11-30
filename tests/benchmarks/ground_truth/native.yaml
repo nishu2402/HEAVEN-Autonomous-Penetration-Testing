@@ -1,6 +1,6 @@
 # Ground truth for the native, Docker-free benchmark target
 # (tests/benchmarks/native/vuln_app.py). This is a controlled, reproducible
-# functional benchmark — a faithful reproduction of DVWA's injection endpoints
+# functional benchmark, a faithful reproduction of DVWA's injection endpoints
 # (including MySQL comment semantics), NOT a claim about any live third-party
 # app. base_url is a placeholder; the harness serves the app on an ephemeral
 # port and matching is by endpoint path, so the host/port are irrelevant.
@@ -33,7 +33,7 @@ vulnerabilities:
     severity: critical
     difficulty: medium
     detection_required: true
-    notes: "Errors suppressed, nothing reflected — only the boolean oracle can find it."
+    notes: "Errors suppressed, nothing reflected, only the boolean oracle can find it."
 
   - id: lfi_page
     endpoint: "/vulnerabilities/fi/"
@@ -106,7 +106,7 @@ vulnerabilities:
     severity: high
     difficulty: medium
     detection_required: true
-    notes: "Blind SSRF — the app fetches a user-supplied URL; proven out-of-band by a callback to HEAVEN's collaborator."
+    notes: "Blind SSRF, the app fetches a user-supplied URL; proven out-of-band by a callback to HEAVEN's collaborator."
 
   - id: xxe_post
     endpoint: "/vulnerabilities/xxe/"
@@ -119,7 +119,7 @@ vulnerabilities:
     severity: high
     difficulty: medium
     detection_required: true
-    notes: "A SYSTEM entity resolves to the collaborator — blind XXE proven out-of-band."
+    notes: "A SYSTEM entity resolves to the collaborator, blind XXE proven out-of-band."
 
   - id: open_redirect_url
     endpoint: "/vulnerabilities/redirect/"
@@ -158,7 +158,7 @@ vulnerabilities:
     severity: critical
     difficulty: low
     detection_required: true
-    notes: "The session JWT is signed with a guessable HMAC secret ('secret'), cracked in-house — the token is forgeable to any role."
+    notes: "The session JWT is signed with a guessable HMAC secret ('secret'), cracked in-house, the token is forgeable to any role."
 
   - id: insecure_cookie_login
     endpoint: "/login"
@@ -195,7 +195,7 @@ vulnerabilities:
   # X-Content-Type-Options, so the misconfig scanner raises one origin-scoped
   # hardening finding. It is a real gap; labelling it keeps that true finding
   # from being scored as a false positive. The finding anchors to the origin
-  # (no path), which still contains "/" — hence the "/" endpoint match.
+  # (no path), which still contains "/", hence the "/" endpoint match.
   - id: missing_security_headers
     endpoint: "/"
     method: GET
@@ -208,3 +208,23 @@ vulnerabilities:
     difficulty: low
     detection_required: false
     notes: "HTML responses omit CSP / X-Frame-Options / X-Content-Type-Options (origin-scoped, collapses to one finding)."
+
+  # Opportunistic (not required): the app serves a stateful HTML page (it sets a
+  # session cookie) that is framable and ships no cross-origin isolation
+  # (Cross-Origin-Opener-Policy / Cross-Origin-Resource-Policy), the precondition
+  # for cross-site leak side channels. The misconfig scanner raises one
+  # origin-scoped XS-Leak surface finding. It is a real hardening gap; labelling
+  # it keeps that true finding from being scored as a false positive. Anchors to
+  # the origin (no path), which still contains "/", hence the "/" endpoint match.
+  - id: xsleak_oracle_surface
+    endpoint: "/"
+    method: GET
+    parameter: null
+    category: security_misconfig
+    subtypes_ok: [xsleak_oracle]
+    owasp: "A02:2025-Security Misconfiguration"
+    cwe: CWE-200
+    severity: low
+    difficulty: low
+    detection_required: false
+    notes: "Stateful, framable page with no COOP/CORP, an XS-Leak oracle surface (origin-scoped, collapses to one finding)."

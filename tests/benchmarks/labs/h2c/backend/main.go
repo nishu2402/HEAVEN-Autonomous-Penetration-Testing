@@ -1,4 +1,4 @@
-// HEAVEN h2c-smuggling lab — the BACKEND.
+// HEAVEN h2c-smuggling lab, the BACKEND.
 //
 // A deliberately access-control-free HTTP/2-cleartext (h2c) server. It serves
 // /admin openly and relies entirely on the front-end proxy to block it. Go's

@@ -15,7 +15,7 @@ def test_report_suggestion_uses_selector_not_display_name(monkeypatch):
     report = {
         "engagement": {
             "name": "demo (sample data)",   # friendly display name
-            "selector": "demo",              # DB stem — the real selector
+            "selector": "demo",              # DB stem, the real selector
             "exists": True,
             "total_findings": 12,
         }

@@ -1,5 +1,5 @@
 """
-HEAVEN — Container & Kubernetes Security Scanner
+HEAVEN: Container & Kubernetes Security Scanner
 Docker socket exposure, K8s API server misconfig, RBAC analysis,
 pod security, container escape detection, etcd exposure.
 """
@@ -25,7 +25,7 @@ except ImportError:
 
 # Host paths whose bind-mount into a container is a genuine escape / host-tamper
 # vector. A bind mount of application data (e.g. /srv/app) is not dangerous, so
-# the set is the OS-sensitive roots plus the Docker socket — not "any path".
+# the set is the OS-sensitive roots plus the Docker socket, not "any path".
 _SENSITIVE_MOUNT_ROOTS = (
     "/etc", "/root", "/proc", "/sys", "/boot", "/dev", "/var/run",
     "/run", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/home",
@@ -73,7 +73,7 @@ def _is_local_target(host: str) -> bool:
     try:
         if h in (socket.gethostname().lower(), socket.getfqdn().lower()):
             return True
-    except Exception:  # noqa: BLE001 — hostname lookup is best-effort
+    except Exception:  # noqa: BLE001 - hostname lookup is best-effort
         logger.debug("suppressed non-fatal exception", exc_info=True)
     return False
 
@@ -84,7 +84,7 @@ def _k8s_list_kind(data: object) -> str:
     The kube-apiserver and the kubelet always stamp ``kind`` (``NamespaceList`` /
     ``SecretList`` / ``PodList``) on a list response. A 200 whose JSON does NOT
     carry the expected kind is a non-Kubernetes host answering on the probed
-    path, not an exposed cluster — gating on it kills a status-200-alone false
+    path, not an exposed cluster, gating on it kills a status-200-alone false
     critical (the ``/api/v1/secrets`` check previously fired on a bare 200 with
     no content parse at all).
     """
@@ -123,13 +123,13 @@ class DockerScanner:
         """Check for an exposed Docker socket.
 
         The local ``/var/run/docker.sock`` check inspects the machine HEAVEN is
-        running on, so it only applies when the target IS this host — otherwise
+        running on, so it only applies when the target IS this host, otherwise
         scanning any remote target from a workstation with Docker installed
         would emit a bogus critical attributed to the remote. The remote Docker
         API probe (2375/2376) is genuinely target-scoped and always runs.
         """
         findings = []
-        # Local socket — only meaningful (and only correctly attributed) when
+        # Local socket, only meaningful (and only correctly attributed) when
         # the target is this host.
         if is_local and os.path.exists("/var/run/docker.sock"):
             findings.append(ContainerFinding(
@@ -194,7 +194,7 @@ class DockerScanner:
                 # Check host mounts. Only *bind* mounts of sensitive host paths are
                 # dangerous (a container escape / host-tamper vector). Docker-managed
                 # named/anonymous volumes (Type=="volume", Source under
-                # /var/lib/docker/volumes/…) and tmpfs are NOT host exposure — the old
+                # /var/lib/docker/volumes/…) and tmpfs are NOT host exposure, the old
                 # check flagged any Source starting with "/", so every container with a
                 # volume got a bogus "dangerous mount" (the remediation even said "use
                 # named volumes", which were exactly what tripped it).
@@ -300,7 +300,7 @@ class KubernetesScanner:
                     logger.debug("suppressed non-fatal exception", exc_info=True)
 
             # Check kubelet API. 10250 is HTTPS (authenticated in a hardened
-            # cluster); 10255 is the plain-HTTP read-only port — using https on
+            # cluster); 10255 is the plain-HTTP read-only port, using https on
             # it never connected, so that check silently never fired.
             for kubelet_port, kscheme in [(10250, "https"), (10255, "http")]:
                 try:
@@ -350,7 +350,7 @@ class KubernetesScanner:
             except Exception:
                 logger.debug("suppressed non-fatal exception", exc_info=True)
 
-            # cAdvisor container-metrics API (port 4194) — discloses running
+            # cAdvisor container-metrics API (port 4194), discloses running
             # containers, images and host resource layout.
             try:
                 async with session.get(
@@ -381,7 +381,7 @@ class KubernetesScanner:
             except Exception:
                 logger.debug("suppressed non-fatal exception", exc_info=True)
 
-            # Open Docker registry (v2 API) — anonymous catalog read / image pull
+            # Open Docker registry (v2 API), anonymous catalog read / image pull
             # (image poisoning + source-code leakage risk).
             for reg_scheme in ("https", "http"):
                 try:
@@ -525,7 +525,7 @@ class ContainerScanner:
             await DockerScanner.check_docker_socket(host, is_local=is_local))
 
         # These enumerate the LOCAL Docker/K8s daemon, so only run them when the
-        # target is this host — never attribute the scanner's own containers /
+        # target is this host, never attribute the scanner's own containers /
         # RBAC to a remote target.
         if is_local:
             self._findings.extend(await DockerScanner.check_privileged_containers())
@@ -555,7 +555,7 @@ async def scan_containers(hosts: Optional[list[str]] = None, **kwargs) -> dict:
     ``hosts`` is the container-scan target list derived from the engagement
     scope. An explicit list is authoritative *including an empty one*: an empty
     list means no container hosts are in scope, so nothing is scanned. This is
-    the fix for the localhost self-scan bug — when a remote/URL engagement
+    the fix for the localhost self-scan bug, when a remote/URL engagement
     resolved no container hosts, the old ``hosts or [...]`` fallback silently
     probed ``localhost`` and attributed the operator's own ``/var/run/docker.sock``
     to the engagement (a bogus critical). The ``localhost`` default now applies

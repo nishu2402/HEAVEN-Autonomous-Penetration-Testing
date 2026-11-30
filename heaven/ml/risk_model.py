@@ -1,9 +1,9 @@
 """
-HEAVEN — NVD CVSS Risk Model
+HEAVEN: NVD CVSS Risk Model
 
 Loads the trained NVD ExtraTreesRegressor (13-feature CVSS-v3 predictor,
 5-fold CV R²≈0.99 on ~304k NVD CVEs; see data/models/NVD_model.MODEL_CARD.md)
-and predicts a CVSS base score (0–10) for a finding. It reverse-engineers the
+and predicts a CVSS base score (0-10) for a finding. It reverse-engineers the
 CVSS calculator, so a large, dense sample of real CVEs recovers the base-score
 formula almost exactly. This is the vector half of the hybrid model
 wired into the scan pipeline's ML-scoring phase via ``score_vulnerabilities()``;
@@ -33,7 +33,7 @@ warnings.filterwarnings("ignore", category=UserWarning)
 # The NVD model (~6 MB) is intentionally NOT shipped in the wheel or committed to
 # git (it's gitignored), so `pip install` and `git clone` users don't have it
 # until they fetch it with `heaven download-model`. The download lands in the
-# user cache dir below, so the search path has to include it — otherwise the
+# user cache dir below, so the search path has to include it, otherwise the
 # loader would only ever find a model in a source checkout.
 
 
@@ -51,10 +51,10 @@ def default_model_dir() -> Path:
 def model_search_paths() -> list[Path]:
     """Ordered candidate locations for NVD_model.pkl (first existing one wins).
 
-    1. ``HEAVEN_MODEL_PATH`` — explicit operator override (file path).
-    2. ``<repo>/data/models/NVD_model.pkl`` — canonical home in a source checkout.
-    3. ``<repo>/NVD_model.pkl`` — legacy repo-root / Docker-image location.
-    4. ``<cache>/heaven/models/NVD_model.pkl`` — where `download-model` writes,
+    1. ``HEAVEN_MODEL_PATH``, explicit operator override (file path).
+    2. ``<repo>/data/models/NVD_model.pkl``, canonical home in a source checkout.
+    3. ``<repo>/NVD_model.pkl``, legacy repo-root / Docker-image location.
+    4. ``<cache>/heaven/models/NVD_model.pkl``, where `download-model` writes,
        so pip-installed users get the real model.
     """
     root = Path(__file__).parent.parent.parent
@@ -71,7 +71,7 @@ def model_search_paths() -> list[Path]:
 class HeavenRiskModel:
     """Loads the NVD CVSS ExtraTrees regressor and predicts a CVSS base score."""
 
-    # NVD model feature names (13 features — matches NVD_model.pkl)
+    # NVD model feature names (13 features, matches NVD_model.pkl)
     NVD_FEATURE_NAMES = [
         "attack_vector",       # PHYSICAL=1, LOCAL=2, ADJACENT=3, NETWORK=4
         "attack_complexity",   # HIGH=1, LOW=2
@@ -81,11 +81,11 @@ class HeavenRiskModel:
         "conf_impact",         # NONE=1, LOW=2, HIGH=3
         "integ_impact",        # NONE=1, LOW=2, HIGH=3
         "avail_impact",        # NONE=1, LOW=2, HIGH=3
-        "vuln_age_days",       # 0–3650 (raw days)
+        "vuln_age_days",       # 0-3650 (raw days)
         "ref_count",           # number of CVE references
         "cpe_count",           # number of affected CPEs
         "epss_score_pct",      # EPSS probability × 100
-        "in_kev",              # 0/1 — CISA KEV catalog
+        "in_kev",              # 0/1, CISA KEV catalog
     ]
 
     def __init__(self, model_path: Optional[Path] = None):
@@ -104,7 +104,7 @@ class HeavenRiskModel:
         # Priority 1: the trained NVD CVSS model (13-feature ExtraTreesRegressor).
         # Its canonical home is data/models/ (next to NVD_model.MODEL_CARD.md);
         # the repo root is kept as a fallback so existing checkouts and the
-        # Docker image — which ship the file at the root — keep working.
+        # Docker image, which ship the file at the root, keep working.
         _root = Path(__file__).parent.parent.parent
         nvd_feat_file = _root / "nvd_data" / "feature_names_nvd.json"
         nvd_model_file = next(
@@ -152,7 +152,7 @@ class HeavenRiskModel:
             self._regression_mode = False
 
     def predict_cvss_score(self, vuln_features: dict) -> float:
-        """Predict CVSS base score from vulnerability features (0.0–10.0)."""
+        """Predict CVSS base score from vulnerability features (0.0-10.0)."""
         if self._regression_mode and self._regressor is not None:
             try:
                 import numpy as np
@@ -161,14 +161,14 @@ class HeavenRiskModel:
                 if len(feature_names) == n_expected:
                     vec = np.array([[vuln_features.get(f, 0.0) for f in feature_names]])
                 else:
-                    # Feature count mismatch — pad/trim
+                    # Feature count mismatch, pad/trim
                     raw = [vuln_features.get(f, 0.0) for f in feature_names[:n_expected]]
                     raw += [0.0] * max(0, n_expected - len(raw))
                     vec = np.array([raw[:n_expected]])
                 score = float(self._regressor.predict(vec)[0])
                 return max(0.0, min(10.0, score))
             except Exception as e:
-                # Don't silently mask model failures — operators need to know
+                # Don't silently mask model failures, operators need to know
                 # a finding's CVSS came from the fallback, not the model.
                 logger.warning(f"CVSS regressor prediction failed, using fallback: {e}")
         return float(vuln_features.get("cvss_base_score", 5.0))
@@ -225,11 +225,11 @@ def _extract_nvd_features(finding: dict) -> dict:
     # rather than omitting it, and None has no .strip(). Matches _has_cvss_signal.
     cvss_vector = str(finding.get("cvss_vector") or "")
     # A CVSS v4.0 vector uses metrics this v3 parser doesn't understand, so don't
-    # misread it — drop it and resolve the class vector below instead.
+    # misread it, drop it and resolve the class vector below instead.
     if cvss_vector.strip().upper().startswith("CVSS:4"):
         cvss_vector = ""
     if not cvss_vector:
-        # No usable vector on the finding — resolve the curated CVSS vector for its
+        # No usable vector on the finding, resolve the curated CVSS vector for its
         # class so the feature vector (and thus the predicted score) reflects the
         # specific weakness rather than collapsing to a flat per-severity constant.
         # Non-fabricated: each class carries its own standard vector in the KB, so
@@ -263,7 +263,7 @@ def _extract_nvd_features(finding: dict) -> dict:
             elif k == "A":
                 ai_num = IMP_SHORT.get(v, IMP_LONG.get(v, ai_num))
     else:
-        # No CVSS vector — infer from severity / vuln_type
+        # No CVSS vector, infer from severity / vuln_type
         sev   = (finding.get("severity") or "medium").lower()
         vtype = (finding.get("vuln_type") or "").lower().replace("-", "_")
 
@@ -370,12 +370,33 @@ def _has_cvss_vector(finding: dict) -> bool:
     return str(finding.get("cvss_vector") or "").strip().upper().startswith("CVSS:")
 
 
+def _exact_base_score(finding: dict) -> float:
+    """Exact CVSS base score for a finding when it is scoreable, else ``0.0``.
+
+    A finding's OWN machine-readable vector is authoritative and wins; otherwise
+    the shared :func:`heaven.utils.cvss.objective_base_score` resolver supplies
+    the standard number (a published CVE / NVD / OSV score, the KB class
+    ``typical`` value, or the base computed from the class's curated vector).
+    Reuses the deterministic CVSS formula so the ML-phase ordering score equals
+    the authoritative badge rather than an approximation of it.
+    """
+    from heaven.utils.cvss import base_score_from_vector, objective_base_score
+
+    ev = finding.get("evidence") if isinstance(finding.get("evidence"), dict) else {}
+    own_vec = str(finding.get("cvss_vector") or ev.get("cvss_vector") or "")
+    if own_vec:
+        s = base_score_from_vector(own_vec)
+        if s > 0.0:
+            return s
+    return objective_base_score(finding)
+
+
 async def score_vulnerabilities(scan_id: str = "", findings: Optional[list[dict[Any, Any]]] = None, **kwargs) -> dict[str, Any]:
     """Score vulnerabilities with HEAVEN's hybrid CVSS model (called by orchestrator).
 
     Hybrid routing per finding:
       * a real published CVSS vector/score → the 13-feature vector model
-        (:class:`HeavenRiskModel`, ~R²=0.99 — it reverses the CVSS calculator);
+        (:class:`HeavenRiskModel`, ~R²=0.99, it reverses the CVSS calculator);
       * otherwise → the description/type model (:mod:`heaven.ml.desc_model`,
         a TF-IDF + Ridge text model trained on ~304k real CVEs; a ranking aid on
         the flagged findings HEAVEN actually routes to it, ordering them by true
@@ -400,7 +421,7 @@ async def score_vulnerabilities(scan_id: str = "", findings: Optional[list[dict[
         # only the number) gives the vector model nothing to reconstruct: it would
         # fall back to the generic per-class vector and collapse every such finding
         # to a flat ~7.5 that contradicts its real base (a critical 9.8 CVE shown as
-        # 7.5). Anchor to the published score — it is the authoritative value, not a
+        # 7.5). Anchor to the published score, it is the authoritative value, not a
         # model guess. A finding WITH a real vector still uses the R²=0.99 vector
         # model below, which reconstructs that same base.
         published = _published_cvss_base(f)
@@ -427,16 +448,28 @@ async def score_vulnerabilities(scan_id: str = "", findings: Optional[list[dict[
                     f["cvss_model"] = "description"
                     n_desc += 1
             if predicted <= 0.0:
-                # Extract NVD-compatible 13-feature vector for the model
-                nvd_features = _extract_nvd_features(f)
-                predicted = model.predict_cvss_score(nvd_features)
+                # Prefer the EXACT deterministic CVSS base score whenever the
+                # finding carries a machine-readable vector (or its class resolves
+                # to one). The in-house v3.x / v4.0 formula reproduces the
+                # FIRST.org calculator exactly, so it is strictly more correct than
+                # the ExtraTrees approximation on the risk-ordering path and equals
+                # the authoritative badge. EPSS / KEV are applied once, below, in
+                # the priority score (not baked into the base), so this also avoids
+                # double-counting exploitability. The ML estimator stays the
+                # fallback for findings with nothing scoreable (its real job).
+                exact = _exact_base_score(f)
+                if exact > 0.0:
+                    predicted = exact
+                else:
+                    # Extract NVD-compatible 13-feature vector for the model
+                    nvd_features = _extract_nvd_features(f)
+                    predicted = model.predict_cvss_score(nvd_features)
+                    # Fall back to feature_engine if the NVD model wasn't loaded
+                    if predicted == 5.0 and not model._regression_mode:
+                        fe_features = extract_features(f)
+                        predicted = model.predict_cvss_score(fe_features.features)
                 f["cvss_model"] = "vector"
                 n_vector += 1
-
-                # Fall back to feature_engine if the NVD model wasn't loaded
-                if predicted == 5.0 and not model._regression_mode:
-                    fe_features = extract_features(f)
-                    predicted = model.predict_cvss_score(fe_features.features)
 
         # epss may be absent, None, or a non-numeric string on a real finding
         # (e.g. a failed EPSS enrichment); coerce so priority scoring can't raise.

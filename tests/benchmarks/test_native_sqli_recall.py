@@ -2,13 +2,13 @@
 
 Runs the REAL crawler and the REAL injection scanner against a native, in-process
 vulnerable app (tests/benchmarks/native/vuln_app.py) that faithfully reproduces
-DVWA's SQLi behaviour — including MySQL's comment rules. This is the fast,
+DVWA's SQLi behaviour, including MySQL's comment rules. This is the fast,
 deterministic substitute for the emulated-Docker DVWA benchmark, and it pins two
 things that a live-only test could not iterate on:
 
-  1. **Param attribution** — the SQLi hit lands on ``id`` (the injectable field),
+  1. **Param attribution**, the SQLi hit lands on ``id`` (the injectable field),
      not the ``Submit`` button that shares the form.
-  2. **MySQL comment semantics** — the boolean oracle only fires because the
+  2. **MySQL comment semantics**, the boolean oracle only fires because the
      payloads terminate with ``-- `` / ``#``. A regression back to a bare ``--``
      would break the oracle here, exactly as it did against real DVWA.
 
@@ -131,7 +131,7 @@ def test_native_end_to_end_recall():
     # 2. BLIND SQLi (errors suppressed, nothing reflected) is detected on
     #    sqli_blind and attributed to `id`. This can ONLY be found via the
     #    boolean oracle, which relies on MySQL-correct "-- "/"#" comment payloads
-    #    — so a regression to a bare "--" terminator would fail right here.
+    #so a regression to a bare "--" terminator would fail right here.
     blind_hits = _find(findings, "sqli", "/vulnerabilities/sqli_blind/")
     assert blind_hits, f"blind SQLi not detected (comment-style regression?); {findings}"
     assert any(_param_of(f) == "id" for f in blind_hits), (
@@ -164,14 +164,14 @@ def test_native_end_to_end_recall():
     )
 
     # 6. Precision guard: no SQLi false positives on reflective/non-injectable
-    #    endpoints — the unescaped echo, the HTML-escaped echo, or the LFI
+    #    endpoints, the unescaped echo, the HTML-escaped echo, or the LFI
     #    "not found" (also HTML-escaped) page.
     assert not _find(findings, "sqli", "/vulnerabilities/xss_r/"), "SQLi FP on xss_r"
     assert not _find(findings, "sqli", "/vulnerabilities/xss_d/"), "SQLi FP on xss_d"
     assert not _find(findings, "sqli", "/vulnerabilities/fi/"), "SQLi FP on fi"
 
     # 7. Precision guard: no command-injection false positives from mere
-    #    reflection — an endpoint that echoes the `; echo <marker>` payload back
+    #    reflection, an endpoint that echoes the `; echo <marker>` payload back
     #    (escaped or not) must not be reported as cmdi (the marker only counts as
     #    real command OUTPUT, see _test_cmdi_param's reflection strip).
     assert not _find(findings, "cmdi", "/vulnerabilities/xss_r/"), "cmdi FP on xss_r"

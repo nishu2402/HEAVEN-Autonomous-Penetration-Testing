@@ -1,16 +1,16 @@
-// HEAVEN — Watch Mode (continuous monitoring) launcher + live viewer
+// HEAVEN: Watch Mode (continuous monitoring) launcher + live viewer
 //
 // Runs a bounded watch loop as a BACKGROUND job on the server (POST
 // /api/watch/start returns a job_id immediately). The loop scans on an
 // interval, diffs each run against the previous, and alerts ONLY when a NEW or
-// REGRESSED finding appears (or every run when heartbeat is on) — no Slack spam
+// REGRESSED finding appears (or every run when heartbeat is on), no Slack spam
 // from unchanged re-scans. Progress is shown two ways, exactly like the
 // Autonomous page:
 //   1. A WebSocket (/api/watch/jobs/{id}/stream) pushes each iteration live.
 //   2. Polling GET /api/watch/jobs/{id} is the fallback (dropped socket / WS-
 //      blocking proxy / late page load).
 // The active job_id is persisted to sessionStorage, so the run survives
-// navigating away and back — and a full page refresh.
+// navigating away and back, and a full page refresh.
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import NavIcon from "../components/NavIcons.jsx";
@@ -37,7 +37,7 @@ function storeJob(job) {
     if (job) sessionStorage.setItem(JOB_KEY, JSON.stringify(job));
     else sessionStorage.removeItem(JOB_KEY);
   } catch {
-    /* sessionStorage unavailable — degrade to in-memory only */
+    /* sessionStorage unavailable, degrade to in-memory only */
   }
 }
 
@@ -341,7 +341,7 @@ export default function WatchPage() {
         </div>
       )}
 
-      {/* Iteration table — live while running, authoritative summary when done */}
+      {/* Iteration table, live while running, authoritative summary when done */}
       {(rows.length > 0 || result) && (
         <div className="card" style={{ marginTop: 12 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
@@ -421,7 +421,7 @@ export default function WatchPage() {
         </div>
       )}
 
-      {/* Outgoing alert channels — honest, driven by /api/watch/channels */}
+      {/* Outgoing alert channels, honest, driven by /api/watch/channels */}
       <div className="card" style={{ marginTop: 12 }}>
         <div className="card-title">Outgoing alert channels</div>
         <p className="dim" style={{ fontSize: 12, marginTop: 0 }}>

@@ -1,8 +1,8 @@
-"""HEAVEN — hidden-parameter mining tests.
+"""HEAVEN: hidden-parameter mining tests.
 
 Spins up a tiny local HTTP server whose behaviour depends on specific query
 parameters, and asserts the miner (a) finds a *reflected* hidden param, (b) finds
-a *length-changing* hidden param, and — most importantly — (c) never invents a
+a *length-changing* hidden param, and, most importantly, (c) never invents a
 parameter: junk names, inert names, and an app that reflects everything all
 produce zero findings.
 """
@@ -101,7 +101,7 @@ def test_no_false_positive_on_inert_params():
 def test_reflect_all_app_yields_no_reflection_fp():
     # An app that echoes EVERY query value would make reflection a false signal.
     # The miner must detect this (reflects_any) and report nothing from
-    # reflection alone — no length change here means zero findings.
+    # reflection alone, no length change here means zero findings.
     with _Server(reflect_all=True) as url:
         found = _mine(url)
     assert found == [], f"reflect-all app should yield no findings, got: {found}"

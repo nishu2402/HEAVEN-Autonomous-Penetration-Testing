@@ -85,7 +85,7 @@ def test_default_credentials_is_I1():
 
 def test_enrich_never_assigns_web_owasp_to_iot_ot():
     # The Modbus title contains "unauthenticated", which the keyword taxonomy
-    # would otherwise bucket into A01 Broken Access Control — must be suppressed.
+    # would otherwise bucket into A01 Broken Access Control, must be suppressed.
     modbus = fw.tag_iot_ot_finding({
         "protocol": "Modbus TCP", "severity": "critical",
         "title": "Modbus TCP unauthenticated access", "cwe": "CWE-306"})

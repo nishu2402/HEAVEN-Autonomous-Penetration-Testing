@@ -21,7 +21,7 @@ try:
     from zoneinfo import ZoneInfo
     ZoneInfo("Asia/Kolkata")
     _HAVE_TZDATA = True
-except Exception:  # noqa: BLE001 — no IANA db → skip the pinned-zone assertions
+except Exception:  # noqa: BLE001 - no IANA db → skip the pinned-zone assertions
     _HAVE_TZDATA = False
 
 _needs_tzdata = pytest.mark.skipif(not _HAVE_TZDATA, reason="no IANA tz database")
@@ -33,7 +33,7 @@ def _pin(monkeypatch, name: str) -> None:
     Resolve ``heaven.config`` at call time instead of through a module-level
     import: a sibling test (``test_advanced``) deletes every ``heaven.*`` module
     from ``sys.modules`` and re-imports, so an import-time ``get_config`` binding
-    would be orphaned by the time this file runs — it would patch the *old*
+    would be orphaned by the time this file runs, it would patch the *old*
     module's singleton while ``timefmt.resolve_tz`` (which imports the config
     fresh on every call) reads the *new* module's, and the pin would silently not
     apply. Importing here keeps the patched singleton the one ``resolve_tz`` sees,

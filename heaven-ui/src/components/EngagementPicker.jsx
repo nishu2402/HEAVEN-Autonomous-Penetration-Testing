@@ -1,8 +1,8 @@
-// HEAVEN — reusable "Save findings to engagement" picker.
+// HEAVEN: reusable "Save findings to engagement" picker.
 //
 // A dropdown of the operator's existing engagements (with finding counts) plus
 // a "＋ New engagement…" option, so a run's findings always land where the
-// operator explicitly chose — never a mistyped, phantom-empty engagement. Used
+// operator explicitly chose, never a mistyped, phantom-empty engagement. Used
 // by the Autonomous, SAST and SCA launchers to give them the same reliable
 // destination control the pentest scan launcher has.
 //

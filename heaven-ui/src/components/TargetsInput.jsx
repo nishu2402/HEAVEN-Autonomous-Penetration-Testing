@@ -1,4 +1,4 @@
-// HEAVEN — Targets tag/chip input.
+// HEAVEN: Targets tag/chip input.
 //
 // A textarea for "one target per line" works but feels clunky. This turns target
 // entry into tactile chips: type a target and press Enter / comma / space (or
@@ -25,13 +25,13 @@ export function classifyTarget(t) {
   return null;
 }
 
-// Split on any whitespace, newline or comma — the delimiters an operator naturally
+// Split on any whitespace, newline or comma, the delimiters an operator naturally
 // uses when pasting a target list.
 const SPLIT = /[\s,]+/;
 
 // Characters that leak in when text is copied out of the chips themselves (the
 // "×" remove glyph and its "✕" variant) or from rich sources
-// (zero-width space/joiners U+200B–U+200D, BOM U+FEFF, non-breaking space U+00A0).
+// (zero-width space/joiners U+200B-U+200D, BOM U+FEFF, non-breaking space U+00A0).
 // Strip them so a copy → paste round-trip of an existing chip can't smuggle the
 // chip's own decoration back into the field as junk tokens.
 const JUNK = /[×✕​‌‍﻿ ]/g;
@@ -91,13 +91,13 @@ export default function TargetsInput({ value, onChange, placeholder = "Add a tar
 
   function onKeyDown(e) {
     if (e.key === "Enter" || e.key === "," || e.key === " ") {
-      // Enter would also submit the surrounding <form> — always swallow it here.
+      // Enter would also submit the surrounding <form>, always swallow it here.
       e.preventDefault();
       if (draft.trim()) commit(draft);
     } else if (e.key === "Backspace" && !draft && tokens.length) {
       e.preventDefault();
       // Backspace on an empty field pulls the last chip back for editing rather
-      // than silently discarding it — a fat-finger delete is recoverable.
+      // than silently discarding it, a fat-finger delete is recoverable.
       editAt(tokens.length - 1);
     }
   }

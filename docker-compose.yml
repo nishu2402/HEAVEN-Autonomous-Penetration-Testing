@@ -5,7 +5,7 @@ services:
       POSTGRES_DB: heaven
       POSTGRES_USER: heaven
       POSTGRES_PASSWORD: ${HEAVEN_DB_PASSWORD:?HEAVEN_DB_PASSWORD must be set in env or .env}
-    # No host port published by default — keep DB on internal network only.
+    # No host port published by default, keep DB on internal network only.
     # Uncomment to expose for local debugging:
     # ports:
     #   - "127.0.0.1:5432:5432"

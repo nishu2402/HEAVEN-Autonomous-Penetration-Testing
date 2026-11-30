@@ -1,4 +1,4 @@
-"""Phase 4 — cross-identity BOLA with a ground-truth reciprocal cross-read.
+"""Phase 4, cross-identity BOLA with a ground-truth reciprocal cross-read.
 
 The new IDOR probe must confirm a real object-level authorization break (user A
 reads user B's object and vice-versa, two distinct access-controlled objects),

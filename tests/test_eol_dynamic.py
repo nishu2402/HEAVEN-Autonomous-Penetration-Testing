@@ -2,7 +2,7 @@
 
 The static `_PRODUCT_EOL` table is curated but finite. The live endoflife.date
 feed lets HEAVEN flag an end-of-life component that isn't in the hand-maintained
-list — the "if it's on the target but not in our DB, don't miss it" case — while
+list, the "if it's on the target but not in our DB, don't miss it" case, while
 still firing ONLY on a real, published EOL date (never a guess). The static table
 remains the offline fallback.
 """
@@ -162,7 +162,7 @@ def test_currency_no_latest_field_no_finding(monkeypatch):
 
 # ── recently-superseded fast-cadence EOL vs genuine abandonment ───────────────
 # A short-lived release branch (nginx-style) retired only because a newer line
-# shipped, while that newer line is still supported, is a patch-currency gap — NOT
+# shipped, while that newer line is still supported, is a patch-currency gap, NOT
 # the abandoned-software exposure that reconcile_severity escalates to High. Dates
 # are relative to today so the support-lifetime / recency relationships never drift.
 
@@ -185,13 +185,13 @@ def test_recently_superseded_short_lived_branch_is_currency_not_abandoned(monkey
     assert f["evidence"]["newer_cycle"] == "1.31"
     assert f["evidence"]["eol_date"] == eol3
     # The whole point of the fix: reconcile_severity must NOT escalate it to the
-    # High unsupported_software band (class base 7.4) — it stays Medium.
+    # High unsupported_software band (class base 7.4), it stays Medium.
     assert reconcile_severity(dict(f))["severity"] == "medium"
 
 
 def test_recent_eol_long_support_line_stays_unsupported(monkeypatch):
     from heaven.utils.cvss import reconcile_severity
-    # A multi-year support line (born ~70mo ago, EOL ~6mo ago — a genuine 5-year
+    # A multi-year support line (born ~70mo ago, EOL ~6mo ago, a genuine 5-year
     # end of support, PostgreSQL-style) is NOT softened even though newer supported
     # lines exist and the EOL is recent: that line is really abandoned now.
     cycles = [
@@ -288,7 +288,7 @@ def test_fortios_eol_line_takes_priority(monkeypatch):
 # nmap reports a single Apache service as one line whose extrainfo names other
 # products: "Apache httpd 2.4.58 ((Ubuntu) PHP/8.2.10)". The structured version
 # (2.4.58) is Apache's; a secondary rule (PHP) that borrowed it invented a
-# nonexistent "PHP 2.4.58" that always fell below the cutoff — a false positive.
+# nonexistent "PHP 2.4.58" that always fell below the cutoff, a false positive.
 
 def test_eol_secondary_product_does_not_borrow_primary_version():
     """A supported PHP in an Apache service's extrainfo must NOT be flagged EOL

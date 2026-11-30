@@ -1,7 +1,7 @@
-"""Tests for heaven/ai/chat_assistant.py — the AI security assistant.
+"""Tests for heaven/ai/chat_assistant.py, the AI security assistant.
 
 Verifies engagement grounding (on/off), the availability gate, and the
-transcript folding. Uses a fake gateway — no real LLM call.
+transcript folding. Uses a fake gateway, no real LLM call.
 """
 from __future__ import annotations
 

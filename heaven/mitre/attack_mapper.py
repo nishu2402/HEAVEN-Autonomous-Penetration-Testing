@@ -1,5 +1,5 @@
 """
-HEAVEN — MITRE ATT&CK Technique Mapper
+HEAVEN: MITRE ATT&CK Technique Mapper
 Maps every vulnerability finding to ATT&CK Tactics, Techniques, and Sub-techniques.
 Covers all 14 tactics from Reconnaissance through Impact.
 Generates ATT&CK Navigator heatmap layers for visualization.
@@ -186,6 +186,19 @@ CWE_TO_ATTACK: dict[str, list[dict]] = {
         {"id": "T1190", "name": "Exploit Public-Facing Application", "tactic": Tactic.INITIAL_ACCESS},
         {"id": "T1087", "name": "Account Discovery", "tactic": Tactic.DISCOVERY},
     ],
+    # XML / XSLT Injection (the XSLT-injection detector): server-side evaluation
+    # of an attacker-supplied stylesheet is a public-facing exploit that can run
+    # extension functions / read files.
+    "CWE-91": [
+        {"id": "T1190", "name": "Exploit Public-Facing Application", "tactic": Tactic.INITIAL_ACCESS},
+        {"id": "T1059", "name": "Command and Scripting Interpreter", "tactic": Tactic.EXECUTION},
+    ],
+    # Code Injection (the LaTeX-injection detector): input compiled by a server
+    # engine, escalating to command execution via shell-escape.
+    "CWE-94": [
+        {"id": "T1059", "name": "Command and Scripting Interpreter", "tactic": Tactic.EXECUTION},
+        {"id": "T1190", "name": "Exploit Public-Facing Application", "tactic": Tactic.INITIAL_ACCESS},
+    ],
     # Kerberos Issues
     "CWE-522": [
         {"id": "T1558", "name": "Steal or Forge Kerberos Tickets", "tactic": Tactic.CREDENTIAL_ACCESS},
@@ -356,7 +369,12 @@ class MITREAttackMapper:
 
         return {
             "name": name,
-            "versions": {"attack": "14", "navigator": "4.9.1", "layer": "4.5"},
+            # ATT&CK Navigator layer metadata: the current ATT&CK release and a
+            # current Navigator app version, with layer-format 4.5 (the current
+            # spec). HEAVEN maps to stable technique IDs (T1190, T1059, ...), so
+            # the export loads cleanly in a current Navigator; bump "attack" when
+            # MITRE ships a new release.
+            "versions": {"attack": "20.1", "navigator": "5.2.0", "layer": "4.5"},
             "domain": "enterprise-attack",
             "description": f"HEAVEN scan results: {len(self._mappings)} findings mapped",
             "techniques": techniques,

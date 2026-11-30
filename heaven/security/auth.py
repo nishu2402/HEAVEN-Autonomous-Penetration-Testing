@@ -1,5 +1,5 @@
 """
-HEAVEN — RBAC Authentication & Authorization
+HEAVEN: RBAC Authentication & Authorization
 JWT-based session management with role-based access control.
 Supports: admin, operator, viewer, auditor roles.
 Brute-force protection with exponential backoff.
@@ -92,7 +92,7 @@ class AuthManager:
     # PBKDF2-HMAC-SHA256 work factor. 600k matches the OWASP Password Storage
     # Cheat Sheet's current floor for this algorithm. The count is stored inside
     # each hash (see _hash_password), so this can be raised later without
-    # invalidating existing hashes — they upgrade on the owner's next login.
+    # invalidating existing hashes, they upgrade on the owner's next login.
     PBKDF2_ITERATIONS = 600_000
     # Hashes written before the work factor was embedded used the bare
     # "<salt>$<hash>" form at this count; _verify_password still accepts them.
@@ -104,7 +104,7 @@ class AuthManager:
         self._sessions: dict[str, Session] = {}
         self._api_keys: dict[str, str] = {}  # api_key → user_id
         # A throwaway hash used to spend the same PBKDF2 time on a login for a
-        # non-existent user as for a real one — closes the username-enumeration
+        # non-existent user as for a real one, closes the username-enumeration
         # timing side channel.
         self._dummy_hash = self._hash_password(os.urandom(16).hex())
         self._setup_default_admin()
@@ -116,7 +116,7 @@ class AuthManager:
         admin_user = (os.environ.get("HEAVEN_ADMIN_USERNAME") or "admin").strip() or "admin"
         admin_pass = os.environ.get("HEAVEN_ADMIN_PASSWORD", "")
         if admin_pass:
-            # Operator supplied a strong password via env — trust it, no forced change.
+            # Operator supplied a strong password via env, trust it, no forced change.
             self.create_user(admin_user, admin_pass, Role.ADMIN)
             return
         # No env password: generate a strong RANDOM admin password instead of a
@@ -172,8 +172,8 @@ class AuthManager:
     def _hash_password(self, password: str, salt: Optional[str] = None) -> str:
         """Hash a password with PBKDF2-HMAC-SHA256.
 
-        The stored string is self-describing —
-        ``pbkdf2_sha256$<iterations>$<salt>$<hash>`` — so the work factor travels
+        The stored string is self-describing,
+        ``pbkdf2_sha256$<iterations>$<salt>$<hash>``, so the work factor travels
         with the hash. That keeps a future cost bump non-breaking: verification
         reads the iteration count from the hash instead of assuming a fixed
         constant, and any weaker hash is re-hashed on the owner's next login.
@@ -259,7 +259,7 @@ class AuthManager:
         user.locked_until = 0
         user.last_login = time.time()
         # We hold the plaintext here, so transparently upgrade a legacy/weaker
-        # hash to the current work factor — no password change required.
+        # hash to the current work factor, no password change required.
         if self._needs_rehash(user.password_hash):
             user.password_hash = self._hash_password(password)
         token = self._issue_token(user, source_ip)
@@ -292,7 +292,7 @@ class AuthManager:
         Single source of truth for token -> session validation so callers (the
         HTTP dependency and every WebSocket handshake) share one code path
         instead of reaching into the private session store and re-implementing
-        the expiry check — which is how one endpoint ended up skipping it."""
+        the expiry check, which is how one endpoint ended up skipping it."""
         if not token:
             return None
         session = self._sessions.get(token)

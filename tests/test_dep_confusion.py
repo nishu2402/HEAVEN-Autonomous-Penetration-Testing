@@ -1,4 +1,4 @@
-"""Dependency-confusion auditor — offline, deterministic.
+"""Dependency-confusion auditor, offline, deterministic.
 
 Every test stubs the registry/OSV network seams, so nothing here touches the
 real npm/PyPI/etc. endpoints. The behaviours pinned are exactly the

@@ -3,7 +3,7 @@
 ``_scan_email_security`` sizes a DKIM public key by base64 length and flags it as
 "DKIM Key Too Short ... factorizable ... upgrade to 2048 bits" when it computes
 under 1024 bits. That heuristic is only valid for RSA keys. A k=ed25519 key
-(RFC 8463) is 256 bits by design and is an elliptic curve, not an RSA modulus —
+(RFC 8463) is 256 bits by design and is an elliptic curve, not an RSA modulus,
 it is not factorizable and sizing it against the RSA threshold reported a modern,
 correct key as weak (a HIGH-severity false positive). The fix reads the k= tag
 and applies the length heuristic only to RSA (the default when k= is absent).

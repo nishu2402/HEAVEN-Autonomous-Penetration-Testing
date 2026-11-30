@@ -1,7 +1,7 @@
-"""HEAVEN — tests for the provider-agnostic LLM gateway.
+"""HEAVEN: tests for the provider-agnostic LLM gateway.
 
 No real API calls: provider clients are constructed with dummy keys (the SDKs
-don't validate keys at construction), and we only assert wiring — provider
+don't validate keys at construction), and we only assert wiring, provider
 selection, the Gemini SDK migration, secret redaction, and structured parsing.
 """
 

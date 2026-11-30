@@ -2,7 +2,7 @@
 PROVABLY does not exist (NXDOMAIN).
 
 ``_analyze_mx`` used to flag dangling MX on an empty ``_resolve(mx_host, "A")``,
-but ``_resolve`` swallows every DNS error to ``[]`` — so an IPv6-only MX host
+but ``_resolve`` swallows every DNS error to ``[]``, so an IPv6-only MX host
 (exists, AAAA only, ``NoAnswer`` on A) and a transient ``SERVFAIL``/timeout both
 produced a HIGH "attacker registers the host and receives all email" finding,
 and the text even claimed it had checked A/AAAA while looking only at A. The fix

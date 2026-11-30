@@ -65,7 +65,7 @@ def _dkim_txt(bits: int) -> str:
 
 # A real 512-bit RSA public key (SPKI DER, base64). cryptography refuses to
 # *generate* keys below 1024 bits, but loading an existing small key (as we do
-# when parsing a published DKIM record) is allowed — this is exactly that case.
+# when parsing a published DKIM record) is allowed, this is exactly that case.
 _RSA_512_SPKI_B64 = (
     "MFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBALxA+9XOsyrHUdPx4fWoth2s5NATzh15Fddk6L/"
     "liQNKCXy9Y86NYW7VA9hYFdizXXmv6aqILO0HB9I01ZnTzFcCAwEAAQ=="
@@ -174,7 +174,7 @@ def test_spf_dns_lookup_count_counts_terms_not_types():
 async def test_spf_excessive_lookups_flagged_and_severity_floored(monkeypatch):
     # A record that technically ends in -all (which alone would be `info`) but
     # needs more than 10 DNS lookups PermErrors at every receiver, so SPF gives
-    # no protection — it must be reported, not shown as cleanly configured.
+    # no protection, it must be reported, not shown as cleanly configured.
     rec = "v=spf1 " + " ".join(f"include:spf{i}.example.com" for i in range(11)) + " -all"
     _install_dns(monkeypatch, {("example.com", "TXT"): [_TXT(rec)]})
     s = EmailSecurityScanner()

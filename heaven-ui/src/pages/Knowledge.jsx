@@ -1,4 +1,4 @@
-// HEAVEN — Knowledge Graph viewer
+// HEAVEN: Knowledge Graph viewer
 // Mirrors `heaven knowledge stats` + `heaven knowledge rank`.
 
 import React, { useEffect, useState } from "react";

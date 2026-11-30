@@ -3,8 +3,8 @@
 Two real bugs made an internal/external IP target that hosts a vulnerable web
 app report *nothing*:
 
-1. nmap ran host discovery (ping) first, so firewalled internal hosts — Windows
-   boxes, hardened Linux — were declared "down" and never port-scanned. Fixed by
+1. nmap ran host discovery (ping) first, so firewalled internal hosts, Windows
+   boxes, hardened Linux, were declared "down" and never port-scanned. Fixed by
    adding ``-Pn`` (assume the authorized target is online).
 
 2. The web vulnerability scanners only ran against ``targets["urls"]``. A bare-IP
@@ -25,7 +25,7 @@ from heaven.orchestrator import ScanMode, ScanOrchestrator, build_full_scan
 
 class TestNmapAssumesHostOnline:
     def test_scan_command_includes_Pn(self, monkeypatch):
-        """scan_host must invoke nmap with -Pn — otherwise a host that blocks
+        """scan_host must invoke nmap with -Pn, otherwise a host that blocks
         ping is skipped and its (real) open ports/vulns are never seen."""
         from heaven.recon import network_scanner as ns
 
@@ -55,7 +55,7 @@ class TestNmapAssumesHostOnline:
     def test_liveness_not_faked_by_Pn(self):
         """-Pn makes nmap report every host 'up' (reason=user-set). A host with
         no responding ports and only that forced status must NOT be counted as
-        alive — otherwise every dead address in a CIDR looks reachable."""
+        alive, otherwise every dead address in a CIDR looks reachable."""
         from heaven.recon.network_scanner import HostResult
 
         h = HostResult(host="10.0.0.99")
@@ -65,13 +65,13 @@ class TestNmapAssumesHostOnline:
 
 # ── CIDR scanning: discover-first, scan concurrently, return partial ────────
 # A /24 expands to 254 addresses. The old code scanned them one-at-a-time and,
-# under -Pn, full-scanned every dead one — so a Network Recon task hit its 300s
+# under -Pn, full-scanned every dead one, so a Network Recon task hit its 300s
 # deadline and returned NOTHING ("it's vulnerable but the scan shows nothing").
 
 class TestCidrDiscoveryAndConcurrency:
     def test_broad_range_discovers_then_scans_only_live(self, monkeypatch):
         """A CIDR wider than the discovery threshold must sweep for live hosts
-        and deep-scan ONLY the ones that answered — not all 254 dead addresses."""
+        and deep-scan ONLY the ones that answered, not all 254 dead addresses."""
         import asyncio
         from heaven.recon import network_scanner as ns
 
@@ -97,7 +97,7 @@ class TestCidrDiscoveryAndConcurrency:
         assert out["total_hosts"] == 2
 
     def test_small_explicit_list_skips_discovery(self, monkeypatch):
-        """A handful of explicitly-named hosts is scanned directly (with -Pn) —
+        """A handful of explicitly-named hosts is scanned directly (with -Pn),
         discovery must NOT run, so a firewalled host the operator named isn't
         pruned away by a liveness sweep."""
         import asyncio
@@ -126,7 +126,7 @@ class TestCidrDiscoveryAndConcurrency:
 
     def test_hosts_are_scanned_concurrently(self, monkeypatch):
         """Two hosts that each take ~0.5s must finish together (concurrent ~0.5s),
-        not serialized to ~1.0s — the old sequential loop was the CIDR bottleneck.
+        not serialized to ~1.0s, the old sequential loop was the CIDR bottleneck.
 
         The per-host delay is deliberately large relative to ``scan_network``'s
         fixed setup/discovery overhead (~0.05-0.15s): with a tiny 0.2s delay the
@@ -156,7 +156,7 @@ class TestCidrDiscoveryAndConcurrency:
 
     def test_time_budget_returns_partial_results(self, monkeypatch):
         """When the deep-scan time budget elapses, hosts still running are
-        stopped and the finished ones are STILL returned — partial beats none."""
+        stopped and the finished ones are STILL returned, partial beats none."""
         import asyncio
         from heaven.recon import network_scanner as ns
 
@@ -262,7 +262,7 @@ class TestScanCapability:
         assert cap["raw_capable"] is False
         assert cap["method"] == "unprivileged"
         assert cap["remedy"], "unprivileged scan must tell the operator how to fix it"
-        # The remedy must be correct for THIS platform — never suggest Linux
+        # The remedy must be correct for THIS platform, never suggest Linux
         # `setcap` on macOS (it doesn't exist there).
         if sys.platform == "darwin":
             assert "setcap" not in cap["remedy"]
@@ -327,7 +327,7 @@ class TestWebUrlBridge:
 
     def test_url_only_host_does_not_expand_to_other_ports(self):
         """Scope safety: a host reached *only* via an explicit URL is scanned at
-        exactly that origin — a *different* discovered port on the same host is
+        exactly that origin, a *different* discovered port on the same host is
         NOT bridged into web scanning. Authorising ``http://192.168.1.50/`` does
         not authorise ``192.168.1.50:8080`` (which may be a separate app/team),
         and it stops a ``localhost``-targeted scan from dragging in an unrelated
@@ -378,7 +378,7 @@ class TestWebUrlBridge:
     def test_open_smtp_port_injects_relay_probe(self):
         """A bare host with an open SMTP port (no mail domain to MX-resolve) must
         still gain a relay/posture probe task, so an open relay on an internal box
-        is reachable — not only mail servers found via a domain's MX record."""
+        is reachable, not only mail servers found via a domain's MX record."""
         targets = {"ips": ["10.0.0.25"], "urls": [], "ports": "1-1000",
                    "stealth_level": "normal"}
         orch = build_full_scan(targets, scan_mode=ScanMode.FULL)
@@ -391,7 +391,7 @@ class TestWebUrlBridge:
 
     def test_network_mode_does_not_bridge(self):
         """NETWORK mode has no web scanners in its pipeline, so deriving web URLs
-        would be wasted work — the bridge must stay a no-op there."""
+        would be wasted work, the bridge must stay a no-op there."""
         targets = {"ips": ["192.168.1.50"], "urls": [], "ports": "1-1000",
                    "stealth_level": "normal"}
         orch = build_full_scan(targets, scan_mode=ScanMode.NETWORK)

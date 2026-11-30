@@ -1,4 +1,4 @@
-// HEAVEN — Combined Risk (finding correlation) page.
+// HEAVEN: Combined Risk (finding correlation) page.
 //
 // Surfaces combinations of findings that, individually rated, together form a
 // more critical issue (e.g. local file inclusion + file upload -> RCE), the
@@ -304,7 +304,7 @@ export default function Correlations() {
       .finally(() => setLoading(false));
   }
 
-  // Reload on mount and whenever the active engagement changes — otherwise
+  // Reload on mount and whenever the active engagement changes, otherwise
   // switching engagement (which fires no route change) would leave Combined Risk
   // showing the previous engagement's combinations until a full page reload.
   useEffect(() => {

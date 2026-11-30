@@ -1,5 +1,5 @@
 """
-HEAVEN — Evasion Engine
+HEAVEN: Evasion Engine
 Advanced IDS/IPS/WAF/Honeypot evasion techniques for stealth scanning.
 Implements packet-level obfuscation, timing randomisation, and fingerprint masking.
 Cross-platform: Linux, macOS, Windows.
@@ -19,13 +19,13 @@ logger = get_logger("evasion")
 # All evasion randomness (timing jitter, User-Agent rotation, scan-order shuffling,
 # decoy generation) is drawn from a CSPRNG rather than the default Mersenne-Twister.
 # Predictable PRNG patterns can be fingerprinted by IDS/WAF anomaly detection, so an
-# os.urandom-backed source makes the scanner harder to profile — and it satisfies
+# os.urandom-backed source makes the scanner harder to profile, and it satisfies
 # HEAVEN's own SAST rule `heaven.python.weak-random-for-crypto`.
 _rng = secrets.SystemRandom()
 
 
 class StealthLevel(str, Enum):
-    """Scan stealth profile — higher = slower but harder to detect."""
+    """Scan stealth profile, higher = slower but harder to detect."""
     AGGRESSIVE = "aggressive"    # Fast, no evasion (lab use)
     NORMAL = "normal"            # Moderate throttle
     STEALTH = "stealth"          # Slow + randomised timing
@@ -120,7 +120,7 @@ def resolve_stealth_level(level: str | StealthLevel) -> StealthLevel:
     """Coerce a stealth-level string (case-insensitive) or enum to a StealthLevel.
 
     The whole tool passes stealth around as a plain string ("paranoid" / "stealth"
-    / "normal" / "aggressive") — from the CLI ``--stealth`` choice and the web
+    / "normal" / "aggressive"), from the CLI ``--stealth`` choice and the web
     launcher's 1-4 selector. This is the one place that turns that string into the
     typed enum; an unknown/empty value falls back to NORMAL so a stray config can
     never crash a scan.
@@ -139,7 +139,7 @@ def profile_for(level: str | StealthLevel) -> EvasionProfile:
     ALWAYS prefer this over ``EvasionProfile(stealth_level=...)`` when you have a
     level and want it to actually take effect. The bare constructor only sets the
     ``stealth_level`` label and leaves every timing/concurrency/fragmentation field
-    at its zero default — i.e. *no evasion at all* — which silently defeats stealth
+    at its zero default, i.e. *no evasion at all*, which silently defeats stealth
     mode regardless of which level was selected. Returns a fresh copy so callers
     (notably the long-lived API server that runs many scans per process) can never
     mutate the shared ``STEALTH_PROFILES`` template.
@@ -439,7 +439,7 @@ def randomise_ttl() -> int:
 
 def generate_decoy_ips(count: int = 5) -> list[str]:
     """Generate plausible decoy IP addresses for scan obfuscation.
-    Note: These are used for logging/display — actual IP spoofing requires raw sockets + root."""
+    Note: These are used for logging/display, actual IP spoofing requires raw sockets + root."""
     decoys = []
     for _ in range(count):
         # Generate IPs in common private and public ranges

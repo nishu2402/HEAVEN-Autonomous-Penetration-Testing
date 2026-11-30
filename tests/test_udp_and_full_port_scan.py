@@ -2,13 +2,13 @@
 
 These pin the behaviour that was broken before this pass:
 
-* UDP scanning was 100% dead — no caller set ``include_udp`` and the probe table
+* UDP scanning was 100% dead, no caller set ``include_udp`` and the probe table
   was never used. Now a real UDP service is caught unprivileged, wired end to end.
 * A full / UDP scan is given a larger deadline so it is not silently truncated.
 * Truncation, when it does happen, is surfaced as an honest finding instead of a
   silent "few ports" result.
 * Port customization (fast / full / custom / UDP spec) is genuinely honoured, not
-  cosmetic — proven with a real loopback responder.
+  cosmetic, proven with a real loopback responder.
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def test_resolve_udp_ports_all_is_full_range_but_capped():
 
 
 def test_resolve_udp_ports_invalid_falls_back_to_common():
-    # A malformed spec must not raise — it degrades to the common set.
+    # A malformed spec must not raise, it degrades to the common set.
     assert resolve_udp_ports("not-a-port-spec") == sorted(set(COMMON_UDP_PORTS))
 
 
@@ -223,7 +223,7 @@ def test_scan_request_has_udp_fields():
 
 # ── privileged nmap -sU path: hang-safety + timeout fallback ──────────────────
 # The privileged path (nmap -sU) is exercised for real, as root, against a live
-# UDP responder in a Linux container (docker) during development — it can't run
+# UDP responder in a Linux container (docker) during development, it can't run
 # on an unprivileged dev box. These unit tests pin the surrounding contract that
 # *is* reachable without root: the wall-clock budget parser and the dispatcher's
 # behaviour when nmap is unavailable, authoritative, or times out.
@@ -245,7 +245,7 @@ async def test_udp_service_scan_falls_back_when_nmap_times_out(monkeypatch):
     # THE regression: a privileged nmap -sU that hits its --host-timeout must NOT
     # be treated as "scan done, nothing open". It has to fall back to the bounded
     # pure-Python probes so a slow / heavily-filtered host still gets its
-    # responsive UDP services caught — never a silent zero.
+    # responsive UDP services caught, never a silent zero.
     from heaven.recon import network_scanner as ns
 
     async def _timed_out(*_a, **_k):
@@ -267,7 +267,7 @@ async def test_udp_service_scan_falls_back_when_nmap_times_out(monkeypatch):
 @pytest.mark.asyncio
 async def test_udp_service_scan_trusts_authoritative_nmap(monkeypatch):
     # When nmap FINISHES (timed_out False), its result is authoritative and the
-    # pure-Python probes must NOT run — even an empty result is a real "nothing
+    # pure-Python probes must NOT run, even an empty result is a real "nothing
     # open", not a reason to re-probe.
     from heaven.recon import network_scanner as ns
     from heaven.recon import udp_scanner as us

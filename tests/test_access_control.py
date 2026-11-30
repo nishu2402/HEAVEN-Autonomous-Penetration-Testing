@@ -1,15 +1,15 @@
-"""HEAVEN — multi-role Broken Access Control audit tests.
+"""HEAVEN: multi-role Broken Access Control audit tests.
 
 A local server models three identities via a ``role`` cookie (admin / user /
 anon) across four routes that exercise every branch:
 
-  /admin/panel  — admin+user get the protected content, anon is DENIED  → the
+  /admin/panel, admin+user get the protected content, anon is DENIED  → the
                   proven bug (low-priv reaches gated content).
-  /admin/stats  — everyone (incl. anon) gets identical content on a privileged
+  /admin/stats, everyone (incl. anon) gets identical content on a privileged
                   path                                                   → the
                   heuristic medium "verify" finding (missing auth).
-  /private/data — admin granted, user 403, anon 401 (correct enforcement) → NONE.
-  /public/page  — everyone gets the same public content                  → NONE.
+  /private/data, admin granted, user 403, anon 401 (correct enforcement) → NONE.
+  /public/page, everyone gets the same public content                  → NONE.
 
 The last two are the false-positive traps this design must not fall into.
 """
@@ -62,7 +62,7 @@ class _Handler(BaseHTTPRequestHandler):
             # privileged path served to everyone incl. anon → missing auth
             self._send(200, _STATS)
         elif path.startswith("/private/data"):
-            # correct enforcement — only admin
+            # correct enforcement, only admin
             if role == "admin":
                 self._send(200, _PRIV)
             elif role == "user":

@@ -1,8 +1,8 @@
-"""HEAVEN — `heaven sca` (Software Composition Analysis via OSV.dev).
+"""HEAVEN: `heaven sca` (Software Composition Analysis via OSV.dev).
 
 Parses dependency manifests / lockfiles under a path and cross-references every
 pinned package against the OSV.dev advisory database. This finds
-known-vulnerable *dependencies* — the class of vulnerability that HEAVEN's
+known-vulnerable *dependencies*, the class of vulnerability that HEAVEN's
 inline CVE table and NVD's CPE search cannot cover, because OSV is the feed
 purpose-built for language ecosystems (PyPI, npm, Go, Maven, …).
 
@@ -116,14 +116,14 @@ def sca(path: str, engagement: Optional[str], output: Optional[str],
         if not db_path.exists():
             # Auto-create rather than abort, matching `heaven scan`. Aborting
             # here (the old sys.exit(2)) discarded a completed SCA run just
-            # because the engagement name was new — the same "it ran but saved
+            # because the engagement name was new, the same "it ran but saved
             # nothing" trap the scan CLI already fixed.
             db_path.parent.mkdir(parents=True, exist_ok=True)
             _print(f"[cyan]Creating engagement:[/cyan] {engagement}")
         store = EngagementStore(db_path)
         try:
             store.create_engagement(name=engagement)
-        except Exception:  # noqa: BLE001 — already exists / best-effort
+        except Exception:  # noqa: BLE001 - already exists / best-effort
             logger.debug(
                 "engagement create was a no-op / already exists", exc_info=True)
         scan_id = f"sca-{uuid.uuid4().hex[:12]}"

@@ -1,4 +1,4 @@
-"""Phase 1 — in-house DNS + routable HTTP OAST collaborator.
+"""Phase 1, in-house DNS + routable HTTP OAST collaborator.
 
 Covers the DNS listener added to :mod:`heaven.vulnscan.oast` (records and
 answers A queries inside its delegated zone, correlates the probe token across
@@ -157,7 +157,7 @@ def test_public_ip_falls_back_to_loopback_for_non_ipv4():
 # ─────────────────────────────────────────────────────────────────────────────
 
 async def _vulnerable_server(dns_port: int):
-    """An app that resolves any in-zone hostname it is handed — models blind
+    """An app that resolves any in-zone hostname it is handed, models blind
     cmdi (nslookup), SSRF and SQLi (xp_dirtree/LOAD_FILE) that escape via DNS."""
     from aiohttp import web
 

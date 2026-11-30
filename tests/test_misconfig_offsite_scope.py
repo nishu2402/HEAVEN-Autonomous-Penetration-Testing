@@ -3,7 +3,7 @@
 ``_check_security_headers`` / ``_check_server_banner`` / ``_check_clickjacking``
 read the FINAL response's headers but anchor the finding to the requested origin.
 When the target redirects to an off-site host (CDN / SSO / parking), those
-headers belong to that host — attributing "missing CSP" or "Server: nginx/1.29"
+headers belong to that host, attributing "missing CSP" or "Server: nginx/1.29"
 to the target is a wrong-target false positive. These checks now apply the shared
 ``same_site`` guard (the same one auth_scanner uses). A same-registered-domain
 hop (apex↔www) stays in scope.

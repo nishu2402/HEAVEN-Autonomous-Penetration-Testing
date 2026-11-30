@@ -1,15 +1,15 @@
-// HEAVEN — Local AI setup wizard (Settings → AI / LLM).
+// HEAVEN: Local AI setup wizard (Settings → AI / LLM).
 //
 // Turns "run `heaven ai setup` in a terminal" into a point-and-click flow: check
 // Ollama, pull a model with a live progress bar (streamed over a WebSocket from
 // Ollama's native /api/pull), then one click to point HEAVEN at it and live-test.
-// The only steps a browser genuinely can't do — installing Ollama or starting a
-// stopped server — degrade to a copy-paste one-liner, never a dead end.
+// The only steps a browser genuinely can't do, installing Ollama or starting a
+// stopped server, degrade to a copy-paste one-liner, never a dead end.
 //
 // Props: { status, onChanged, toast }
-//   status    — result of Settings.aiLocalStatus() (installed/reachable/models…)
-//   onChanged — async () => refresh status (called after pull / configure)
-//   toast     — useToast() handle for success/error notices
+//   status, result of Settings.aiLocalStatus() (installed/reachable/models…)
+//   onChanged, async () => refresh status (called after pull / configure)
+//   toast, useToast() handle for success/error notices
 
 import React, { useEffect, useRef, useState } from "react";
 import NavIcon from "./NavIcons.jsx";
@@ -23,6 +23,7 @@ export default function LocalAISetup({ status, onChanged, toast }) {
   const [configuring, setConfiguring] = useState(null); // model id being applied
   const [result, setResult] = useState(null);    // { available, reason, model } after configure
   const [busyRefresh, setBusyRefresh] = useState(false);
+  const [starting, setStarting] = useState(false);     // starting the Ollama server
   // Generic OpenAI-compatible endpoint form.
   const [baseUrl, setBaseUrl] = useState(status?.provider === "local" ? (status.host || "") : "");
   const [localModel, setLocalModel] = useState("");
@@ -44,6 +45,22 @@ export default function LocalAISetup({ status, onChanged, toast }) {
   async function refresh() {
     setBusyRefresh(true);
     try { await onChanged?.(); } finally { setBusyRefresh(false); }
+  }
+
+  // One click starts `ollama serve` on the server host (no terminal), then
+  // re-checks status so the pills flip to "running".
+  async function startServer() {
+    setStarting(true);
+    try {
+      const r = await SettingsApi.aiLocalStart();
+      if (r.started) toast?.success?.("Ollama server started");
+      else toast?.error?.(r.error || "Couldn't start it automatically, use the command below");
+      await onChanged?.();
+    } catch (e) {
+      toast?.error?.(e.message || "Couldn't start the server");
+    } finally {
+      setStarting(false);
+    }
   }
 
   function copy(text) {
@@ -157,7 +174,7 @@ export default function LocalAISetup({ status, onChanged, toast }) {
             </button>
           </div>
 
-          {/* Step 1 — install (only if missing) */}
+          {/* Step 1, install (only if missing) */}
           {!installed ? (
             <Step n={1} title="Install Ollama (one time)">
               <p style={hint}>Ollama is the local model runtime. Install it, then click Refresh.</p>
@@ -170,17 +187,27 @@ export default function LocalAISetup({ status, onChanged, toast }) {
             </Step>
           ) : null}
 
-          {/* Step 2 — start server (installed but down) */}
+          {/* Step 2, start server (installed but down) */}
           {installed && !reachable ? (
             <Step n={2} title="Start the Ollama server">
               <p style={hint}>
-                Ollama is installed but not running. Open the Ollama app, or run this, then Refresh:
+                Ollama is installed but not running. Start it with one click, or open the
+                Ollama app / run the command, then Refresh:
               </p>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap",
+                            margin: "2px 0 8px" }}>
+                <button type="button" style={primaryBtn} disabled={starting} onClick={startServer}>
+                  {starting ? "Starting…" : "Start Ollama server"}
+                </button>
+                <span style={{ fontSize: 11, color: "var(--text-2)" }}>
+                  runs <code>ollama serve</code> in the background
+                </span>
+              </div>
               <CmdRow label="" cmd="ollama serve" onCopy={copy} />
             </Step>
           ) : null}
 
-          {/* Step 3 — pick / pull a model */}
+          {/* Step 3, pick / pull a model */}
           {installed && reachable ? (
             <Step n={installed ? 3 : 2} title="Pick a model">
               <p style={hint}>

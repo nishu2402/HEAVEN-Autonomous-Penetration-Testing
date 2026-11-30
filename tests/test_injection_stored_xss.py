@@ -30,7 +30,7 @@ async def test_raw_stored_reflection_is_stored_xss(monkeypatch):
         return 200, "<html>saved</html>"
 
     async def fake_get(session, url, headers=None, timeout=8.0):
-        # A fresh GET (no payload) renders the stored value RAW — executable.
+        # A fresh GET (no payload) renders the stored value RAW, executable.
         return 200, f"<div class=comment>{store.get('last', '')}</div>"
 
     monkeypatch.setattr(ij, "_post", fake_post)
@@ -71,7 +71,7 @@ async def test_non_persistent_reflection_is_not_stored_xss(monkeypatch):
         return 200, "<html>saved</html>"
 
     async def fake_get(session, url, headers=None, timeout=8.0):
-        # The payload was NOT persisted — the refetch does not contain the canary.
+        # The payload was NOT persisted, the refetch does not contain the canary.
         return 200, "<div class=comment>no comments yet</div>"
 
     monkeypatch.setattr(ij, "_post", fake_post)

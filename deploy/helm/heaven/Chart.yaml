@@ -1,7 +1,7 @@
 apiVersion: v2
 name: heaven
 description: |
-  HEAVEN — Autonomous penetration-testing framework with AI-driven attack-chain
+  HEAVEN: Autonomous penetration-testing framework with AI-driven attack-chain
   planning, continuous monitoring, SAST/DAST, and ticketing integration.
 type: application
 version: 4.5.0           # chart version (SemVer)

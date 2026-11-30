@@ -2,7 +2,7 @@
 
 Covers the browser-host mapping, the port-poll-then-open helper (against a real
 loopback socket), and that the --open/--no-open flag actually gates whether a
-browser is launched — all without ever starting uvicorn.
+browser is launched, all without ever starting uvicorn.
 """
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ def test_wait_and_open_swallows_browser_failure(monkeypatch):
     # Reaching here without an exception is the assertion.
 
 
-# ── CLI flag wiring (uvicorn stubbed — the server never actually starts) ──────
+# ── CLI flag wiring (uvicorn stubbed, the server never actually starts) ──────
 def _patch_serve_deps(monkeypatch, threads_started: list):
     """Stub uvicorn.run + create_app + health so `serve` returns immediately, and
     record any browser-opener thread that gets started."""
@@ -114,7 +114,7 @@ def _patch_serve_deps(monkeypatch, threads_started: list):
     monkeypatch.setattr(srv.threading, "Thread", _record_thread)
     # Force the non-headless branch so the flag alone decides.
     monkeypatch.setattr(srv.sys, "platform", "darwin")
-    # These tests exercise browser-thread wiring, not the port pre-flight — keep
+    # These tests exercise browser-thread wiring, not the port pre-flight, keep
     # them hermetic (the stub port "9" is privileged and would otherwise fail the
     # real bind check).
     monkeypatch.setattr(srv, "_port_available", lambda *a, **k: True)

@@ -3,7 +3,7 @@
 Root cause this locks down: ``upsert_finding`` never persisted the real
 per-CVE base score (the findings table has no cvss column), so after the DB
 round-trip the report resolver fell back to the ``vulnerable_component`` class
-"typical" constant and EVERY CVE — regardless of its true score — rendered as a
+"typical" constant and EVERY CVE, regardless of its true score, rendered as a
 flat 7.5. Two OpenSSH/Apache/Dovecot CVEs with published scores of 9.8, 8.1 and
 5.9 must show those three numbers, and their severity band must follow the
 score (a curated "critical/8.1" is corrected to the high band).
@@ -56,7 +56,7 @@ def test_cve_findings_carry_real_per_cve_cvss_base():
     assert apache["cvss_base"] == 9.8
     assert apache["severity"] == "critical"
 
-    # The two do NOT share one flat number — the collapse is gone.
+    # The two do NOT share one flat number, the collapse is gone.
     assert reg["cvss_base"] != apache["cvss_base"]
 
 
@@ -83,7 +83,7 @@ def test_real_cvss_survives_db_round_trip_and_report(tmp_path):
     assert rows["CVE-2024-6387"].evidence.get("cvss_base") == 8.1
     assert rows["CVE-2021-33515"].evidence.get("cvss_base") == 5.9
 
-    # The report resolver shows each finding's real score — not a flat constant.
+    # The report resolver shows each finding's real score, not a flat constant.
     gen = ComplianceReportGenerator()
     shown = {}
     for cve, r in rows.items():
@@ -104,7 +104,7 @@ def test_real_cvss_survives_db_round_trip_and_report(tmp_path):
 
 def test_contextual_score_is_dynamic_within_a_class():
     # Two findings of the SAME class differ in their contextual score when their
-    # per-finding evidence (here: detection confidence) differs — the base score
+    # per-finding evidence (here: detection confidence) differs, the base score
     # alone would collapse them onto one number.
     from heaven.utils.cvss import contextual_score, objective_base_score
     vec = "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N"
@@ -136,7 +136,7 @@ def test_contextual_score_reflects_exploit_maturity():
 
 def test_contextual_score_reflects_asset_criticality():
     # The Environmental group makes the same finding score higher on a crown-jewel
-    # asset than on a low-value one — genuinely per-asset, standards-based.
+    # asset than on a low-value one, genuinely per-asset, standards-based.
     from heaven.utils.cvss import contextual_score
     f = {"vuln_type": "reflected_xss",
          "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N", "confidence": 0.9}
@@ -149,7 +149,7 @@ def test_contextual_score_reflects_asset_criticality():
 
 def test_contextual_degrades_to_base_without_signals():
     # A finding carrying NO temporal/environmental signals must return exactly its
-    # base score — never a fabricated jitter.
+    # base score, never a fabricated jitter.
     from heaven.utils.cvss import contextual_score, objective_base_score
     f = {"vuln_type": "missing_security_headers"}
     assert contextual_score(f) == objective_base_score(f) > 0
@@ -174,12 +174,12 @@ def test_report_renders_both_base_and_contextual_columns():
 
 def test_inline_db_records_have_consistent_score_and_severity():
     # Every inline CVE record, when normalised, has a severity band that matches
-    # its objective CVSS score — no more "critical" labels on high-band scores.
+    # its objective CVSS score, no more "critical" labels on high-band scores.
     from heaven.vulnscan.cve_mapper import INLINE_CVE_DB
     mismatches = []
     for _product, records in INLINE_CVE_DB.items():
         for rec in records:
-            # NB: no isinstance(rec, CVERecord) check — another test in the suite
+            # NB: no isinstance(rec, CVERecord) check, another test in the suite
             # nukes sys.modules['heaven*'] and re-imports, so the DB's records can
             # be instances of a different CVERecord class object than the one this
             # module imported. Duck-type on the attributes instead.
@@ -237,7 +237,7 @@ def test_published_cvss_for_known_and_unknown():
 
 def test_stale_cve_finding_backfills_real_score_not_class_fallback():
     """A finding that carries a CVE id but lost its numeric score (older data)
-    is backfilled with the real per-CVE base — so a stale Critical is never
+    is backfilled with the real per-CVE base, so a stale Critical is never
     demoted to the generic class base, and its severity matches the true score."""
     f = enrich_finding({
         "target": "1.2.3.4", "vuln_type": "vulnerable_service",

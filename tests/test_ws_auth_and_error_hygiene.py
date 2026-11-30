@@ -1,4 +1,4 @@
-"""HEAVEN — WebSocket auth centralisation + 500 error hygiene.
+"""HEAVEN: WebSocket auth centralisation + 500 error hygiene.
 
 Two hardening changes are covered here:
 
@@ -74,7 +74,7 @@ def test_ws_authenticate_enforces_token_and_expiry(monkeypatch):
     assert asyncio.run(srv._ws_authenticate(ws, None)) is False
     assert ws.closed is not None and ws.closed[0] == 4401
 
-    # An EXPIRED token is refused — the behaviour /api/ws/logs used to skip.
+    # An EXPIRED token is refused, the behaviour /api/ws/logs used to skip.
     ws = _FakeWS()
     assert asyncio.run(srv._ws_authenticate(ws, "ws-exp")) is False
     assert ws.closed is not None and ws.closed[0] == 4401
@@ -137,7 +137,7 @@ def test_ws_error_hides_exception_text_but_names_the_operation():
 
 def test_no_raw_exception_in_websocket_error_frames():
     """Source guard: a WS worker's catch-all error frame must go through
-    ``_ws_error`` — no ``{"error": str(e)}`` may creep back into a socket."""
+    ``_ws_error``, no ``{"error": str(e)}`` may creep back into a socket."""
     import heaven.api.server as srv
 
     src = pathlib.Path(srv.__file__).read_text(encoding="utf-8")

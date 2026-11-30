@@ -125,7 +125,7 @@ def test_distress_exception_classification():
 # ── adaptive math on _HostState ──────────────────────────────────────────────
 
 def test_single_distress_does_not_back_off(monkeypatch):
-    # A lone timeout on a slow-but-healthy host must NOT throttle it — back-off
+    # A lone timeout on a slow-but-healthy host must NOT throttle it, back-off
     # is only for SUSTAINED distress (threshold 3 here).
     _fresh(monkeypatch, HEAVEN_THROTTLE_START=8, HEAVEN_THROTTLE_MAX=16,
            HEAVEN_THROTTLE_MIN=2, HEAVEN_THROTTLE_DISTRESS=3, HEAVEN_THROTTLE_BACKOFF=0)
@@ -179,7 +179,7 @@ def test_host_state_grows_only_while_saturating(monkeypatch):
         await st.release(tickets.pop(), distress=False)
         assert st.limit == pytest.approx(5.0)
         # Now well under the cap (3 in flight, limit 5): a clean release must
-        # NOT grow it — no runaway growth on light load.
+        # NOT grow it, no runaway growth on light load.
         await st.release(tickets.pop(), distress=False)
         assert st.limit == pytest.approx(5.0)
         for t in tickets:

@@ -1,4 +1,4 @@
-"""HEAVEN — malware / webshell signature engine (YARA-backed, always-on).
+"""HEAVEN: malware / webshell signature engine (YARA-backed, always-on).
 
 Threat detection for HEAVEN's malware scan and file-forensics paths. It matches
 content against a curated ruleset of **real** webshell, backdoor and obfuscated-
@@ -6,17 +6,17 @@ loader indicators.
 
 Two backends, one API:
 
-  * **yara-python** — when the native library is installed, a bundled ``.yar``
+  * **yara-python**, when the native library is installed, a bundled ``.yar``
     ruleset is compiled and used (the industry-standard engine, so operators can
     drop in their own rules too).
-  * **builtin signatures** — always present. A pure-Python matcher over the same
+  * **builtin signatures**, always present. A pure-Python matcher over the same
     indicators runs regardless, so detection is **never gated** on an optional
     native dependency. Every match reports which engine produced it, so the
     evidence is honest about what did the work.
 
 Everything here is **read-only pattern matching** over bytes already fetched or
 read from disk. Nothing is executed. This is threat *detection*, not an
-antivirus and not a sandbox — the finding is "this content matches a known
+antivirus and not a sandbox, the finding is "this content matches a known
 malicious pattern", with the rule name and the matched excerpt as proof.
 """
 
@@ -148,7 +148,7 @@ _RULES: tuple[_Rule, ...] = (
 )
 
 # A base64 blob longer than this with high Shannon entropy is flagged as a
-# suspicious embedded payload (informational — many benign assets are base64 too).
+# suspicious embedded payload (informational, many benign assets are base64 too).
 _B64_BLOB = re.compile(r"[A-Za-z0-9+/]{200,}={0,2}")
 _ENTROPY_FLAG = 4.8
 
@@ -234,7 +234,7 @@ def _yara_rules():
         import yara  # optional native dependency
         _YARA_COMPILED = yara.compile(source=_YARA_RULESET)
         logger.debug("yara-python ruleset compiled")
-    except Exception as e:  # noqa: BLE001 — absence/compile error → builtin only
+    except Exception as e:  # noqa: BLE001 - absence/compile error → builtin only
         logger.debug("yara-python unavailable (%s); using builtin signatures", e)
         _YARA_COMPILED = None
     return _YARA_COMPILED
@@ -292,7 +292,7 @@ def scan_bytes(data: bytes | str, *, include_entropy: bool = True
     return list(matches.values())
 
 
-def _yara_excerpt(match) -> str:  # noqa: ANN001 — yara.Match
+def _yara_excerpt(match) -> str:  # noqa: ANN001 - yara.Match
     try:
         for s in match.strings:
             # yara-python ≥4.3 StringMatch objects, older tuples.

@@ -1,6 +1,6 @@
 """Tests for spec-driven API surface discovery (heaven/vulnscan/api_spec).
 
-Pure and deterministic — no network. Covers OpenAPI v2 + v3, Postman v2, GraphQL
+Pure and deterministic, no network. Covers OpenAPI v2 + v3, Postman v2, GraphQL
 introspection, concrete-URL expansion, and the authorization matrix planner +
 analyser (BFLA and missing-authentication detection), and confirms the emitted
 findings enrich to complete taxonomy.
@@ -160,7 +160,7 @@ def test_analyze_flags_missing_auth_for_anonymous_success():
     case = A.AuthMatrixCase(role="", operation=op, expected_allowed=False)
     hit = A.analyze_auth_result(case, 200)
     assert hit and hit["vuln_type"] == "api_broken_auth"
-    # A 401/403 to anonymous is correct behaviour — no finding.
+    # A 401/403 to anonymous is correct behaviour, no finding.
     assert A.analyze_auth_result(case, 401) is None
 
 

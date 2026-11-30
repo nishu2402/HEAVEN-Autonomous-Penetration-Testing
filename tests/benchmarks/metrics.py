@@ -1,10 +1,10 @@
 """
-HEAVEN benchmark — metrics layer
+HEAVEN benchmark, metrics layer
 Scanner-agnostic: matches findings against ground truth and computes
 precision / recall / F1, both overall and per category.
 
 The two data types live here because the metrics module is the canonical
-contract — every reporter consumes BenchmarkResult, every adapter
+contract, every reporter consumes BenchmarkResult, every adapter
 (HEAVEN, Burp, ZAP, ...) produces a list[Finding].
 """
 
@@ -42,7 +42,7 @@ CANONICAL_CATEGORIES = {
     # distccd, OpenSSH/ProFTPD/Apache/MySQL CVE clusters). The rest split out the
     # distinct service-tier weaknesses so each scores on its own line.
     "vulnerable_service", "backdoor", "cleartext_service", "eol_software",
-    "exposed_service", "smb_signing", "smb_null_session", "anonymous_access",
+    "exposed_service", "smb_signing", "smb_null_session", "smbv1", "anonymous_access",
     # ── API tier (OWASP API Security Top 10, the api_scanner benchmark) ─────
     # These score API endpoints, not host:port. Each OWASP-API class scores on
     # its own line: object-level auth (BOLA/API1), broken function/endpoint auth
@@ -107,8 +107,11 @@ _TYPE_TO_CATEGORY: dict[str, str] = {
     "security headers": "security_misconfig",
     "missing headers": "security_misconfig",
     # Clickjacking (missing X-Frame-Options / CSP frame-ancestors) is a
-    # security misconfiguration (OWASP A02) — same class as the header bundle.
+    # security misconfiguration (OWASP A02), same class as the header bundle.
     "clickjacking": "security_misconfig",
+    # XS-Leak oracle surface (framable + stateful + no cross-origin isolation)
+    # is a security misconfiguration (OWASP A02), same class as the header bundle.
+    "xsleak_oracle": "security_misconfig",
     "clickjacking_no_xfo": "security_misconfig",
     # Authentication weaknesses
     "weak_auth": "weak_auth", "weak_credentials": "weak_auth",
@@ -168,11 +171,12 @@ _TYPE_TO_CATEGORY: dict[str, str] = {
     "database_exposed": "exposed_service", "dangerous_service_exposed": "exposed_service",
     "nfs_export_exposed": "exposed_service", "service_exposed": "exposed_service",
     # An NTLM authentication-coercion RPC surface (spoolss/netdfs/efsrpc reachable
-    # via a null session) — a dangerous interface exposed to the network.
+    # via a null session), a dangerous interface exposed to the network.
     "ntlm_coercion": "exposed_service",
     # SMB weaknesses (host-level; no distinct port on the finding).
     "smb_signing_not_required": "smb_signing", "smb_signing": "smb_signing",
     "smb_null_session": "smb_null_session",
+    "smbv1_enabled": "smbv1", "smbv1": "smbv1",
     # Anonymous / unauthenticated access to a service (anonymous FTP).
     "ftp_anonymous": "anonymous_access", "anonymous_ftp": "anonymous_access",
     "anonymous_access": "anonymous_access",
@@ -190,20 +194,20 @@ _TYPE_TO_CATEGORY: dict[str, str] = {
     "bola": "bola",
     # OWASP API3/API6 Mass Assignment (an injected privileged field round-trips).
     "mass_assignment": "mass_assignment",
-    # OWASP API3 — a real third-party secret returned in a response body.
+    # OWASP API3, a real third-party secret returned in a response body.
     "api_key_leakage": "api_secret_leak",
-    # OWASP API9 Improper Inventory Management — publicly reachable docs / mgmt.
+    # OWASP API9 Improper Inventory Management, publicly reachable docs / mgmt.
     "api_docs_exposed": "api_docs_exposed",
     "api_actuator_exposed": "api_actuator_exposed",
-    # OWASP API2 Broken Authentication — a protected collection served with no creds.
+    # OWASP API2 Broken Authentication, a protected collection served with no creds.
     "api_broken_auth": "api_broken_auth",
     # GraphQL: schema exposed via introspection (API3) and the two resource-
-    # consumption classes (API4) — a deep query with no cost limit / a timeout,
+    # consumption classes (API4), a deep query with no cost limit / a timeout,
     # and unbounded query batching.
     "graphql_introspection": "graphql_introspection",
     "graphql_complexity": "graphql_dos", "graphql_dos": "graphql_dos",
     "graphql_batching": "graphql_batching",
-    # (no_rate_limit is already mapped to weak_auth above — the API "no rate
+    # (no_rate_limit is already mapped to weak_auth above, the API "no rate
     # limit on /api/login" finding scores on the weak_auth line.)
 }
 
@@ -331,7 +335,7 @@ class GroundTruth:
     @classmethod
     def load(cls, path: Path) -> "GroundTruth":
         try:
-            import yaml  # PyYAML — added to dev deps; not required at runtime
+            import yaml  # PyYAML, added to dev deps; not required at runtime
         except ImportError as e:
             raise RuntimeError(
                 "PyYAML required to load benchmark ground truth. Install: pip install pyyaml"
@@ -389,22 +393,22 @@ class GroundTruth:
 def matches(finding: Finding, gt: GroundTruthEntry) -> bool:
     """True if `finding` plausibly corresponds to ground-truth entry `gt`.
 
-    Web tier (``gt.tier == "web"``, the default) — all must hold:
+    Web tier (``gt.tier == "web"``, the default), all must hold:
       1. The finding URL contains the GT endpoint path.
       2. The finding's canonical category equals GT's category.
       3. If GT specifies a parameter AND the finding reports one, they match.
          (We tolerate missing parameter info on the finding side because not
          every scanner attributes findings to a specific input.)
 
-    Network tier (``gt.tier == "network"``) — a service finding is a host:port,
+    Network tier (``gt.tier == "network"``), a service finding is a host:port,
     not a route, so match on (port, category):
       1. The finding's canonical category equals GT's category.
       2. If GT names a port, the finding must be on that port. If GT's port is
-         null (a host-level fact — SMB signing, host banner), the finding must
+         null (a host-level fact, SMB signing, host banner), the finding must
          likewise be host-level (carry no port), so a port-specific finding on
          the same host cannot spuriously satisfy it.
 
-    API tier (``gt.tier == "api"``) — API findings share one base target and carry
+    API tier (``gt.tier == "api"``), API findings share one base target and carry
     the route in ``endpoint``, so match on category plus the GT route appearing in
     the finding's endpoint/url (an empty GT route matches on category alone).
     """
@@ -470,7 +474,7 @@ class BenchmarkResult:
 
     @property
     def precision(self) -> float:
-        """TP / (TP + FP) — fraction of findings that were real."""
+        """TP / (TP + FP), fraction of findings that were real."""
         tp = self.matched_finding_count
         fp = self.unmatched_finding_count
         denom = tp + fp
@@ -478,7 +482,7 @@ class BenchmarkResult:
 
     @property
     def recall(self) -> float:
-        """TP / (TP + FN) — fraction of REQUIRED GT entries we detected.
+        """TP / (TP + FN), fraction of REQUIRED GT entries we detected.
 
         We compute recall against detection_required entries only, so
         opportunistic findings (e.g., stored XSS, file upload) don't drag
@@ -526,7 +530,7 @@ def evaluate(findings: list[Finding], gt: GroundTruth,
                 if entry.detection_required:
                     detected_required_ids.add(entry.id)
                 matched_any = True
-                # Don't break — one finding may correspond to multiple GT
+                # Don't break, one finding may correspond to multiple GT
                 # entries (e.g., same endpoint at different difficulty levels)
         if matched_any:
             matched_count += 1
@@ -571,7 +575,7 @@ def evaluate(findings: list[Finding], gt: GroundTruth,
 
 # ═══════════════════════════════════════════
 # MULTI-RUN AGGREGATION
-# Publication requires "X% ± Y%" — single-run numbers are unreliable
+# Publication requires "X% ± Y%", single-run numbers are unreliable
 # for tools that have randomness (multi-armed bandit explore step,
 # timing-based detection noise).
 # ═══════════════════════════════════════════

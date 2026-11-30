@@ -1,24 +1,24 @@
 """
-HEAVEN — Description/type CVSS fallback model
+HEAVEN: Description/type CVSS fallback model
 
 A scikit-learn text model trained on real NVD CVE data (the
 ``NVD_Cybersecurity`` dataset, ~304k scored CVEs) that predicts a CVSS base
-score from what ANY finding carries — its description text plus the
-vulnerability-type flags and the text length — WITHOUT needing a CVSS vector.
+score from what ANY finding carries, its description text plus the
+vulnerability-type flags and the text length, WITHOUT needing a CVSS vector.
 
 This is the *fallback* half of HEAVEN's hybrid risk model:
 
   * When a finding carries a real, published CVSS vector or base score, the
-    13-feature vector model (:mod:`heaven.ml.risk_model`) is authoritative — it
+    13-feature vector model (:mod:`heaven.ml.risk_model`) is authoritative, it
     reverse-engineers the CVSS calculator to ~R²=0.99.
   * When a finding has NO published score (a heuristic web/network finding), the
     vector model can only map the class to a hand-curated constant. THIS model
     instead reads the finding's own description and gives a data-grounded
     estimate learned from hundreds of thousands of real CVEs. The description
-    text is the dominant signal (a TF-IDF word 1–3 gram + Ridge pipeline over the
+    text is the dominant signal (a TF-IDF word 1-3 gram + Ridge pipeline over the
     text, with the flags/length as a robust backbone). It is trained and measured
-    on the population HEAVEN actually routes to it — findings that carry a real
-    vuln-type signal — where honest 5-fold CV is R²≈0.65, MAE≈0.68, rank
+    on the population HEAVEN actually routes to it, findings that carry a real
+    vuln-type signal, where honest 5-fold CV is R²≈0.65, MAE≈0.68, rank
     correlation (Spearman) ρ≈0.81, and it lands the right severity band ~99% of
     the time within one level. Because this model is a RANKING AID that never sets
     a badge, the lenses that match its job are the rank correlation (does it order
@@ -246,7 +246,7 @@ class DescriptionRiskModel:
         return self._model is not None and bool(self._feature_names)
 
     def predict(self, finding: dict) -> float:
-        """Predict a CVSS base score (0.0–10.0) for a finding. Returns 0.0 if the
+        """Predict a CVSS base score (0.0-10.0) for a finding. Returns 0.0 if the
         model is unavailable, so callers can fall back cleanly."""
         if not self.available:
             return 0.0
@@ -296,13 +296,13 @@ class DescriptionRiskModel:
             "cv_r2": self._meta.get("cv_r2"),
             "cv_mae": self._meta.get("cv_mae"),
             # Rank correlation and severity-band accuracy are the lenses that match
-            # this model's job — a ranking aid for scoreless findings that never
+            # this model's job, a ranking aid for scoreless findings that never
             # sets a badge. They are fairer reads than exact-score R² on a target
             # whose same-class scores genuinely span a wide range.
             "cv_spearman": self._meta.get("cv_spearman"),
             "cv_band_exact": self._meta.get("cv_band_exact"),
             "cv_band_within1": self._meta.get("cv_band_within1"),
-            # Deployment population (findings carrying a vuln-type flag) — exactly
+            # Deployment population (findings carrying a vuln-type flag), exactly
             # what HEAVEN's router feeds this model, and the numbers to cite.
             "deploy_r2": self._meta.get("deploy_r2"),
             "deploy_mae": self._meta.get("deploy_mae"),

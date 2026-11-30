@@ -1,19 +1,19 @@
 """
-HEAVEN — BloodHound-compatible AD data collector
+HEAVEN: BloodHound-compatible AD data collector
 
 Queries Active Directory via LDAP (using ldap3) and emits JSON files in
 the BloodHound v4.x ingestor schema. Operator opens BloodHound, drops
 the JSON files in, and gets the standard attack-path graph.
 
-This is intentionally a *minimal* collector — not a SharpHound replacement.
+This is intentionally a *minimal* collector, not a SharpHound replacement.
 It covers the four most operationally useful collections:
-  users.json   — user accounts (name, SID, lastLogon, AdminCount)
-  groups.json  — security groups + memberships
-  computers.json — computer accounts
-  domains.json — the domain object itself
+  users.json, user accounts (name, SID, lastLogon, AdminCount)
+  groups.json, security groups + memberships
+  computers.json, computer accounts
+  domains.json, the domain object itself
 
 What it does NOT collect (yet):
-  - Sessions (requires SMB/wmiexec — needs impacket; future work)
+  - Sessions (requires SMB/wmiexec, needs impacket; future work)
   - Local admin enumeration via SAM-R
   - GPO / OU / Trust relationships
 

@@ -1,14 +1,14 @@
 """Full-port coverage regression tests.
 
-Guards the fix for "the scanner only covers a few ports — nmap finds more":
+Guards the fix for "the scanner only covers a few ports, nmap finds more":
 
   1. the web/API default is a FULL 1-65535 sweep, matching `heaven scan` (CLI)
-     and a plain `nmap -p-` — the old `1-1024` default was the root cause of the
+     and a plain `nmap -p-`, the old `1-1024` default was the root cause of the
      web path missing everything above port 1024;
   2. the network-recon deadline scales with port breadth, so a full-range scan
      of a single host isn't truncated mid-scan back to a handful of ports;
   3. the pure-Python TCP connect-scan fallback genuinely finds every open port
-     when nmap isn't installed — real handshakes only, nothing fabricated.
+     when nmap isn't installed, real handshakes only, nothing fabricated.
 """
 
 import socket
@@ -64,7 +64,7 @@ def _find_closed_port() -> int:
 @pytest.mark.asyncio
 async def test_python_connect_scan_finds_open_port_real_socket():
     """The no-nmap fallback reports a genuinely-open port as open, and never
-    invents a closed one — proven against a real localhost listener."""
+    invents a closed one, proven against a real localhost listener."""
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.bind(("127.0.0.1", 0))
     srv.listen(8)

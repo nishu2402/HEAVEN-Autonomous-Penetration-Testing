@@ -1,27 +1,27 @@
-"""HEAVEN — Agent Fleet executor (the propose→verify honesty gate).
+"""HEAVEN: Agent Fleet executor (the propose→verify honesty gate).
 
 This is where a role's :class:`AgentTask` becomes real scanner activity. It is the
 one place the fleet is allowed to produce a finding, and it does so ONLY by running
 a deterministic oracle that already exists in HEAVEN and persisting exactly what
 that oracle confirmed. A role never reaches the store; the executor does, and only
 with oracle output. That is the structural honesty guarantee: a poisoned banner or
-an LLM hallucination can, at most, cause a *scan* to run — it can never mint a
+an LLM hallucination can, at most, cause a *scan* to run, it can never mint a
 finding, because the finding still has to survive a real detector.
 
 Task kinds handled:
-  * ``KIND_SCAN``       — run the orchestrator pipeline for one target in one
+  * ``KIND_SCAN``, run the orchestrator pipeline for one target in one
     :class:`~heaven.config.ScanMode`. The findings are the deterministic pipeline's
     own output (recon → detectors → validation → FP-suppression → scoring), byte
     for byte the same as ``heaven scan`` would produce for that target/mode.
-  * ``KIND_HYPOTHESIS`` — take LLM-proposed vuln hypotheses and run each through
+  * ``KIND_HYPOTHESIS``, take LLM-proposed vuln hypotheses and run each through
     :func:`heaven.ai.vuln_hypothesis.verify_hypotheses`, which probes with a REAL
     detector and returns only confirmed findings (the hypothesis is attached as
     evidence, never as a result). Gated by the run's authorization.
-  * ``KIND_REVIEW``     — advisory passes that never add a finding: the FP critic
+  * ``KIND_REVIEW``, advisory passes that never add a finding: the FP critic
     (:func:`heaven.ai.fp_review.review_borderline_findings`) re-scores borderline
     findings in place, and the coverage grader
     (:func:`heaven.ai.coverage_grader.grade_engagement`) reports what was not tested.
-  * ``KIND_NOOP``       — nothing to do (explained, never silent).
+  * ``KIND_NOOP``, nothing to do (explained, never silent).
 
 Every write goes through :meth:`Blackboard.record_findings`, the single
 finding-write path, so persistence stays auditable in one place.
@@ -57,7 +57,7 @@ def scan_targets_for(target: str, *, ports: str = "1-1024",
     """Build the orchestrator ``targets`` dict for a single fleet scan target.
 
     Mirrors the shape the autonomous loop and ``heaven scan`` pass, so a fleet
-    scan is indistinguishable from a normal scan of the same target — the fleet
+    scan is indistinguishable from a normal scan of the same target, the fleet
     only *chooses* the target and mode; the pipeline does the rest."""
     is_url = target.startswith("http")
     return {
@@ -121,7 +121,7 @@ class FleetExecutor:
 
     async def execute(self, task: AgentTask) -> dict[str, Any]:
         """Dispatch one task to its oracle. Returns a compact result dict. Never
-        raises for ordinary failures — the scheduler captures exceptions, but each
+        raises for ordinary failures, the scheduler captures exceptions, but each
         branch also degrades to an explained empty result."""
         if task.kind == KIND_SCAN:
             return await self._run_scan(task)
@@ -165,7 +165,7 @@ class FleetExecutor:
                     mode=mode,
                     config={"targets": targets, "fleet_task": task.to_dict()},
                 )
-            except Exception:  # noqa: BLE001 — lifecycle bookkeeping is best-effort
+            except Exception:  # noqa: BLE001 - lifecycle bookkeeping is best-effort
                 logger.debug("record_scan_start failed", exc_info=True)
 
         t0 = time.monotonic()
@@ -199,7 +199,7 @@ class FleetExecutor:
         if not hyps:
             return {"skipped": True, "reason": "no hypotheses on task"}
         # Scope backstop: never probe a URL the operator did not authorise, even if
-        # a hypothesis (LLM-proposed) points at one — e.g. a host reached via a
+        # a hypothesis (LLM-proposed) points at one, e.g. a host reached via a
         # redirect in a finding. Filter before any detector touches the network.
         in_scope = [h for h in hyps if self._in_scope(str(h.get("target_url") or task.target or ""))]
         dropped = len(hyps) - len(in_scope)

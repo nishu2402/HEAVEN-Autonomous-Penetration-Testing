@@ -1,5 +1,5 @@
 """
-HEAVEN — Auto Patch Generator
+HEAVEN: Auto Patch Generator
 Generates remediation patches and fix recommendations for discovered vulnerabilities.
 Produces code-level fixes, configuration patches, and infrastructure hardening advice.
 """

@@ -1,21 +1,21 @@
 """
-HEAVEN — Regression tests for the scan-accuracy / sync fixes.
+HEAVEN: Regression tests for the scan-accuracy / sync fixes.
 
 Covers the batch of user-reported issues:
 
-* **Wrong / blank CVE + "fake results" + store↔report disagreement** — every CVE
+* **Wrong / blank CVE + "fake results" + store↔report disagreement**, every CVE
   on a host used to collapse into one finding (identity ignored the CVE), and the
   surviving cve_id was non-deterministic. Distinct CVEs must now be distinct
   findings; the same CVE must still dedup.
-* **Live-CVE false positives** — the live feed was searching NVD for a bare
+* **Live-CVE false positives**, the live feed was searching NVD for a bare
   protocol label ("http"), pulling Apache CVEs onto any HTTP server (a Python
   ``http.server`` collected ~25 false "Apache" CVEs). A generic label must never
   drive a search; only a concrete product does.
-* **Junk findings** — a finding naming neither a target nor a vuln class (empty
+* **Junk findings**, a finding naming neither a target nor a vuln class (empty
   target + vuln_type "unknown") is unactionable noise and must be dropped.
-* **Store↔report reconciliation** — ``prune_scan_findings`` trims a scan's rows
+* **Store↔report reconciliation**, ``prune_scan_findings`` trims a scan's rows
   to the final authoritative set after the live progress flush.
-* **Duplicate scan launch** — two identical back-to-back POSTs must yield ONE
+* **Duplicate scan launch**, two identical back-to-back POSTs must yield ONE
   scan, not two.
 """
 
@@ -126,7 +126,7 @@ class TestSchemeHostDedup:
         assert len(dedup_findings([a, b])) == 2
 
     def test_www_and_apex_stay_distinct(self):
-        # www and apex can carry different DNS/headers — never silently merged.
+        # www and apex can carry different DNS/headers, never silently merged.
         a = {"target": "https://www.certifiedhacker.com", "vuln_type": "hsts_missing"}
         b = {"target": "https://certifiedhacker.com", "vuln_type": "hsts_missing"}
         assert len(dedup_findings([a, b])) == 2
@@ -288,14 +288,14 @@ class TestDuplicateScanGuard:
             r1 = client.post("/api/scans", json=body)
             r2 = client.post("/api/scans", json=body)
             assert r1.status_code == 200 and r2.status_code == 200, (r1.text, r2.text)
-            # Second POST returns the SAME scan id — the duplicate was ignored.
+            # Second POST returns the SAME scan id, the duplicate was ignored.
             assert r1.json()["scan_id"] == r2.json()["scan_id"]
             # And exactly one scan is registered for that signature.
             sigs = [s for s in srv.active_scans.values()
                     if s.get("engagement") == "dupguard"]
             assert len(sigs) == 1
         finally:
-            # active_scans is a module global — don't leak this test's entry into
+            # active_scans is a module global, don't leak this test's entry into
             # the shared state other tests read.
             for sid in [k for k, v in list(srv.active_scans.items())
                         if v.get("engagement") == "dupguard"]:

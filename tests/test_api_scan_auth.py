@@ -1,10 +1,10 @@
-"""HEAVEN — web/API authenticated-scan session wiring.
+"""HEAVEN: web/API authenticated-scan session wiring.
 
 The CLI has long accepted ``--cookie-file``/``--auth`` (+ the ``--low-priv-*``
 pair) so authenticated crawls, IDOR and the multi-role Broken Access Control
 audit work. These tests prove the *web* path now sets up the same sessions from
 a ``ScanRequest``: raw cookie header, form login, the low-privilege second
-identity, the empty no-op, bad input, and — critically — that sessions are
+identity, the empty no-op, bad input, and, critically, that sessions are
 cleared afterwards so one scan's credentials never leak into the next in the
 long-lived server process.
 
@@ -12,7 +12,7 @@ Isolation note: ``auth_session`` state lives in *module globals*, and some other
 test in the suite (``test_advanced.py``) nukes every ``heaven*`` entry from
 ``sys.modules`` and re-imports. If this file bound the module at import time it
 would end up pointing at an orphaned copy while ``server.py``'s lazy imports use
-the fresh one — the two ``_active`` globals would diverge. So we resolve the
+the fresh one, the two ``_active`` globals would diverge. So we resolve the
 module at *call time* via ``_A()``, exactly as ``server.py`` does.
 """
 
@@ -52,7 +52,7 @@ class _LoginHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def do_GET(self):  # noqa: N802 — post-login redirect lands here
+    def do_GET(self):  # noqa: N802 - post-login redirect lands here
         body = b"<html><body>ok</body></html>"
         self.send_response(200)
         self.send_header("Content-Type", "text/html")

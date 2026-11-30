@@ -1,4 +1,4 @@
-"""HEAVEN — Training commands: `train-model` (NVD CVSS regressor) and
+"""HEAVEN: Training commands: `train-model` (NVD CVSS regressor) and
 `train-priors` (Bayesian-smoothed priors from engagement history), plus
 `download-model` (fetch the pre-trained NVD model instead of training it)."""
 
@@ -29,7 +29,7 @@ _MODEL_ASSET = "NVD_model.pkl"
 # tag first and then each of these, installing the first asset whose digest
 # matches _MODEL_SHA256. RETRAINED 2026-09-27 on the full ~304k-CVE NVD corpus
 # (5-fold CV R²=0.99, up from 0.91 on the old 2,788-CVE slice), so the digest
-# below matches ONLY the retrained artifact — older releases carry the previous
+# below matches ONLY the retrained artifact, older releases carry the previous
 # model and will fail this checksum. Attach the new NVD_model.pkl to the release
 # before/when publishing, and prepend that tag here.
 _MODEL_KNOWN_TAGS = ("v4.3.0",)
@@ -90,7 +90,7 @@ def fetch_model(url: str, dest: Path, expected_sha: str | None) -> Path:
     fd, tmp_name = tempfile.mkstemp(prefix=".NVD_model.", suffix=".part", dir=dest.parent)
     tmp = Path(tmp_name)
     try:
-        # Only http(s)/file are honoured — never gopher://, data://, etc.
+        # Only http(s)/file are honoured, never gopher://, data://, etc.
         if not url.startswith(("https://", "http://", "file://")):
             raise click.ClickException(f"refusing to fetch non-web URL: {url[:40]}")
         # Scheme allow-listed above (http/https/file only) and the download is
@@ -173,12 +173,12 @@ def download_model_cmd(tag: str, url: str | None, dest: str | None,
             break
         except click.ClickException:
             # A verification/scheme failure from a single explicit source is
-            # authoritative — surface it exactly (preserves --url/--tag behaviour
+            # authoritative, surface it exactly (preserves --url/--tag behaviour
             # and exit code). In a fallback chain, treat it as a miss and move on.
             if len(sources) == 1:
                 raise
             _print(f"[dim]· {cand_tag}: asset did not verify, trying the next release…[/dim]")
-        except Exception as e:  # noqa: BLE001 — network/404: try the next source
+        except Exception as e:  # noqa: BLE001 - network/404: try the next source
             if len(sources) == 1:
                 where = f"the release '{cand_tag}'" if cand_tag else "that URL"
                 raise click.ClickException(
@@ -205,7 +205,7 @@ def download_model_cmd(tag: str, url: str | None, dest: str | None,
 
     # Best-effort: also fetch the description/type fallback model from the same
     # release the vector model came from. Older releases won't have it, so a 404
-    # (or any failure) is a soft skip — the hybrid falls back to the vector model
+    # (or any failure) is a soft skip, the hybrid falls back to the vector model
     # for every finding, which is the pre-hybrid behaviour.
     if not url and used_tag:  # a custom --url is vector-only
         desc_base = _default_model_url(used_tag)
@@ -218,7 +218,7 @@ def download_model_cmd(tag: str, url: str | None, dest: str | None,
                 fetch_model(desc_base.replace(_MODEL_ASSET, _DESC_META_ASSET),
                             desc_target.parent / _DESC_META_ASSET, None)
             _print(f"[green]✓ Description model installed[/green] → {desc_target}")
-        except Exception:  # noqa: BLE001 — optional asset; hybrid works without it
+        except Exception:  # noqa: BLE001 - optional asset; hybrid works without it
             _print("[dim]Description model not on this release · the hybrid will use "
                    "the vector model for every finding (train it with "
                    "`heaven train-model --csv <NVD_Cybersecurity_Dataset.csv>`).[/dim]")

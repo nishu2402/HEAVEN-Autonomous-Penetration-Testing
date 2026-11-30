@@ -1,4 +1,4 @@
-"""``heaven.utils.fanout.gather_budgeted`` — the shared salvage primitive.
+"""``heaven.utils.fanout.gather_budgeted``, the shared salvage primitive.
 
 Pins the contract every migrated fan-out scanner relies on: completed results
 are kept in submission order, pending coroutines are cancelled and never block,

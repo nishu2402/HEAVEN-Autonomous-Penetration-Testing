@@ -2,7 +2,7 @@
 
 asyncua is the de-facto Python OPC-UA stack; this is a genuine OPC-UA server
 answering the OPC-UA Connection Protocol (HEL -> ACK) handshake and exposing a
-node, with no security policy (anonymous) — a realistic exposed-OT posture.
+node, with no security policy (anonymous), a realistic exposed-OT posture.
 Read-only from the scanner's side: HEAVEN only performs the HEL/ACK transport
 handshake (probe_opcua).
 """

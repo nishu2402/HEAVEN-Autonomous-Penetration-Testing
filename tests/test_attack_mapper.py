@@ -62,3 +62,22 @@ def test_vtype_matches_helper():
     assert not _vtype_matches("rce", "source_code_disclosure")
     assert not _vtype_matches("rce", "resource_exhaustion")
     assert _vtype_matches("xss", "stored_xss")
+
+
+def test_xslt_and_latex_injection_map_via_cwe():
+    # CWE-91 (XSLT injection) and CWE-94 (code / LaTeX injection) are server-side
+    # injection: a public-facing exploit plus scripting-interpreter execution.
+    # Before they were added, these findings carried no technique at all.
+    assert _techs("xslt_injection", cwe="CWE-91")[0] == ["T1190", "T1059"]
+    assert _techs("latex_injection", cwe="CWE-94")[0] == ["T1059", "T1190"]
+    # Both reach Initial Access / Execution, so the risk multiplier lifts to 1.5.
+    assert _techs("xslt_injection", cwe="CWE-91")[1] == 1.5
+
+
+def test_navigator_layer_pins_current_attack_version():
+    # The exported ATT&CK Navigator layer must not advertise a stale ATT&CK
+    # release (it was pinned to v14 / Navigator 4.9.1), or current Navigator warns
+    # on load. Layer format stays 4.5 (the current spec).
+    layer = MITREAttackMapper().generate_navigator_layer()
+    assert layer["versions"]["attack"] == "20.1"
+    assert layer["versions"]["layer"] == "4.5"

@@ -1,12 +1,12 @@
-"""HEAVEN — offline X.509 certificate / key-material analysis.
+"""HEAVEN: offline X.509 certificate / key-material analysis.
 
 Certificates (``.pem`` / ``.der`` / ``.crt`` / ``.cer``) and exported key files
-turn up constantly in assessments — pulled from a TLS handshake, a firmware
+turn up constantly in assessments, pulled from a TLS handshake, a firmware
 image, a config backup, or a leaked bundle. This analyzer parses them offline
 (no network) with the already-present ``cryptography`` library and reports the
 posture problems that matter: an expired or not-yet-valid certificate, a weak
 public key (RSA < 2048), a weak signature algorithm (MD5 / SHA-1), a self-signed
-certificate, and — critically — a file that is actually private key material.
+certificate, and, critically, a file that is actually private key material.
 
 It never validates a chain against the internet or contacts a CA; everything is
 derived from the bytes on disk.
@@ -88,7 +88,7 @@ def _analyze_cert(cert: Any, path: str) -> tuple[dict[str, Any], list[dict[str, 
     key_type, key_bits = _key_info(cert)
     try:
         sig_alg = (cert.signature_hash_algorithm.name or "").lower()
-    except Exception:  # noqa: BLE001 — some algorithms (Ed25519) have none
+    except Exception:  # noqa: BLE001 - some algorithms (Ed25519) have none
         sig_alg = ""
     self_signed = subject == issuer
     now = _now()
@@ -178,7 +178,7 @@ def analyze_certificate(path: str, **_: Any) -> dict[str, Any]:
             certs = [x509.load_pem_x509_certificate(data)]
         else:
             certs = [x509.load_der_x509_certificate(data)]
-    except Exception:  # noqa: BLE001 — not a certificate; fall through to keys
+    except Exception:  # noqa: BLE001 - not a certificate; fall through to keys
         logger.debug("not an x509 certificate: %s", path, exc_info=True)
 
     if certs:
@@ -195,7 +195,7 @@ def analyze_certificate(path: str, **_: Any) -> dict[str, Any]:
         return {"report": {"certificates": reports, "count": len(reports)},
                 "findings": findings, "summary": summary}
 
-    # 2) Private key material — a finding in its own right (exposed secret).
+    # 2) Private key material, a finding in its own right (exposed secret).
     for priv_loader in (serialization.load_pem_private_key,
                         serialization.load_der_private_key):
         try:
@@ -215,10 +215,10 @@ def analyze_certificate(path: str, **_: Any) -> dict[str, Any]:
             return {"report": {"key_type": ktype, "key_bits": bits},
                     "findings": [finding],
                     "summary": f"Private key material ({ktype} {bits}-bit)".replace(" 0-bit", "")}
-        except Exception:  # noqa: BLE001 — try the next loader / fall through
+        except Exception:  # noqa: BLE001 - try the next loader / fall through
             logger.debug("not a private key via %s: %s", priv_loader.__name__, path, exc_info=True)
 
-    # 3) Public key, or ASN.1/DER we can't classify further — overview only.
+    # 3) Public key, or ASN.1/DER we can't classify further, overview only.
     for pub_loader in (serialization.load_pem_public_key,
                        serialization.load_der_public_key):
         try:

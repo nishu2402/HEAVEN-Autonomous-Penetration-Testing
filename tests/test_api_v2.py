@@ -1,5 +1,5 @@
 """
-HEAVEN — Smoke tests for the new API endpoints added in the publication
+HEAVEN: Smoke tests for the new API endpoints added in the publication
 push (Gaps 1, 4, 5, 6, 7, 8, 9, 11).
 
 Each test only verifies the route is reachable and returns the expected
@@ -7,7 +7,7 @@ shape. Behaviour tests for the underlying modules live in their own files
 (test_metrics.py, test_smoke.py for fp_suppress, etc.).
 
 Auth is disabled via HEAVEN_DISABLE_AUTH=1 so we don't have to log in for
-every test — the route registration is what we're verifying here.
+every test, the route registration is what we're verifying here.
 """
 
 from __future__ import annotations
@@ -101,7 +101,7 @@ def test_benchmark_metrics_parser_and_washout():
     """The headline parser reads both report formats and flags washouts."""
     from heaven.api.server import _parse_benchmark_metrics
 
-    # Single-run table (native benchmark) — "required GT only" recall wins.
+    # Single-run table (native benchmark), "required GT only" recall wins.
     single = (
         "| Precision (TP / TP+FP)       | 100.0% |\n"
         "| Recall (required GT only)    | 100.0% |\n"
@@ -111,7 +111,7 @@ def test_benchmark_metrics_parser_and_washout():
     m = _parse_benchmark_metrics(single)
     assert m == {"precision": 1.0, "recall": 1.0, "f1": 1.0}
 
-    # Aggregated table with ± stddev — first percentage per row.
+    # Aggregated table with ± stddev, first percentage per row.
     agg = "| Precision | 87.4% ± 2.1% |\n| Recall | 73.6% ± 3.8% |\n| F1 | 79.9% ± 2.6% |\n"
     m = _parse_benchmark_metrics(agg)
     assert m["precision"] == 0.874 and m["recall"] == 0.736 and m["f1"] == 0.799
@@ -162,7 +162,7 @@ def test_benchmark_run_regenerates_and_returns_fresh(api_client, monkeypatch):
     web = tiers["native-controlled"]
     assert web["metrics"] == {"precision": 1.0, "recall": 1.0, "f1": 1.0}
     # HEAVEN's version is stamped into the header (removes the "which v1.0?"
-    # ambiguity — that v1.0 is the target app's, not HEAVEN's).
+    # ambiguity, that v1.0 is the target app's, not HEAVEN's).
     assert web["markdown"].splitlines()[0].startswith("# Benchmark: HEAVEN v")
     assert web["generated_at"]
     assert tiers["native-controlled-api"]["metrics"] == {"precision": 1.0, "recall": 1.0, "f1": 1.0}
@@ -172,7 +172,7 @@ def test_update_engagement_details_endpoint(api_client, monkeypatch):
     """PATCH /api/engagement edits Client / SOW; omitted fields are preserved."""
     monkeypatch.setenv("HEAVEN_ENGAGEMENT", "patchtest")
 
-    # Client-only edit — value is trimmed and internal whitespace collapsed.
+    # Client-only edit, value is trimmed and internal whitespace collapsed.
     r = api_client.patch("/api/engagement", json={"client": "  ACME   Corp "})
     assert r.status_code == 200, r.text
     assert r.json()["engagement"]["client"] == "ACME Corp"
@@ -184,7 +184,7 @@ def test_update_engagement_details_endpoint(api_client, monkeypatch):
     assert eng["client"] == "ACME Corp"
     assert eng["statement_of_work"] == "SOW-2026-001"
 
-    # An empty body is rejected — nothing to change.
+    # An empty body is rejected, nothing to change.
     assert api_client.patch("/api/engagement", json={}).status_code == 422
 
 
@@ -321,7 +321,7 @@ def test_prove_unknown_finding_returns_404(api_client):
 def test_train_priors_with_no_data_returns_422(api_client, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)         # force empty engagements/ directories
     r = api_client.post("/api/priors/train")
-    # 422 when no DBs found, 500 if subsystem missing — both prove the route registered
+    # 422 when no DBs found, 500 if subsystem missing, both prove the route registered
     assert r.status_code in (422, 500), r.text
 
 

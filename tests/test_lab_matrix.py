@@ -4,7 +4,7 @@
     reproducible vulnerable lab for its domain, and its label promises exactly
     what it delivers.
 
-These tests fail the build the moment that drifts — a mode with no lab, a GREEN
+These tests fail the build the moment that drifts, a mode with no lab, a GREEN
 claim pointing at a lab artifact that was moved or deleted, a hardware/agent-
 gated mode quietly claiming it is proven, or an exploit added to the corpus with
 no proving lab recorded.
@@ -30,7 +30,7 @@ def test_every_scan_mode_is_documented():
 
 def test_green_modes_point_at_a_real_lab():
     """A GREEN mode must be anchored to something real: an in-repo lab artifact
-    that exists on disk, or a concrete external target — never an empty claim."""
+    that exists on disk, or a concrete external target, never an empty claim."""
     for mode in ScanMode:
         for lab in labs.mode_labs(mode):
             if lab.status != labs.GREEN:

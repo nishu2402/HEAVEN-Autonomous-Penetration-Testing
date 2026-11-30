@@ -93,7 +93,7 @@ def throttle_disabled() -> bool:
 # A request that acquires a slot but never releases it (a hard task-cancellation
 # that skips aiohttp's exception trace) would leak concurrency for the life of
 # the scan. We defend against that by timestamping every in-flight slot and
-# reclaiming any older than this ceiling — comfortably longer than any real
+# reclaiming any older than this ceiling, comfortably longer than any real
 # request timeout, so a live request is never reclaimed, but a genuinely leaked
 # slot frees within a few minutes.
 _STALE_SLOT_SECONDS = 180.0
@@ -122,7 +122,7 @@ class _HostState:
         self._next_id = 0
         self._last_distress = 0.0
         # Distress is noisy: one stray timeout on an inherently-slow-but-healthy
-        # host is not "overwhelmed". Back off only when distress is SUSTAINED —
+        # host is not "overwhelmed". Back off only when distress is SUSTAINED,
         # a leaky-bucket failure detector. Each distress signal adds 1, each
         # clean response drains 1; the cap is cut only when the bucket fills.
         self._distress_threshold = max(1, _env_int("HEAVEN_THROTTLE_DISTRESS", 3))
@@ -197,7 +197,7 @@ class _HostState:
             elif (not distress and self.step > 0 and self.limit < self.max and saturating
                   and (time.monotonic() - self._last_distress) >= self.grow_freeze):
                 # Only grow when we were actually saturating the cap and the host
-                # has been clean for a while — no runaway growth on light load.
+                # has been clean for a while, no runaway growth on light load.
                 self.limit = min(float(self.max), self.limit + self.step)
             # Wake enough waiters to fill the (possibly changed) headroom.
             free = max(1, int(self.limit)) - len(self._tickets)
@@ -237,7 +237,7 @@ def _reset_registry() -> None:
 # ── distress classification ─────────────────────────────────────────────────
 # Only signals that genuinely mean "the server is struggling" back the scan off.
 # A 500 from a fuzz payload, an SSL error on an https probe, or a connection
-# refused on a closed port are normal scanning noise, NOT distress — treating
+# refused on a closed port are normal scanning noise, NOT distress, treating
 # them as such would throttle healthy targets for doing their job.
 _DISTRESS_STATUS = frozenset({429, 503})
 
@@ -295,7 +295,7 @@ def throttle_trace_config() -> Optional[Any]:
         context._heaven_ticket = None
         try:
             await state.release(ticket, distress)
-        except Exception:  # noqa: BLE001 — releasing a slot must never break a scan
+        except Exception:  # noqa: BLE001 - releasing a slot must never break a scan
             logger.debug("throttle release failed", exc_info=True)
 
     async def on_request_end(session, context, params):  # noqa: ANN001

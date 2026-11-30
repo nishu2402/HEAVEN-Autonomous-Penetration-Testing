@@ -1,5 +1,5 @@
 """
-HEAVEN — Async Web Crawler
+HEAVEN: Async Web Crawler
 Maps endpoints, extracts JS files, identifies input vectors, and fingerprints technology.
 """
 
@@ -21,8 +21,8 @@ logger = get_logger("recon.web")
 
 # ── Session-destroying URLs ────────────────────────────────────────────────
 # An authenticated crawler that follows a logout link logs ITSELF out: the
-# server tears down the session, and every subsequent request — plus every other
-# scanner that shares the same session (injection / fuzzer / auth) — is then
+# server tears down the session, and every subsequent request, plus every other
+# scanner that shares the same session (injection / fuzzer / auth), is then
 # bounced to the login page. Coverage and detection silently collapse, and
 # because requests fire concurrently, *whether* the logout lands before or after
 # a given scanner is timing-dependent → non-deterministic, unreproducible scans.
@@ -59,7 +59,7 @@ def _canonical_link(url: str) -> str:
     so ``page.php#section-a`` and ``page.php#section-b`` are the SAME server
     resource. Without stripping it, a page whose body links to many in-page
     anchors (phpinfo's ~40 ``#module_*`` table-of-contents links are the classic
-    case) is crawled — and then fully re-scanned by every downstream web audit —
+    case) is crawled, and then fully re-scanned by every downstream web audit,
     once per fragment, burning the scan budget and risking duplicate findings
     keyed on the fragmented URL. The HTTP crawler cannot render a client-side
     route anyway, so it strips every fragment, hash-routes included.
@@ -74,7 +74,7 @@ def _canonical_link_spa(url: str) -> str:
     (``#/path`` or ``#!path``): a rendering crawler navigates those to genuinely
     distinct SPA views (``#/admin`` vs ``#/search`` are different pages), so
     collapsing them would lose coverage. A plain same-page anchor (``#section``)
-    renders nothing new, so it still collapses — the phpinfo dedup still applies.
+    renders nothing new, so it still collapses, the phpinfo dedup still applies.
     """
     frag = urldefrag(url).fragment
     if frag.startswith("/") or frag.startswith("!"):
@@ -135,7 +135,7 @@ JS_ENDPOINT_PATTERNS = [
 # browser, so this static (aiohttp) crawler sees only the empty shell and misses
 # the real endpoint surface. Detecting a framework marker in the shell lets
 # ``crawl_targets`` escalate to the Playwright renderer (``crawl_url_js``), which
-# executes the JS and enumerates the rendered surface — the endpoints downstream
+# executes the JS and enumerates the rendered surface, the endpoints downstream
 # injection / XSS / access-control scanners would otherwise never receive. Each
 # marker is a literal substring a real SPA shell emits (not inferred), so the
 # escalation is evidence-gated, never speculative.
@@ -247,7 +247,7 @@ def _ensure_chromium_once() -> bool:
         else:
             logger.warning("On-demand Playwright provisioning failed: %s", detail)
         return bool(ok)
-    except Exception as exc:  # noqa: BLE001 — provisioning must never break a scan
+    except Exception as exc:  # noqa: BLE001 - provisioning must never break a scan
         logger.warning("On-demand Playwright provisioning error: %s", exc)
         return False
 
@@ -262,14 +262,14 @@ def _spa_render_gap_note(
     Emitted (never a finding) in two cases: a JS framework is detected but no
     headless browser is available (``browser_failed=False``), or a browser WAS
     reported available but the render actually failed and static JS recovery also
-    came up empty (``browser_failed=True``) — the dangerous case, because the app
+    came up empty (``browser_failed=True``), the dangerous case, because the app
     looks 'clean' when really its client-rendered surface was never reached. The
     recovered counts make the honest state explicit either way."""
     fw = ", ".join(frameworks) if frameworks else "SPA"
     if browser_failed:
         impact = (f"{fw} detected. A headless-browser render was attempted but FAILED "
                   f"and static JS recovery found {recovered_endpoints} endpoint(s) / "
-                  f"{recovered_vectors} vector(s) — the client-rendered attack surface "
+                  f"{recovered_vectors} vector(s), the client-rendered attack surface "
                   "was likely NOT reached, so findings are probably UNDER-REPORTED")
         remediation = ("repair the Playwright browser: `heaven install-tools` (or "
                        "`playwright install chromium`); a JS SPA scanned without a "
@@ -311,7 +311,7 @@ TECH_FINGERPRINTS = {
 # segments (numeric, ISO date, hex/hash, uuid) and query VALUES collapsed, so every
 # page of one regenerating template shares a single key. Only data-shaped segments
 # collapse, so a NAMED route (/admin, /api/users, /login) always keeps its own
-# template and is never capped — distinct endpoints are always admitted. A
+# template and is never capped, distinct endpoints are always admitted. A
 # template's first _MAX_URLS_PER_TEMPLATE pages already characterise its surface
 # (they are one code path), and id-range walking is the idor scanner's job, not the
 # crawler's, so the cap is recall-safe while it denies a trap its budget monopoly.
@@ -384,7 +384,7 @@ async def crawl_url(
             if current_url in visited or depth > max_depth:
                 continue
             if _is_session_destroying(current_url):
-                # Never fetch a logout/session-kill URL — it would end the
+                # Never fetch a logout/session-kill URL, it would end the
                 # authenticated session for this crawl and every scanner sharing it.
                 continue
             visited.add(current_url)
@@ -527,15 +527,15 @@ async def extract_js_endpoints(js_urls: list[str], timeout: float = 10.0) -> lis
 
 
 # ── Static SPA request-surface recovery (NO browser required) ───────────────
-# A JS-rendered app's real attack surface — the endpoints it calls and the
-# PARAMETERS it sends — is written into its JavaScript bundles as string and
+# A JS-rendered app's real attack surface, the endpoints it calls and the
+# PARAMETERS it sends, is written into its JavaScript bundles as string and
 # object literals. A DOM render (Playwright) recovers this by *executing* the
 # app, but that needs the ~150 MB Chromium bundle. This analyser recovers the
 # same request surface in pure Python: fetch the bundles, read the literals. So
-# a JS app's attack surface is NEVER gated on that download — the browser render
+# a JS app's attack surface is NEVER gated on that download, the browser render
 # becomes a higher-fidelity superset, not a precondition. It reports only what
 # the source literally constructs (same-origin endpoints, real payload keys) and
-# emits ``input_vectors`` — never a finding: the downstream injection / API /
+# emits ``input_vectors``, never a finding: the downstream injection / API /
 # access-control scanners still actively confirm every candidate.
 _JS_SURFACE_MAX_BUNDLES = 50
 _JS_SURFACE_MAX_BYTES = 2_000_000       # bound regex time on huge minified bundles
@@ -545,7 +545,7 @@ _JS_SURFACE_MAX_PARAMS = 25
 # Calls whose URL (and often method) can be read straight from the source. Each
 # yields (explicit_method_or_None, raw_url). ``resolve_js_endpoint`` then keeps
 # only same-origin, non-asset paths, so a bare word / MIME type / CDN asset /
-# template literal (``${…}``) is dropped — the surface stays same-origin + real.
+# template literal (``${…}``) is dropped, the surface stays same-origin + real.
 _JS_FETCH_RE = re.compile(r"""\bfetch\(\s*['"]([^'"\s]+)['"]""", re.IGNORECASE)
 _JS_METHODCALL_RE = re.compile(
     r"""[\w$.]*\.(get|post|put|delete|patch)\(\s*['"]([^'"\s]+)['"]""", re.IGNORECASE)
@@ -554,14 +554,14 @@ _JS_XHR_OPEN_RE = re.compile(
     re.IGNORECASE)
 _JS_URLKEY_RE = re.compile(r"""\b(?:url|endpoint)\s*:\s*['"](/[^'"\s]+)['"]""", re.IGNORECASE)
 
-# Payload objects whose KEYS are real request parameters — the app's own API
+# Payload objects whose KEYS are real request parameters, the app's own API
 # contract, which survives minification because the server expects those exact
 # names (variable names get mangled; contract keys cannot). Restricted to a flat
 # ``{…}`` (no nested braces) so extraction is bounded and low-noise.
 _JS_PAYLOAD_RE = re.compile(
     r"""(?:JSON\.stringify\(\s*\{([^{}]*)\}"""       # group 1: JSON.stringify({...})
     r"""|(?:body|data|params)\s*:\s*\{([^{}]*)\}"""  # group 2: body/data/params: {...}
-    r"""|,\s*\{([^{}]*)\})""",                       # group 3: positional data arg — $.post(u,{...})
+    r"""|,\s*\{([^{}]*)\})""",                       # group 3: positional data arg, $.post(u,{...})
     re.IGNORECASE)
 _JS_KEY_RE = re.compile(r"""['"]?([A-Za-z_$][\w$]*)['"]?\s*:""")
 _JS_SHORTHAND_RE = re.compile(r"""(?:^|,)\s*([A-Za-z_$][\w$]*)\s*(?=[,}]|$)""")
@@ -622,12 +622,12 @@ async def extract_js_surface(
 
     Fetches each bundle and reconstructs the HTTP calls the app makes at runtime:
     the endpoint URL, its method, and the body / query parameter names. These are
-    the input vectors a DOM render would surface via rendered forms — recovered
+    the input vectors a DOM render would surface via rendered forms, recovered
     here without the ~150 MB browser download, so the JS-rendered attack surface
     is never quietly missed on a host that lacks Chromium. Only endpoints that
     carry at least one parameter are returned (a bare URL is already covered by
     :func:`extract_js_endpoints`); the result is additive and deduped. Never
-    raises for a single bad bundle — a fetch/parse error skips that bundle only.
+    raises for a single bad bundle, a fetch/parse error skips that bundle only.
     """
     import aiohttp
 
@@ -645,11 +645,11 @@ async def extract_js_surface(
                     if resp.status != 200:
                         continue
                     # Never re-mine an HTML shell a server hands back for an
-                    # unknown ".js" path — only real scripts (or untyped bodies).
+                    # unknown ".js" path, only real scripts (or untyped bodies).
                     if "html" in resp.headers.get("Content-Type", "").lower():
                         continue
                     content = (await resp.text(errors="replace"))[:_JS_SURFACE_MAX_BYTES]
-            except Exception as e:  # noqa: BLE001 — one bad bundle must not abort the rest
+            except Exception as e:  # noqa: BLE001 - one bad bundle must not abort the rest
                 logger.debug(f"JS surface fetch error for {js_url}: {e}")
                 continue
 
@@ -662,7 +662,7 @@ async def extract_js_surface(
                 params = _params_from_window(window)
                 q_params = [k for k, _ in parse_qsl(urlsplit(resolved).query)]
                 if not params and not q_params:
-                    continue  # bare URL — already covered by extract_js_endpoints
+                    continue  # bare URL, already covered by extract_js_endpoints
                 inline = _JS_INLINE_METHOD_RE.search(window)
                 method = (explicit_method or (inline.group(1) if inline else None)
                           or ("POST" if _JS_BODY_HINT_RE.search(window) else "GET")).upper()
@@ -749,7 +749,7 @@ async def crawl_targets(urls: list[str], stealth_level: str = "normal",
         return {"endpoints": [], "js_endpoints": [], "input_vectors": 0}
 
     # Resolve the FULL profile for this level (timing + concurrency), not a bare
-    # EvasionProfile(stealth_level=…) — the bare form leaves every delay at 0 and
+    # EvasionProfile(stealth_level=…), the bare form leaves every delay at 0 and
     # would make stealth a no-op for the crawl.
     profile = profile_for(stealth_level)
     engine = EvasionEngine(profile)
@@ -770,14 +770,14 @@ async def crawl_targets(urls: list[str], stealth_level: str = "normal",
         # from the static shell crawl. We recover that surface in two layers,
         # additive and deduped:
         #   (1) STATIC (always, no browser): mine the JS bundles for the app's
-        #       request surface — endpoints + methods + PARAMETERS — in pure
+        #       request surface, endpoints + methods + PARAMETERS, in pure
         #       Python. This is what a DOM render would expose via rendered forms,
         #       recovered with NO 150 MB download, so the surface is never gated
         #       on an optional dependency.
         #   (2) RENDER (superset, when a browser is present or opted in): execute
         #       the app for the highest-fidelity DOM enumeration.
         # When no browser is available the static layer has already done the
-        # recovery, so we DISCLOSE only the residual (DOM-only) gap — never a
+        # recovery, so we DISCLOSE only the residual (DOM-only) gap, never a
         # silent no-op, and never a hard dependency.
         if _endpoints_look_spa(eps):
             frameworks = sorted({t for e in eps for t in e.technologies if t in _SPA_TECHS})
@@ -810,7 +810,7 @@ async def crawl_targets(urls: list[str], stealth_level: str = "normal",
                             "SPA static analysis on %s: +%d endpoints, +%d input "
                             "vectors recovered from JS bundles without a browser",
                             url, static_endpoints, static_vectors)
-                except Exception as exc:  # noqa: BLE001 — recovery must never break the crawl
+                except Exception as exc:  # noqa: BLE001 - recovery must never break the crawl
                     logger.debug(f"SPA static analysis skipped for {url}: {exc}")
 
             # (2) Optional higher-fidelity DOM render.
@@ -834,7 +834,7 @@ async def crawl_targets(urls: list[str], stealth_level: str = "normal",
                     logger.debug(f"SPA render skipped for {url}: {exc}")
             if not ready:
                 # No browser: the static pass already recovered the request surface.
-                # Disclose only the residual DOM-only gap (info, not warning — this
+                # Disclose only the residual DOM-only gap (info, not warning, this
                 # is reduced fidelity, not a missed surface) with the one-command arm.
                 logger.info(
                     "SPA framework(s) %s on %s analysed statically (+%d endpoints, "
@@ -844,7 +844,7 @@ async def crawl_targets(urls: list[str], stealth_level: str = "normal",
                 coverage_notes.append(
                     _spa_render_gap_note(url, frameworks, static_endpoints, static_vectors))
             elif (static_endpoints + static_vectors + render_new + render_vectors) == 0:
-                # A browser was ready but the SPA yielded NO surface beyond the shell —
+                # A browser was ready but the SPA yielded NO surface beyond the shell,
                 # whether the render raised (render_failed) or returned nothing, and
                 # static JS recovery came up empty too. This is the silent-miss case:
                 # without this note a JS app that was never really reached looks

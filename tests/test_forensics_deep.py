@@ -54,7 +54,7 @@ def test_decode_jwt_alg_none_finding():
 def test_decode_decompression_bomb_is_rejected():
     bomb = gzip.compress(b"\x00" * (40 * 1024 * 1024))
     r = smart_decode(base64.b64encode(bomb).decode())
-    # The oversized inflate must be refused — no gzip-expanded decoding surfaces.
+    # The oversized inflate must be refused, no gzip-expanded decoding surfaces.
     assert not any("gzip" in d["scheme"] for d in r["decodings"])
     assert json.dumps(r)                            # still JSON-serialisable
 
@@ -270,7 +270,7 @@ def test_report_render_pdf_escapes_injection():
 
     from heaven.forensics.report import render_pdf
     # A finding whose title contains reportlab markup must not break the build or
-    # inject markup — it renders as literal text.
+    # inject markup, it renders as literal text.
     result = {"kind": "binary", "findings": [
         {"severity": "info", "title": "<font color='red'>x</font> & <b>y</b>",
          "description": "<para>z</para>"}], "report": {}}

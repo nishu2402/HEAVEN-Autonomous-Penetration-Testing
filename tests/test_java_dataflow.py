@@ -216,7 +216,7 @@ def _crypto_src(algo_default: str, sink: str = "MessageDigest") -> str:
 
 def test_config_resolver_flags_weak_from_properties(tmp_path):
     # A different key name ("digest.algo") and a different weak algorithm (SHA-1)
-    # than the benchmark uses — proves general config resolution, not a hardcode.
+    # than the benchmark uses, proves general config resolution, not a hardcode.
     (tmp_path / "app.properties").write_text("digest.algo=SHA-1\n")
     props = jd.load_properties(str(tmp_path))
     src = _crypto_src("SHA-256")   # the code default is strong; config wins

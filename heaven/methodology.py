@@ -1,17 +1,17 @@
-"""HEAVEN — methodology coverage (single source of truth for CLI / API / UI).
+"""HEAVEN: methodology coverage (single source of truth for CLI / API / UI).
 
 The docs under ``docs/methodology/*.md`` map every control or test of an
 industry standard to the HEAVEN detector module that provides evidence for it.
 Two families are covered by the exact same machinery:
 
-  • **Pen-test methodologies** — OWASP WSTG, NIST SP 800-115, PTES — mapped
+  • **Pen-test methodologies**, OWASP WSTG, NIST SP 800-115, PTES, mapped
     per test ID.
-  • **Compliance / control frameworks** — Cyber Essentials (+ Plus),
+  • **Compliance / control frameworks**, Cyber Essentials (+ Plus),
     ISO/IEC 27001:2022, PCI DSS v4.0.1, CIS Controls v8.1, NIST CSF 2.0,
-    SOC 2 — mapped per control, with governance/physical controls a remote
+    SOC 2, mapped per control, with governance/physical controls a remote
     scanner cannot evidence honestly marked ``(organizational)`` / ``(manual)``.
 
-Historically the web UI just dumped that Markdown, so the page was static — the
+Historically the web UI just dumped that Markdown, so the page was static, the
 same reference table regardless of what you actually scanned.
 
 This module turns those docs into *live* data:
@@ -26,7 +26,7 @@ This module turns those docs into *live* data:
    (``heaven.vulnscan.injection_scanner`` …); we map each finding's
    ``vuln_type`` to the same detector token, so a row lights up **only** when
    the detector it lists actually produced a finding in this engagement. No
-   fabricated coverage — a row is "exercised" iff its own scanner fired.
+   fabricated coverage, a row is "exercised" iff its own scanner fired.
 
 CLI (``heaven methodology coverage``), the API (``/api/methodology``) and the
 React page all consume this one module, so the three stay in sync by
@@ -49,10 +49,10 @@ STANDARD_META: dict[str, dict[str, str]] = {
     "owasp_testing_guide": {"title": "OWASP Testing Guide", "sub": "WSTG v4.2"},
     "nist_800_115": {"title": "NIST SP 800-115", "sub": "Technical assessment"},
     "ptes": {"title": "PTES", "sub": "Execution standard"},
-    # Compliance / control frameworks (per-control coverage — a control lights
+    # Compliance / control frameworks (per-control coverage, a control lights
     # up when the HEAVEN detector that provides external evidence for it fired).
-    "cyber_essentials": {"title": "Cyber Essentials", "sub": "NCSC v3.3 · 5 controls"},
-    "cyber_essentials_plus": {"title": "Cyber Essentials Plus", "sub": "NCSC v3.3 · hands-on audit"},
+    "cyber_essentials": {"title": "Cyber Essentials", "sub": "NCSC v3.3 Danzell · 5 controls"},
+    "cyber_essentials_plus": {"title": "Cyber Essentials Plus", "sub": "NCSC v3.3 Danzell · hands-on audit"},
     "iso_27001": {"title": "ISO/IEC 27001:2022", "sub": "Annex A · Amd 1:2024"},
     "pci_dss": {"title": "PCI DSS v4.0.1", "sub": "12 requirements"},
     "cis_controls_v8": {"title": "CIS Controls v8.1", "sub": "18 safeguards"},
@@ -66,7 +66,7 @@ STANDARD_META: dict[str, dict[str, str]] = {
 # coverage cells (`heaven.vulnscan.injection_scanner`, `.../ssl_scanner.py`),
 # so a plain substring test lights the right rows. Aliases (sqli, cmdi …) are
 # included so display-form vuln types resolve too. Unmapped types simply don't
-# light a row — that is honest, not a bug.
+# light a row, that is honest, not a bug.
 VULN_MODULE: dict[str, tuple[str, ...]] = {
     # Injection family
     "sql_injection": ("injection_scanner",),
@@ -253,7 +253,7 @@ VULN_MODULE: dict[str, tuple[str, ...]] = {
 
 # Open-ended finding families whose exact slug is generated at runtime (e.g.
 # SAST emits ``sast_<rule>``), so a fixed dict can't enumerate them. Matched by
-# prefix only after an exact ``VULN_MODULE`` lookup misses — each maps to a
+# prefix only after an exact ``VULN_MODULE`` lookup misses, each maps to a
 # single real detector, so there is no over-claim.
 _PREFIX_MODULE: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("sast_", ("sast_runner",)),
@@ -270,13 +270,13 @@ _PREFIX_MODULE: tuple[tuple[str, tuple[str, ...]], ...] = (
 # The historical VULN_MODULE above under-mapped HEAVEN's real coverage: several
 # scanners that run on every web scan (``web_fuzzer``, ``misconfig_scanner``,
 # ``auth_scanner``, ``anomaly_probe``) emit confirmation-based findings whose
-# vuln_type slugs were never mapped to a module token — so their findings lit no
+# vuln_type slugs were never mapped to a module token, so their findings lit no
 # methodology row. Every slug below was verified against the ``_finding(...)`` /
 # ``category=`` call that actually produces it; each maps ONLY to the module that
 # genuinely emits it, so nothing is over-claimed. Merged as a UNION into
 # VULN_MODULE (extending, never replacing, the historical tuples).
 _ADDITIONAL_EMITTERS: dict[str, tuple[str, ...]] = {
-    # heaven.vulnscan.web_fuzzer — HTTP methods, verb tampering, host header,
+    # heaven.vulnscan.web_fuzzer, HTTP methods, verb tampering, host header,
     # 403/auth bypass, cache poisoning, smuggling, HPP, deserialization, etc.
     "xst_trace_enabled": ("web_fuzzer",),
     "http_trace_enabled": ("web_fuzzer",),
@@ -297,7 +297,7 @@ _ADDITIONAL_EMITTERS: dict[str, tuple[str, ...]] = {
     "xml_accepted": ("web_fuzzer",),
     "ssi_injection": ("web_fuzzer",),
     "smtp_header_injection": ("web_fuzzer",),
-    # heaven.vulnscan.misconfig_scanner — CORS, cookies, headers, redirect, JWT,
+    # heaven.vulnscan.misconfig_scanner, CORS, cookies, headers, redirect, JWT,
     # server-banner, GraphQL, plus the new client/session config probes.
     "cors_misconfig": ("misconfig_scanner", "safe_validator", "advanced_attacks"),
     "insecure_cookie": ("misconfig_scanner", "auth_scanner"),
@@ -314,7 +314,7 @@ _ADDITIONAL_EMITTERS: dict[str, tuple[str, ...]] = {
     "session_token_in_url": ("misconfig_scanner",),
     "padding_oracle": ("misconfig_scanner",),
     "long_session_timeout": ("misconfig_scanner",),
-    # heaven.vulnscan.auth_scanner — lockout, CSRF, session fixation, password
+    # heaven.vulnscan.auth_scanner, lockout, CSRF, session fixation, password
     # policy, session-id entropy, cookies, OAuth, registration/logout surrogates.
     "account_lockout_detected": ("auth_scanner",),
     "no_account_lockout": ("auth_scanner",),
@@ -327,16 +327,16 @@ _ADDITIONAL_EMITTERS: dict[str, tuple[str, ...]] = {
     "csrf_missing_token": ("auth_scanner", "advanced_attacks"),
     "oauth_open_redirect": ("auth_scanner",),
     "oauth_state_reflected": ("auth_scanner",),
-    # heaven.vulnscan.oauth_scanner — OAuth/OIDC/SAML flow-abuse (account takeover)
+    # heaven.vulnscan.oauth_scanner, OAuth/OIDC/SAML flow-abuse (account takeover)
     "oauth_implicit_flow_enabled": ("oauth_scanner",),
     "oauth_pkce_not_advertised": ("oauth_scanner",),
     "oauth_ropc_enabled": ("oauth_scanner",),
     "oauth_redirect_uri_bypass": ("oauth_scanner", "auth_scanner"),
     "password_reset_host_poisoning": ("oauth_scanner",),
     "saml_assertion_signing_not_enforced": ("oauth_scanner",),
-    # heaven.vulnscan.advanced_attacks — true single-packet race
+    # heaven.vulnscan.advanced_attacks, true single-packet race
     "race_condition_limit_overrun": ("advanced_attacks",),
-    # heaven.vulnscan.logic_scanner — business-logic abuse
+    # heaven.vulnscan.logic_scanner, business-logic abuse
     "numeric_tampering": ("logic_scanner",),
     "workflow_step_skip": ("logic_scanner",),
     "session_fixation": ("auth_scanner",),
@@ -350,7 +350,7 @@ _ADDITIONAL_EMITTERS: dict[str, tuple[str, ...]] = {
     "weak_logout": ("auth_scanner",),
     "security_question_reset": ("auth_scanner",),
     "alt_channel_auth_weakness": ("auth_scanner", "api_scanner"),
-    # heaven.vulnscan.anomaly_probe — LDAP/XPath/NoSQL/SSTI/XXE injection,
+    # heaven.vulnscan.anomaly_probe, LDAP/XPath/NoSQL/SSTI/XXE injection,
     # WebSocket/CSWSH, host-header, prototype pollution, format string, etc.
     "ldap_injection": ("anomaly_probe", "advanced_attacks"),
     "xpath_injection": ("anomaly_probe",),
@@ -366,7 +366,7 @@ _ADDITIONAL_EMITTERS: dict[str, tuple[str, ...]] = {
     "command_injection": ("anomaly_probe", "advanced_attacks", "injection_scanner"),
     "buffer_overflow": ("anomaly_probe",),
     "integer_overflow": ("anomaly_probe",),
-    # heaven.vulnscan.client_audit — static analysis of HTML + inline/linked JS.
+    # heaven.vulnscan.client_audit, static analysis of HTML + inline/linked JS.
     "source_comment_disclosure": ("client_audit",),
     "dom_xss_sink": ("client_audit", "injection_scanner"),
     "insecure_postmessage": ("client_audit",),
@@ -375,18 +375,31 @@ _ADDITIONAL_EMITTERS: dict[str, tuple[str, ...]] = {
     "css_injection": ("client_audit",),
     "client_resource_manipulation": ("client_audit",),
     "flash_crossdomain": ("client_audit", "misconfig_scanner"),
-    # heaven.vulnscan.injection_scanner — stored XSS (inject + refetch).
+    # heaven.vulnscan.injection_scanner, stored XSS (inject + refetch).
     "xss_stored": ("injection_scanner",),
     # request smuggling is emitted by both the fuzzer and advanced_attacks.
     "request_smuggling": ("web_fuzzer", "advanced_attacks"),
     # architecture inventory surrogate (INFO-10).
     "architecture_map": ("adaptive_intel", "inventory"),
-    # heaven.recon.firewall_detector — perimeter firewall / IDS-IPS / tarpit / WAF
+    # heaven.recon.firewall_detector, perimeter firewall / IDS-IPS / tarpit / WAF
     # classification from filtered-vs-closed tallies. Real, confirmation-based
     # emitter that was never mapped, so its evidence lit NO methodology row. Lights
     # the ruleset-review / identifying-defenses / network-monitoring controls
     # (NIST 800-115 §3.3, PTES defenses, CIS CSC-13, NIST CSF DE.CM, SOC 2 CC7.2).
     "perimeter_defense": ("firewall_detector",),
+    # heaven.vulnscan.injection_scanner (prompt / XSLT / LaTeX injection),
+    # client_audit (DOM clobbering, GWT-RPC surface) and misconfig_scanner
+    # (XS-Leak oracle): the six confirmation-based web/client detectors added in
+    # 4.5. Each slug maps ONLY to the module that actually emits it (verified at
+    # the _add_finding / _finding call site), so a finding lights exactly the
+    # WSTG / compliance rows whose coverage cell already names that module, and
+    # nothing is over-claimed. Without these the detectors' findings lit no row.
+    "prompt_injection": ("injection_scanner",),
+    "xslt_injection": ("injection_scanner",),
+    "latex_injection": ("injection_scanner",),
+    "dom_clobbering": ("client_audit",),
+    "gwt_rpc_surface": ("client_audit",),
+    "xsleak_oracle": ("misconfig_scanner",),
 }
 # UNION-merge into VULN_MODULE (dedup, order-preserving) so historical mappings
 # are extended, never lost.
@@ -608,7 +621,7 @@ def _finding_ref(f: Any) -> dict[str, str]:
     """Compact, serialisable identity for one finding, for the row overlay.
 
     Carries just enough for the Methodology page to show which findings a test
-    exercised and to link straight to the finding detail — id, title, severity,
+    exercised and to link straight to the finding detail, id, title, severity,
     target, vuln_type. Everything degrades to '' when absent (never fabricated).
     """
     return {
@@ -651,7 +664,7 @@ def module_counts(findings: Iterable[Any]) -> dict[str, int]:
 def module_findings(findings: Iterable[Any]) -> dict[str, list[dict[str, str]]]:
     """Detector token → the list of finding refs it produced.
 
-    The per-token companion to :func:`module_counts` — it powers the row-level
+    The per-token companion to :func:`module_counts`, it powers the row-level
     "which findings exercised this test?" overlay. A finding maps to every token
     of its ``vuln_type`` (a finding can name more than one detector), so the same
     ref may appear under several tokens; the row overlay dedups by id.
@@ -676,8 +689,8 @@ def overlay_findings(standards: list[dict[str, Any]], findings: list[Any]) -> di
     # Generous per-row cap: high enough that a real engagement's whole aligned
     # set is shown on the page (the operator asked to see them all here), but
     # still bounded so a pathological run can't bloat the payload. ``findings``
-    # and ``exercised_count`` are kept in lock-step — the count is the number of
-    # DISTINCT findings that lit the row, never a token-hit sum — so the UI never
+    # and ``exercised_count`` are kept in lock-step, the count is the number of
+    # DISTINCT findings that lit the row, never a token-hit sum, so the UI never
     # advertises "+N more" for findings it is actually already showing.
     _MAX_ROW_REFS = 500
 
@@ -688,7 +701,7 @@ def overlay_findings(standards: list[dict[str, Any]], findings: list[Any]) -> di
             cat_ex = 0
             for row in cat["rows"]:
                 cov = row["coverage"]
-                # Attach the concrete findings that lit this row — every ref from
+                # Attach the concrete findings that lit this row, every ref from
                 # a detector token named in the coverage cell, DEDUPED BY IDENTITY
                 # and ordered worst-severity first. A finding can name more than
                 # one detector token that appears in the same coverage cell, so
@@ -742,8 +755,8 @@ def build(findings: Optional[list[Any]] = None,
 
 
 # ── Downloadable coverage report for ONE standard ────────────────────────────
-# The same live matrix the web page shows — coverage rows + which findings each
-# test exercised — rendered as a standalone, printable deliverable so an operator
+# The same live matrix the web page shows, coverage rows + which findings each
+# test exercised, rendered as a standalone, printable deliverable so an operator
 # can hand a client (or auditor) the methodology / compliance coverage for a
 # specific standard. HTML (print-to-PDF), Markdown and JSON.
 

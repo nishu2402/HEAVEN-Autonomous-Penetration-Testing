@@ -1,5 +1,5 @@
 """
-HEAVEN — Database Models (SQLAlchemy 2.0 async)
+HEAVEN: Database Models (SQLAlchemy 2.0 async)
 Mirrors the PostgreSQL schema with full ORM support.
 """
 
@@ -143,7 +143,7 @@ report_format_enum = Enum(
 
 
 # ===========================================================================
-# EXISTING MODELS — preserved exactly
+# EXISTING MODELS, preserved exactly
 # ===========================================================================
 
 class Scan(Base):
@@ -1029,7 +1029,7 @@ class Tag(Base):
 class FindingTag(Base):
     """Junction table linking tags to vulnerabilities or scan_findings.
 
-    ``finding_id`` is an untyped UUID — ``resource_type`` indicates which
+    ``finding_id`` is an untyped UUID, ``resource_type`` indicates which
     table it references (``vulnerability`` or ``scan_finding``).
     """
     __tablename__ = "finding_tags"
@@ -1144,7 +1144,7 @@ class Notification(Base):
 
 
 # ---------------------------------------------------------------------------
-# AuditLog — partitioned table
+# AuditLog, partitioned table
 #
 # PostgreSQL partitioned tables cannot use normal ORM declarative mapping with
 # a single-column primary key when the partition key is also part of the PK.

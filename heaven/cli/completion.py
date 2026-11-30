@@ -1,7 +1,7 @@
-"""HEAVEN — `heaven completion` shell tab-completion.
+"""HEAVEN: `heaven completion` shell tab-completion.
 
 Click can generate completion scripts natively (via the `_HEAVEN_COMPLETE`
-env var), but *installing* the result is the part that trips people up — the
+env var), but *installing* the result is the part that trips people up, the
 syntax differs per shell and, for zsh, the completion directory has to be on
 ``fpath`` **before** ``compinit`` runs. Get that ordering wrong (very easy with
 oh-my-zsh, which runs ``compinit`` for you) and pressing Tab silently does
@@ -16,7 +16,7 @@ So the recommended path is a single, idempotent, do-it-for-me command::
 
 `--install` writes the completion script to ``~/.config/heaven/`` and adds a
 small guarded block to your shell rc (``~/.zshrc`` / ``~/.bashrc``) that sources
-it — ensuring ``compinit`` has run first, so completion actually loads. Re-running
+it, ensuring ``compinit`` has run first, so completion actually loads. Re-running
 is safe (the block is replaced, not duplicated) and the rc is backed up first.
 
 The lower-level forms still work for scripting / packagers::
@@ -51,7 +51,7 @@ _SHELLS = ("bash", "zsh", "fish")            # Click's native completion backend
 # the Click-driven raw-script / hint paths still only understand bash/zsh/fish.
 _ALL_SHELLS = _SHELLS + ("powershell",)
 
-# Guarded block markers — let us find/replace/remove HEAVEN's lines in an rc
+# Guarded block markers, let us find/replace/remove HEAVEN's lines in an rc
 # file without clobbering anything the user put around them. ``#`` is a comment
 # in every target shell *and* in PowerShell, so the same markers work there too.
 _MARK_START = "# >>> heaven completion >>>"
@@ -80,14 +80,14 @@ def _config_dir() -> Path:
 
 
 def _powershell_exe() -> Optional[str]:
-    """The PowerShell executable to drive — pwsh (7+) preferred, else 5.1."""
+    """The PowerShell executable to drive, pwsh (7+) preferred, else 5.1."""
     return shutil.which("pwsh") or shutil.which("powershell")
 
 
 def _script_path(shell: str) -> Path:
     """Standard install location for the generated completion script."""
     if shell == "fish":
-        # fish auto-loads any file in this directory — no rc edit needed.
+        # fish auto-loads any file in this directory, no rc edit needed.
         return Path.home() / ".config" / "fish" / "completions" / "heaven.fish"
     if shell == "powershell":
         return _config_dir() / "completion.ps1"
@@ -97,7 +97,7 @@ def _script_path(shell: str) -> Path:
 def _ps_profile_path() -> Optional[str]:
     """Resolve PowerShell's ``CurrentUserAllHosts`` profile by asking PowerShell.
 
-    Asking the shell itself is the only reliable way — the path differs by OS and
+    Asking the shell itself is the only reliable way, the path differs by OS and
     edition (Windows PowerShell 5.1 → ``Documents\\WindowsPowerShell``, pwsh 7 →
     ``Documents\\PowerShell`` on Windows or ``~/.config/powershell`` on Unix).
     ``-NoProfile`` still populates ``$PROFILE`` (it only skips *loading* it).
@@ -143,7 +143,7 @@ def _rc_block(shell: str) -> str:
     """The guarded block to drop into the rc file (markers included).
 
     For zsh we make sure ``compdef`` exists (i.e. ``compinit`` has run) before
-    sourcing — this is the exact ordering bug that otherwise makes Tab do
+    sourcing, this is the exact ordering bug that otherwise makes Tab do
     nothing. Running ``compinit`` a second time is skipped when a framework
     (oh-my-zsh, prezto, …) already ran it.
     """
@@ -276,7 +276,7 @@ def _generate_script(shell: str) -> str:
 
 
 def _backup_path(rc: Path) -> Path:
-    """Sibling ``<name>.heaven.bak`` — predictable even for dotfiles like
+    """Sibling ``<name>.heaven.bak``, predictable even for dotfiles like
     ``.zshrc`` (``Path.with_suffix`` is unreliable on leading-dot names)."""
     return rc.parent / (rc.name + ".heaven.bak")
 
@@ -329,7 +329,7 @@ def _remove_block(rc: Path, dry_run: bool) -> bool:
 
 
 def _do_install(shell: str, dry_run: bool) -> None:
-    """Write the completion script and wire the shell rc — the one-command path."""
+    """Write the completion script and wire the shell rc, the one-command path."""
     tag = "[cyan]DRY-RUN[/cyan] " if dry_run else ""
     script = _generate_script(shell)
     spath = _script_path(shell)
@@ -342,7 +342,7 @@ def _do_install(shell: str, dry_run: bool) -> None:
         _print(f"[green]✓[/green] wrote completion script → [bold]{spath}[/bold]")
 
     rc_str = _rc_path(shell)
-    if rc_str is None:  # fish — the completions dir is auto-loaded, no rc edit
+    if rc_str is None:  # fish, the completions dir is auto-loaded, no rc edit
         _print(f"[green]✓[/green] fish auto-loads it from {spath}")
         if not dry_run:
             _print("\n[bold]Done![/bold] Open a new terminal (or run "

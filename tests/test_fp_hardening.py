@@ -87,8 +87,8 @@ _EMPTY = _page("")
 
 
 def _cond_is_false(url: str) -> bool:
-    """Evaluate the injected boolean the way a real DB would — by TRUTH VALUE, not
-    by a specific literal — so a faithful oracle fake also handles the scanner's
+    """Evaluate the injected boolean the way a real DB would, by TRUTH VALUE, not
+    by a specific literal, so a faithful oracle fake also handles the scanner's
     literal-swapped variant probes (8=8/8=9, 'zq'='zq'/'zq'='zx'), not just 1=1/1=2.
     """
     import re
@@ -105,7 +105,7 @@ async def test_boolean_sqli_reported_when_reproduced(monkeypatch):
     async def fake_get(session, url, headers=None, timeout=8.0):
         # A real oracle: the baseline (id=1) and any TRUE condition (…AND 1=1,
         # …AND 8=8) return the row; only a FALSE condition (…AND 1=2, …AND 8=9)
-        # hides it — every time, independent of fetch order and of the literal, so
+        # hides it, every time, independent of fetch order and of the literal, so
         # it survives the order-swapped round AND the literal-swapped variant round.
         return 200, (_EMPTY if _cond_is_false(url) else _ROW)
 
@@ -224,7 +224,7 @@ def test_richer_finding_prefers_reviewed_over_higher_raw_confidence():
     raw = {"confidence": 0.9, "evidence": {"payload": "x"}}
     reviewed = {"confidence": 0.55, "confidence_bucket": "low",
                 "fp_check_reasons": ["length_diff_inconclusive"]}
-    # The adjudicated (lower) confidence wins — the downgrade is not reverted.
+    # The adjudicated (lower) confidence wins, the downgrade is not reverted.
     assert _richer_finding(raw, reviewed) is reviewed
     assert _richer_finding(reviewed, raw) is reviewed
 
@@ -262,7 +262,7 @@ def _patch_ssl(monkeypatch, *, tls13, tls12, ciphers, hsts_enabled=True,
 def test_ssl_hsts_short_not_flagged_on_plain_http(monkeypatch):
     # A plain-HTTP port: the HTTPS HEAD never reaches a TLS listener, so
     # _check_hsts returns (False, 0, ...). The max_age=0 must NOT be reported as
-    # "HSTS max-age too short" — HSTS is a TLS-only control and no header was
+    # "HSTS max-age too short", HSTS is a TLS-only control and no header was
     # ever observed. (Regression: the elif branch was ungated and fired 0s.)
     sslmod = _patch_ssl(monkeypatch, tls13=False, tls12=False, ciphers=[],
                         hsts_enabled=False, hsts_max_age=0)
@@ -304,7 +304,7 @@ def test_ssl_no_forward_secrecy_not_flagged_when_enumeration_empty(monkeypatch):
 
 def test_ssl_no_forward_secrecy_still_flagged_on_static_rsa(monkeypatch):
     # A genuine 1.2-only server offering only static-RSA ciphers HAS no forward
-    # secrecy — the true positive must survive the fix.
+    # secrecy, the true positive must survive the fix.
     sslmod = _patch_ssl(monkeypatch, tls13=False, tls12=True,
                         ciphers=["AES128-SHA", "AES256-SHA"])
     res = sslmod._run_ssl_scan("t.example", 443)
@@ -346,7 +346,7 @@ class _HSession:
 
 
 class _ParamSession:
-    """Fake session whose handler sees the injected params/body — for probes that
+    """Fake session whose handler sees the injected params/body, for probes that
     inject via ``params=`` / ``data=`` (SSTI, prototype pollution)."""
     def __init__(self, render):
         self._render = render  # render(inputs: dict) -> (status, body)
@@ -386,7 +386,7 @@ async def test_host_header_injection_needs_reflection_not_just_diff():
 def test_host_header_path_normalization_redirect_is_not_injection():
     """The sole DVWA-benchmark host-header FP: Apache's mod_dir trailing-slash 301
     (GET /config → 301 //<host>/config/) reflects the request Host by server
-    default. It is not an exploitable injection — the client controls its own
+    default. It is not an exploitable injection, the client controls its own
     Host and the redirect target is just the requested path. Only an app redirect
     to a DIFFERENT location (reset link, dashboard) counts."""
     from heaven.vulnscan.web_fuzzer import _is_path_normalization_redirect as norm
@@ -406,7 +406,7 @@ async def test_host_header_mod_dir_normalization_redirect_is_suppressed():
     """The persistent DVWA-benchmark host-header FP: Apache's mod_dir trailing-slash
     301 reflects the injected Host in BOTH the Location header and the auto-
     generated 'moved here' body href. That is server-default normalization of the
-    path the client requested, not an app sink — it must be suppressed even though
+    path the client requested, not an app sink, it must be suppressed even though
     the canary is 'reflected'."""
     from heaven.vulnscan.anomaly_probe import WebAnomalyProbe
     probe = WebAnomalyProbe()
@@ -667,7 +667,7 @@ async def test_prototype_pollution_no_fp_on_reflection():
     import html
     from heaven.vulnscan.anomaly_probe import WebAnomalyProbe
 
-    # App echoes the injected key=value back — reflection, not pollution.
+    # App echoes the injected key=value back, reflection, not pollution.
     def render(inputs):
         v = " ".join(f"{k}={x}" for k, x in inputs.items())
         return 200, f"<html>{html.escape(v)}</html>"
@@ -726,11 +726,11 @@ async def test_smuggling_not_flagged_when_post_route_is_404():
 @pytest.mark.asyncio
 async def test_smuggling_flagged_when_ambiguous_framing_deviates():
     # A server that answers the ambiguous CL+TE / dup-TE POST *differently* from a
-    # well-formed POST is a genuine (weak) smuggling indicator — must still fire.
+    # well-formed POST is a genuine (weak) smuggling indicator, must still fire.
     from heaven.vulnscan.web_fuzzer import _fuzz_request_smuggling
 
     # The ambiguous request must be answered with a *normal* (2xx/3xx) status
-    # that differs from the baseline — genuine divergent handling. A 4xx/5xx
+    # that differs from the baseline, genuine divergent handling. A 4xx/5xx
     # answer is the server *rejecting* the malformed request (hardened, not a
     # smuggling signal) and is asserted separately to NOT fire.
     sess = _SmugSession(normal_post=200, ambiguous_post=301)

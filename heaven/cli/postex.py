@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven postex` advanced post-exploitation commands.
+"""HEAVEN: `heaven postex` advanced post-exploitation commands.
 
 Three subcommands, all SSH-based, read-only, and authorization-gated:
 
@@ -173,7 +173,7 @@ def loot_cmd(host: str, user: str, password: str, key: Optional[str], port: int,
     if stored:
         _print(f"[green]{stored} finding(s) stored in engagement '{engagement}'[/green]")
     if output:
-        # to_dict() is already redacted — safe to write.
+        # to_dict() is already redacted, safe to write.
         Path(output).write_text(json.dumps(result.to_dict(), indent=2))
         _print(f"[green]JSON written (redacted):[/green] {output}")
 

@@ -9,7 +9,7 @@ multi-minute drag instead of a fast fallback:
      ``max_retries=2``, google-genai's default retry set) re-sent each 429,
      honoring the response's multi-second ``Retry-After`` BEFORE the gateway ever
      saw the error;
-  2. even after the gateway fast-failed a 429, the NEXT call round-tripped again —
+  2. even after the gateway fast-failed a 429, the NEXT call round-tripped again,
      dozens of doomed calls back to back.
 
 The fixes, pinned here:
@@ -18,7 +18,7 @@ The fixes, pinned here:
   * the FIRST quota/429 error arms a short cooldown; subsequent calls within the
     window short-circuit straight to their non-LLM fallback with no network call.
     The window is sized from the server's ``Retry-After`` hint when present, else
-    a bounded default, always clamped — and is disabled by
+    a bounded default, always clamped, and is disabled by
     ``HEAVEN_LLM_RATELIMIT_COOLDOWN=0``.
 """
 from __future__ import annotations
@@ -149,7 +149,7 @@ def test_persistent_overload_arms_short_cooldown(monkeypatch) -> None:
     provider is genuinely overloaded right now. Arm a SHORT, self-clearing cooldown
     so a bulk pass short-circuits to its non-LLM fallback instead of hammering a
     provider that cannot answer. The window stays well under the quota cooldown, so
-    interactive use resumes in seconds — and it is NOT the quota breaker (a 504 is
+    interactive use resumes in seconds, and it is NOT the quota breaker (a 504 is
     not a rate limit)."""
     monkeypatch.delenv("HEAVEN_LLM_OVERLOAD_COOLDOWN", raising=False)
     gw = _gw()
@@ -165,7 +165,7 @@ def test_persistent_overload_arms_short_cooldown(monkeypatch) -> None:
 
 def test_deadline_soon_after_429_escalates_to_long_cooldown(monkeypatch) -> None:
     """A 504/DEADLINE_EXCEEDED landing soon after a real 429 is the SAME throttled
-    free tier serving slow deadlines to a bulk pass — not a one-off blip. It must
+    free tier serving slow deadlines to a bulk pass, not a one-off blip. It must
     arm the LONG rate-limit cooldown (default 20s) so the rest of the pass short-
     circuits, instead of the short 8s overload window that keeps expiring and lets
     each slow timeout round-trip (the measured 179s AI-triage burn)."""
@@ -188,7 +188,7 @@ def test_deadline_soon_after_429_escalates_to_long_cooldown(monkeypatch) -> None
 
 
 def test_deadline_without_recent_429_stays_short(monkeypatch) -> None:
-    """A 504 with NO recent 429 is a real transient overload — it must keep the
+    """A 504 with NO recent 429 is a real transient overload, it must keep the
     short 8s cooldown, not escalate. Guards the escalation from over-firing."""
     monkeypatch.delenv("HEAVEN_LLM_OVERLOAD_COOLDOWN", raising=False)
     gw = _gw()
@@ -203,7 +203,7 @@ def test_deadline_without_recent_429_stays_short(monkeypatch) -> None:
 
 def test_overload_retries_are_capped() -> None:
     """An overload/deadline is retried at most ONCE (2 dispatches), not the full
-    budget — an interactive caller fails fast instead of waiting out 3x the timeout."""
+    budget, an interactive caller fails fast instead of waiting out 3x the timeout."""
     gw = _gw()
     calls = {"n": 0}
 
@@ -239,7 +239,7 @@ def test_one_off_overload_self_heals_without_cooldown() -> None:
 
 def test_generic_transient_uses_full_retry_budget() -> None:
     """A non-overload transient error (e.g. connection reset) still gets the full
-    retry budget — the cap is specific to overload/deadline, not all retryables."""
+    retry budget, the cap is specific to overload/deadline, not all retryables."""
     gw = _gw()
     calls = {"n": 0}
 
@@ -267,7 +267,7 @@ def test_rate_limited_property_reflects_breaker_state() -> None:
 
 def test_auth_error_does_not_arm_cooldown() -> None:
     """An auth error fails fast per-call (no Retry-After backoff), so it should not
-    arm the cooldown — only quota/rate-limit errors do."""
+    arm the cooldown, only quota/rate-limit errors do."""
     gw = _gw()
     gw._dispatch = _raise("401 Unauthorized: invalid api key")  # type: ignore[assignment]
     resp = gw.complete(LLMRequest(prompt="a"))

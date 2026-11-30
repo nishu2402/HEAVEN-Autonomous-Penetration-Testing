@@ -19,7 +19,7 @@ export default defineConfig({
     outDir: "dist",
     sourcemap: false,
     // The only large chunk left is three.js (~900 KB), and it is intentionally
-    // off the critical path — lazy-loaded behind a dynamic import (see the
+    // off the critical path, lazy-loaded behind a dynamic import (see the
     // Dashboard's lazy NetworkTopology3D). Limit sits just above it so a NEW
     // oversized chunk in the eager path would still warn.
     chunkSizeWarningLimit: 950,

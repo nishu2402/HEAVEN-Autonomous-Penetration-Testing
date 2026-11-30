@@ -4,7 +4,7 @@
 * Server software-version banner exposure
 * End-of-life / unsupported software (CWE-1104)
 * Network exposure deepening: IPMI RAKP hash-dump, SNMP GETBULK amplification,
-  anonymous-FTP login, RDP-NLA — packet builders, parsers and FP-safety.
+  anonymous-FTP login, RDP-NLA, packet builders, parsers and FP-safety.
 
 Every network probe is exercised offline: the WordPress/banner tests run against
 a local mock HTTP server; the raw-protocol probes are tested for well-formed

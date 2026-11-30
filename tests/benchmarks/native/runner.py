@@ -3,7 +3,7 @@
 The native benchmark drives the REAL crawler + injection / misconfig / out-of-band
 scanners against a faithful, in-process reproduction of DVWA's injection endpoints
 and scores the run with the same precision / recall / F1 metrics layer the Docker
-DVWA benchmark uses. It needs no Docker, no network, and ~1 s to run — so anyone
+DVWA benchmark uses. It needs no Docker, no network, and ~1 s to run, so anyone
 with ``pip install -e ".[dev]"`` can reproduce the headline numbers.
 
 Both the always-on regression test (``test_native_benchmark.py``) and the
@@ -62,13 +62,13 @@ async def _drive(base_url: str) -> tuple[list[dict], float]:
     crawl = await crawl_targets([base_url], stealth_level="aggressive")
     endpoints = crawl.get("endpoints", [])
 
-    # Injection scanner — the classic surface (SQLi/XSS/LFI/cmdi).
+    # Injection scanner, the classic surface (SQLi/XSS/LFI/cmdi).
     urls, forms_by_url = build_injection_targets(endpoints, seed_urls=[base_url])
     inj = await scan_for_injections(urls, forms_by_url=forms_by_url,
                                     stealth_level="aggressive")
 
     # The v1.0 misconfig + out-of-band scanners run over the SAME discovered
-    # surface — param-less routes (/api/data, /login, /xxe/) that the injection
+    # surface, param-less routes (/api/data, /login, /xxe/) that the injection
     # target builder drops are exactly where CORS/JWT/cookie/XXE live, so feed
     # every crawled URL plus the seed. One shared, loopback-bound collaborator
     # observes the SSRF/XXE callbacks; the app reaches it over 127.0.0.1.
@@ -87,7 +87,7 @@ def run_native_benchmark(*, write_report: bool = True) -> NativeBenchmarkRun:
 
     Requires the optional ``[dev]`` extras (flask / bs4 / aiohttp / pyyaml). When
     ``write_report`` is set (the default) a publication-style markdown report is
-    written to ``tests/benchmarks/reports/native_benchmark.md`` — the same file the
+    written to ``tests/benchmarks/reports/native_benchmark.md``, the same file the
     web Benchmark page renders.
     """
     from tests.benchmarks.native.vuln_app import serve
@@ -102,7 +102,7 @@ def run_native_benchmark(*, write_report: bool = True) -> NativeBenchmarkRun:
     findings = [Finding.from_heaven(f) for f in raw_findings]
     result = evaluate(findings, gt, duration_seconds=duration)
     # Stamp HEAVEN's real version into the report title so the header reads
-    # "HEAVEN v<X> vs. heaven-native-vuln-app v<Y>" — the trailing "v1.0" is the
+    # "HEAVEN v<X> vs. heaven-native-vuln-app v<Y>", the trailing "v1.0" is the
     # target app's own version, NOT HEAVEN's, and showing our version removes
     # that ambiguity.
     from heaven import __version__ as _heaven_version

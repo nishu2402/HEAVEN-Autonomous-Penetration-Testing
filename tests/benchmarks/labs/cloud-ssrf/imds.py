@@ -3,7 +3,7 @@
 Serves the real IMDSv1 path layout on 169.254.169.254:80 with INERT placeholder
 credentials (an obviously-fake AKIA... example key, never a real secret). It
 exists only so a server-side-request-forgery in the sibling web app can reach
-"instance metadata" the way it would in a real cloud VM — proving HEAVEN's
+"instance metadata" the way it would in a real cloud VM, proving HEAVEN's
 metadata-SSRF detection end to end. Read-only; nothing here grants any access.
 """
 from http.server import BaseHTTPRequestHandler, HTTPServer

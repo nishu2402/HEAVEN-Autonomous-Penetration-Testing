@@ -2,7 +2,7 @@
 
 A version banner does not prove exploitability (the backport problem), so
 banner-matched CVEs are Potential. This module runs SAFE, read-only behavioural
-probes for a curated set of CVEs and promotes ONLY the ones a probe proves —
+probes for a curated set of CVEs and promotes ONLY the ones a probe proves,
 never fabricating a result, never deleting a finding a probe cannot reach, and
 never probing without authorization. See ``heaven.vulnscan.active_verifier``.
 """
@@ -45,7 +45,7 @@ class _FakeResp:
 
 
 class _FakeSession:
-    """Returns ``body_for(url, headers)`` — lets a test decide per-request."""
+    """Returns ``body_for(url, headers)``, lets a test decide per-request."""
 
     def __init__(self, body_for):
         self._body_for = body_for

@@ -48,7 +48,7 @@ def test_info_severity_finding_is_excluded():
 
 def test_finding_without_severity_is_still_accepted():
     # Findings that legitimately carry no severity field must pass through, as
-    # before — the gate only drops explicitly info/none severities.
+    # before, the gate only drops explicitly info/none severities.
     engine = AttackChainEngine()
     engine.ingest_findings({"vulnerabilities": [
         {"vuln_type": "command_injection", "host": "a", "confidence": 0.9},

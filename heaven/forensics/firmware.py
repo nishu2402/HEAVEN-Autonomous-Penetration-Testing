@@ -1,9 +1,9 @@
-"""HEAVEN — firmware image analysis (pure-Python carving).
+"""HEAVEN: firmware image analysis (pure-Python carving).
 
 Reproduces the CPENT firmware workflow (binwalk-style) without requiring
 binwalk: it scans a firmware ``.bin`` for embedded filesystems / compressed
 blobs by magic signature, extracts printable strings, and hunts for the things
-that make IoT firmware dangerous — hardcoded credentials, private keys, and
+that make IoT firmware dangerous, hardcoded credentials, private keys, and
 default-password config files (the ``romfile.cfg`` class of finding).
 
 If ``binwalk`` is on PATH it is used to enrich the carve; otherwise the
@@ -46,7 +46,7 @@ _VERSION_PATTERNS = [
 _PASSWD_RE = re.compile(
     r"^([a-zA-Z0-9_.\-]{1,32}):(\$[0-9a-z]+\$[^:]+|[A-Za-z0-9./]{13}):", re.M)
 
-# (signature bytes, label) — offsets found anywhere in the image.
+# (signature bytes, label), offsets found anywhere in the image.
 _SIGNATURES: list[tuple[bytes, str]] = [
     (b"\x1f\x8b\x08", "gzip compressed data"),
     (b"\xfd7zXZ\x00", "xz compressed data"),

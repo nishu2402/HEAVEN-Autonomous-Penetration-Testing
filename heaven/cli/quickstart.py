@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven quickstart` : zero → ready in one command.
+"""HEAVEN: `heaven quickstart` : zero → ready in one command.
 
 The single friendliest entry point for a brand-new user. It:
   1. ensures a ``.env`` exists (generating a strong admin password if missing),
@@ -6,7 +6,7 @@ The single friendliest entry point for a brand-new user. It:
   3. prints exactly what to do next (or launches the web UI with ``--serve``).
 
 Everything it does is also doable piecemeal (`heaven init`, `heaven demo`,
-`heaven serve`) — quickstart just chains them so there's nothing to remember.
+`heaven serve`), quickstart just chains them so there's nothing to remember.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def quickstart_cmd(ctx: click.Context, do_serve: bool, no_demo: bool) -> None:
         from heaven.engagement import DEMO_DB_NAME, set_active_engagement
         seeded = seed_demo(resolve_demo_store())["findings"]
         # Point every default reader (web dashboard, `heaven findings`,
-        # `heaven doctor`) at the sample data we just loaded — without this the
+        # `heaven doctor`) at the sample data we just loaded, without this the
         # seeded `demo` DB is orphaned and the "populated dashboard" this command
         # promises opens empty. Mirrors what `heaven demo` does.
         set_active_engagement(DEMO_DB_NAME)

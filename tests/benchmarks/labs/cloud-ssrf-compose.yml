@@ -4,7 +4,7 @@
 # whose subnet is the real link-local metadata range, and a fake EC2 IMDS is
 # pinned to the canonical 169.254.169.254. So when HEAVEN's SSRF validator
 # injects http://169.254.169.254/latest/meta-data/..., the app fetches it
-# server-side and returns recognisable instance-metadata — proving metadata-SSRF
+# server-side and returns recognisable instance-metadata, proving metadata-SSRF
 # detection end to end against a real (if inert) IMDS, not a unit-test double.
 #
 # The IMDS hands back only an INERT placeholder key (AKIA...EXAMPLE); nothing

@@ -128,7 +128,7 @@ def test_high_entropy_blob_is_informational_only():
     body = f"const data = '{blob}';"
     hits = Y.scan_bytes(body)
     sev = {m.rule: m.severity for m in hits}
-    # A random blob is at most informational — never critical/high on its own.
+    # A random blob is at most informational, never critical/high on its own.
     assert all(v == "info" for v in sev.values()), sev
 
 

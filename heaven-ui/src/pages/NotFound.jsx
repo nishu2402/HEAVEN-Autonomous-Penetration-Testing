@@ -1,4 +1,4 @@
-// HEAVEN — 404 catch-all
+// HEAVEN: 404 catch-all
 //
 // Before this, an unknown/old URL rendered a blank content area. Now it shows
 // a clear "page not found" with a way back.

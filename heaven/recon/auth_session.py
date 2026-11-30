@@ -1,5 +1,5 @@
 """
-HEAVEN — Authenticated-scan session
+HEAVEN: Authenticated-scan session
 
 Two input modes for getting past a login wall:
 
@@ -15,7 +15,7 @@ Two input modes for getting past a login wall:
 The active session is exposed as a process-wide singleton (`get_active_session`)
 that the web-crawler, injection-scanner, validator, and dir-fuzzer all read
 when they construct their aiohttp ClientSession. Modules that don't know
-about auth still work — they just get an unauthenticated session.
+about auth still work, they just get an unauthenticated session.
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ class AuthSession:
         if aiohttp is None or not self.cookies:
             return None
         jar = aiohttp.CookieJar(unsafe=True)
-        # unsafe=True lets jar accept cookies for raw IPs / localhost — needed
+        # unsafe=True lets jar accept cookies for raw IPs / localhost, needed
         # for benchmark targets like http://localhost:8080.
         for k, v in self.cookies.items():
             jar.update_cookies({k: v})
@@ -78,7 +78,7 @@ def clear_active_session() -> None:
     set_active_session(None)
 
 
-# ── Second (low-privilege) session — for multi-role Broken Access Control ────
+# ── Second (low-privilege) session, for multi-role Broken Access Control ────
 # The primary session above is the higher-privilege / admin identity the crawler
 # uses. A second, deliberately LOWER-privilege session lets the access-control
 # audit prove that a lower role can reach content the app gates from anonymous
@@ -209,7 +209,7 @@ def build_token_session(spec: dict[str, str]) -> AuthSession:
 
     ``token=`` becomes an ``Authorization: <scheme> <token>`` header; ``header=``
     sets one arbitrary header (``Name: value``). Both may be combined with seeded
-    ``cookies=``. This is how SPAs and APIs carry auth — the scanner modules
+    ``cookies=``. This is how SPAs and APIs carry auth, the scanner modules
     already splat ``headers`` onto every request.
     """
     headers: dict[str, str] = {}
@@ -257,7 +257,7 @@ async def perform_json_login(base_url: str, spec: dict[str, str]) -> AuthSession
                 timeout=aiohttp.ClientTimeout(total=20),
             ) as r:
                 status = r.status
-                # Tolerate a wrong/missing content-type (content_type=None) — many
+                # Tolerate a wrong/missing content-type (content_type=None), many
                 # APIs return application/json without the header set strictly.
                 try:
                     data = await r.json(content_type=None)
@@ -449,7 +449,7 @@ async def perform_form_login(base_url: str, spec: dict[str, str]) -> AuthSession
 
     # Operator-seeded cookies (the `cookies=` spec key) go on AFTER the login
     # succeeded, so a non-auth mode cookie can't mask a failed login above. They
-    # override any same-named cookie the login set — e.g. DVWA's `security=low`.
+    # override any same-named cookie the login set, e.g. DVWA's `security=low`.
     extra = _parse_cookie_pairs(spec.get("cookies", ""))
     if extra:
         cookies.update(extra)
@@ -504,7 +504,7 @@ async def refresh_active_session() -> bool:
 
     Returns ``True`` when the session was renewed, ``False`` when there is no
     remembered login (cookie-file sessions can't be renewed) or the re-login
-    failed. Never raises — a failed renewal must not crash the scan.
+    failed. Never raises, a failed renewal must not crash the scan.
     """
     if _login_memo is None:
         return False
@@ -514,7 +514,7 @@ async def refresh_active_session() -> bool:
         # login fetches a FRESH token (the point of a mid-scan refresh for an
         # expiring JWT); a form login re-posts; a static token rebuilds its header.
         sess = await establish_auth_session(base, spec)
-    except Exception as e:  # noqa: BLE001 — renewal failure must not abort the scan
+    except Exception as e:  # noqa: BLE001 - renewal failure must not abort the scan
         logger.warning(f"session refresh failed: {e}")
         return False
     set_active_session(sess)
@@ -527,7 +527,7 @@ async def refresh_active_session() -> bool:
 def aiohttp_session_kwargs() -> dict[str, Any]:
     """Return kwargs for `aiohttp.ClientSession(**...)` that honour the
     active auth session *and* the configured network egress (proxy/tunnel).
-    Returns an empty dict when neither applies — scanner code can splat this
+    Returns an empty dict when neither applies, scanner code can splat this
     unconditionally.
     """
     out: dict[str, Any] = {}
@@ -536,7 +536,7 @@ def aiohttp_session_kwargs() -> dict[str, Any]:
     try:
         from heaven.net.egress import aiohttp_session_kwargs as _egress_kw
         out.update(_egress_kw())
-    except Exception:  # noqa: BLE001 — egress must never break a scan
+    except Exception:  # noqa: BLE001 - egress must never break a scan
         logger.debug("egress session kwargs unavailable", exc_info=True)
     # Install the global per-target throttle (adaptive per-host concurrency) so
     # every scanner that splats these kwargs is a good citizen against a fragile
@@ -544,7 +544,7 @@ def aiohttp_session_kwargs() -> dict[str, Any]:
     try:
         from heaven.net.throttle import instrument_session_kwargs
         instrument_session_kwargs(out)
-    except Exception:  # noqa: BLE001 — throttle must never break a scan
+    except Exception:  # noqa: BLE001 - throttle must never break a scan
         logger.debug("throttle install unavailable", exc_info=True)
     s = get_active_session()
     if not s:
@@ -552,9 +552,9 @@ def aiohttp_session_kwargs() -> dict[str, Any]:
     # Pass cookies as the session-level `cookies=` dict, NOT a pre-filled
     # cookie_jar. A jar built with `update_cookies({k: v})` (no response_url)
     # leaves the cookies with an empty domain, and aiohttp then never sends
-    # them — so scanners silently hit protected pages UNAUTHENTICATED and find
+    # them, so scanners silently hit protected pages UNAUTHENTICATED and find
     # nothing. The flat `cookies=` dict is attached to every request regardless
-    # of host (works for localhost / IP targets) — the approach the crawler
+    # of host (works for localhost / IP targets), the approach the crawler
     # already uses successfully.
     if s.cookies:
         out["cookies"] = dict(s.cookies)

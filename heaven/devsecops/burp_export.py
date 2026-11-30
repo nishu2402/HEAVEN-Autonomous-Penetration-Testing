@@ -1,5 +1,5 @@
 """
-HEAVEN — Burp Suite Integration Export.
+HEAVEN: Burp Suite Integration Export.
 
 Generates a Burp-importable XML file from engagement findings. Each finding
 becomes a request entry that Burp loads into the Site Map / Repeater for
@@ -141,7 +141,7 @@ def export_burp_xml(findings: Iterable[dict],
         target = (f.get("target") or f.get("target_url")
                   or evidence.get("url") or "")
         if not target.startswith(("http://", "https://")):
-            # Burp needs a full URL — skip findings without one (e.g. internal IPs)
+            # Burp needs a full URL, skip findings without one (e.g. internal IPs)
             continue
 
         parsed = urllib.parse.urlparse(target)
@@ -175,7 +175,7 @@ def export_burp_xml(findings: Iterable[dict],
         raw_request = _build_http_request(method, request_url,
                                            request_headers, request_body)
 
-        # Response data — best-effort from evidence
+        # Response data, best-effort from evidence
         status = int(evidence.get("status", 0) or 0)
         response_body = evidence.get("response_body", "") or evidence.get("response_excerpt", "")
         response_headers = evidence.get("response_headers", {}) or {}

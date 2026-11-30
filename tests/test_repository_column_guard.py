@@ -46,7 +46,7 @@ def test_sql_injection_via_key_is_rejected():
 
 
 def test_columns_are_table_specific():
-    # web_paths has "url"; engagements does not — the guard must not share them.
+    # web_paths has "url"; engagements does not, the guard must not share them.
     _reject_unknown_columns(WebPathRepository, ["url", "http_status"])  # no raise
     with pytest.raises(ValueError):
         _reject_unknown_columns(EngagementRepository, ["url"])

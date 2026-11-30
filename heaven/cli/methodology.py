@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven methodology` (browse pen-test & compliance mappings).
+"""HEAVEN: `heaven methodology` (browse pen-test & compliance mappings).
 
 Covers the pen-test methodologies (OWASP WSTG, NIST SP 800-115, PTES) and the
 compliance/control frameworks (Cyber Essentials + Plus, ISO/IEC 27001:2022,

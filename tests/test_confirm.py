@@ -4,8 +4,8 @@ class honestly.
 The web "Active Confirmation" panel used to call the injection-only exploit
 prover, so any non-injection finding silently returned "Proved: no" with no
 explanation. :func:`heaven.vulnscan.confirm.confirm_finding` now routes each
-finding to the safest applicable live proof — an exploit canary, a CVE probe, an
-HTTP/TLS re-check, or a TCP connect — and returns a structured, honest verdict,
+finding to the safest applicable live proof, an exploit canary, a CVE probe, an
+HTTP/TLS re-check, or a TCP connect, and returns a structured, honest verdict,
 with a manual next step for classes that have no safe automated proof. Every
 probe here is mocked: no live traffic is sent.
 """
@@ -273,4 +273,4 @@ async def test_directly_observed_finding_reports_already_confirmed():
          "target": "example.com", "confidence": 0.95, "evidence": {}}
     out = await confirm_finding(f, authorized=True)
     assert out["status"] == ALREADY_CONFIRMED
-    assert out["proved"] is False  # not a fresh probe — the detection is the proof
+    assert out["proved"] is False  # not a fresh probe, the detection is the proof

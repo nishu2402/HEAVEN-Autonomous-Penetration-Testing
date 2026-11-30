@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven chat`: interactive AI security assistant in the terminal.
+"""HEAVEN: `heaven chat`: interactive AI security assistant in the terminal.
 
 Streams replies token-by-token from whatever provider is configured (a local
 Ollama/OpenAI-compatible model, or a cloud key). Grounds answers in the active
@@ -30,7 +30,7 @@ def _resolve_store(engagement: Optional[str], use_context: bool):
     try:
         from heaven.engagement import EngagementStore
         return EngagementStore(_engagement_db_path(name))
-    except Exception:  # noqa: BLE001 — grounding is optional, never blocks chat
+    except Exception:  # noqa: BLE001 - grounding is optional, never blocks chat
         return None
 
 

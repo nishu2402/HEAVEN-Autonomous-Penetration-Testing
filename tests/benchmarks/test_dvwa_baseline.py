@@ -21,11 +21,11 @@ logs in as admin/password and hands the scan a cookie jar carrying the session
 cookie **and** `security=low` (via `heaven scan --cookie-file <jar>`). The
 authenticated crawl then reaches the /vulnerabilities/* pages and the injection
 scanner detects the SQLi / reflected-XSS / command-injection / LFI there,
-yielding a real recall number — typically ~0.8 of the detection-required set.
+yielding a real recall number, typically ~0.8 of the detection-required set.
 
 An authenticated crawler must never follow a logout link: DVWA's /logout.php
 destroys the shared session server-side, after which every scanner reusing that
-session is bounced to /login.php and detection silently collapses — and because
+session is bounced to /login.php and detection silently collapses, and because
 requests fire concurrently, *whether* the logout lands before a given scanner is
 timing-dependent, so the collapse is intermittent and unreproducible. HEAVEN's
 crawler skips session-destroying URLs
@@ -75,7 +75,7 @@ def _runs() -> int:
 
 def _scan_timeout() -> int:
     # The authenticated scan crawls the whole post-login surface and fuzzes every
-    # discovered vector, so it runs longer than the old public-only baseline —
+    # discovered vector, so it runs longer than the old public-only baseline,
     # especially against an emulated (amd64-on-arm64) DVWA. Raise
     # HEAVEN_BENCH_SCAN_TIMEOUT for very slow hosts.
     return int(os.environ.get("HEAVEN_BENCH_SCAN_TIMEOUT", "900"))
@@ -115,7 +115,7 @@ def _run_heaven_scan(
     # Heaven writes the engagement DB to <data_dir>/engagements/<name>.db, where
     # data_dir follows HEAVEN_DATA_DIR (default ./data). Pin HEAVEN_DATA_DIR to
     # this tempdir so the DB lands at <tmp>/engagements/<name>.db, exactly where
-    # we look below — and so it is unaffected by the suite's autouse data-dir
+    # we look below, and so it is unaffected by the suite's autouse data-dir
     # isolation (tests/conftest.py points HEAVEN_DATA_DIR at pytest's tmp_path,
     # which these subprocesses would otherwise inherit).
     with tempfile.TemporaryDirectory() as tmp:
@@ -136,7 +136,7 @@ def _run_heaven_scan(
         # injection) is sub-minute; only the optional AI phases can stall, on a
         # throttled key's slow 504 / DEADLINE_EXCEEDED retries. Without a deadline
         # those retries can exceed the subprocess timeout below, which SIGKILLs
-        # the scan and loses EVERY finding (returncode -9) — the whole benchmark
+        # the scan and loses EVERY finding (returncode -9), the whole benchmark
         # then fails on an environment problem, not a detection regression.
         # HEAVEN_SCAN_DEADLINE lets the orchestrator finalize and persist what it
         # has, with margin before the hard kill. Operator env still wins.
@@ -171,7 +171,7 @@ def _run_heaven_scan(
         duration = time.time() - start
 
         if result.returncode != 0:
-            # Surface what HEAVEN said — useful when DVWA crawl genuinely fails.
+            # Surface what HEAVEN said, useful when DVWA crawl genuinely fails.
             print("HEAVEN stdout:\n" + result.stdout[-2000:])
             print("HEAVEN stderr:\n" + result.stderr[-2000:])
             pytest.fail(f"heaven scan exited {result.returncode}")
@@ -213,7 +213,7 @@ def _findings_from_db(db_path: Path, base_url: str = "") -> list[Finding]:
     conn.row_factory = sqlite3.Row
     rows: list[dict] = []
     try:
-        # `findings` is the canonical table — schema in heaven/engagement.py
+        # `findings` is the canonical table, schema in heaven/engagement.py
         # The column is `evidence_json` in the engagement schema; alias it to
         # `evidence` so Finding.from_heaven (which reads the `evidence` key) works.
         cur = conn.execute(
@@ -300,11 +300,11 @@ def test_heaven_vs_dvwa_baseline(dvwa_target: GroundTruth) -> None:
     assert all(r.total_gt > 0 for r in run_results), "ground truth empty?"
     # Detection floor: the authenticated scan must find essentially all of DVWA's
     # detection-required vulnerabilities. Against the native multi-arch image all
-    # ten required entries detect — SQLi (id) ×2, reflected XSS (name) ×2, command
+    # ten required entries detect, SQLi (id) ×2, reflected XSS (name) ×2, command
     # injection (ip) ×2, LFI (page) ×2, blind-timing SQLi, and the GET-based CSRF
     # (measured 10/10, 100% recall). The 0.9 floor locks that in while allowing a
     # single transient miss (e.g. one timing sample lost on a loaded CI runner)
-    # rather than flaking. A drop well below this is a real regression — most
+    # rather than flaking. A drop well below this is a real regression, most
     # often an authenticated-crawl session collapse, which craters recall (see the
     # module docstring on /logout).
     assert agg.mean_recall >= 0.9, (

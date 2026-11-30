@@ -1,5 +1,5 @@
 """
-HEAVEN — Chain of authorization.
+HEAVEN: Chain of authorization.
 
 A penetration test is run under written authorization. HEAVEN already refuses to
 scan without an explicit acknowledgement (``--i-have-authorization`` /
@@ -33,7 +33,7 @@ def _operator() -> str:
 
     ``HEAVEN_OPERATOR`` wins (an engagement can set the named, accountable
     tester); otherwise common CI/git author env vars, then the OS login. Never
-    raises — an unknown operator is recorded as ``"unknown"`` rather than failing.
+    raises, an unknown operator is recorded as ``"unknown"`` rather than failing.
     """
     for var in ("HEAVEN_OPERATOR", "GIT_AUTHOR_NAME", "GIT_COMMITTER_NAME"):
         val = str(os.environ.get(var) or "").strip()
@@ -41,7 +41,7 @@ def _operator() -> str:
             return val
     try:
         return getpass.getuser() or "unknown"
-    except Exception:  # noqa: BLE001 — getuser can raise with no passwd entry
+    except Exception:  # noqa: BLE001 - getuser can raise with no passwd entry
         return "unknown"
 
 

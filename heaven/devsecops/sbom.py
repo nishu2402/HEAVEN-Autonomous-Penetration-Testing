@@ -1,5 +1,5 @@
 """
-HEAVEN — SBOM Generator
+HEAVEN: SBOM Generator
 
 Produces a CycloneDX 1.5 JSON Software Bill of Materials from the services
 HEAVEN actually discovered during a scan, and folds any CVE-bearing findings
@@ -193,7 +193,7 @@ def generate_cyclonedx_sbom(scan_data: dict[str, Any],
                 "SBOM generated at %s (%d components, %d vulnerabilities)",
                 output_path, len(components), len(vulnerabilities),
             )
-        except Exception as e:  # noqa: BLE001 — writing must never crash a scan
+        except Exception as e:  # noqa: BLE001 - writing must never crash a scan
             logger.error(f"Failed to write SBOM: {e}")
 
     return sbom
@@ -203,7 +203,7 @@ def collect_scan_data(store) -> dict[str, Any]:
     """Assemble SBOM input from an :class:`EngagementStore`.
 
     Pulls assets from every scan's stored summary and every CVE-bearing
-    finding. Robust to scans that recorded no assets — the SBOM then simply
+    finding. Robust to scans that recorded no assets, the SBOM then simply
     carries the CVE findings with an empty component list.
     """
     assets: list[dict] = []

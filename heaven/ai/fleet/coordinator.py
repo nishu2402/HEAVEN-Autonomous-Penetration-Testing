@@ -1,25 +1,25 @@
-"""HEAVEN — Agent Fleet coordinator (observe → plan → act, over the blackboard).
+"""HEAVEN: Agent Fleet coordinator (observe → plan → act, over the blackboard).
 
 The coordinator is the one long-lived agent. Every other role is stateless and
 cheap; the coordinator holds the loop and the budget. Each iteration it:
 
-  1. **Observe** — snapshot the blackboard (confirmed findings + scope + the
+  1. **Observe**, snapshot the blackboard (confirmed findings + scope + the
      surface discovered so far) into a read-only :class:`FleetState`.
-  2. **Plan** — ask every role that serves the active mode to PROPOSE tasks. Roles
+  2. **Plan**, ask every role that serves the active mode to PROPOSE tasks. Roles
      never talk to each other; they only read the shared state, so planning is
      deterministic, cheap, and auditable.
-  3. **Prioritise** — order proposals by their planner prior, biased (when the
+  3. **Prioritise**, order proposals by their planner prior, biased (when the
      cross-engagement knowledge graph has evidence) toward techniques that have
      worked on similar targets before.
-  4. **Act** — run the batch through the bounded :class:`AgentScheduler`, whose
+  4. **Act**, run the batch through the bounded :class:`AgentScheduler`, whose
      executor is the propose→verify honesty gate. Only oracle-confirmed output is
      persisted.
-  5. **Score / terminate** — stop on objective-met, budget, iteration cap, or when
+  5. **Score / terminate**, stop on objective-met, budget, iteration cap, or when
      a whole planning cycle yields no new work (the surface is covered).
 
 Before finalising, the adversarial reviewers (FP critic + coverage gap) are
 guaranteed a pass, and the confirmed findings are run through the combined-risk
-correlation engine — so the run ends with an attack-path view, not just a list.
+correlation engine, so the run ends with an attack-path view, not just a list.
 
 Nothing here is required to have an LLM: with a deterministic brain the roles use
 their rule-based paths and the whole loop still runs end to end.
@@ -68,7 +68,7 @@ def _objective_met(findings: list[dict], objective: str) -> bool:
 
 @dataclass
 class FleetRunSummary:
-    """Serialisable record of one fleet run — the audit trail and the report seed."""
+    """Serialisable record of one fleet run, the audit trail and the report seed."""
 
     started_at: float = 0.0
     ended_at: float = 0.0
@@ -224,14 +224,14 @@ class FleetCoordinator:
             if on_iteration is not None:
                 try:
                     on_iteration(trace)
-                except Exception:  # noqa: BLE001 — a flaky consumer never breaks a run
+                except Exception:  # noqa: BLE001 - a flaky consumer never breaks a run
                     logger.debug("on_iteration callback raised; ignoring", exc_info=True)
 
         summary.iterations_run = iter_n
         summary.stop_reason = stop_reason
 
         # Guarantee the adversarial reviewers get a pass before we finalise, even
-        # if the loop stopped early. Advisory only — they never add a finding.
+        # if the loop stopped early. Advisory only, they never add a finding.
         await self._final_review(seed_targets, objective, active_mode, history)
 
         self._finalise(summary, history)
@@ -254,7 +254,7 @@ class FleetCoordinator:
         for role in roles:
             try:
                 tasks = await role.propose(state, self.brain)
-            except Exception as e:  # noqa: BLE001 — a role never aborts planning
+            except Exception as e:  # noqa: BLE001 - a role never aborts planning
                 logger.debug("role %s propose failed: %s", getattr(role, "name", "?"), e,
                              exc_info=True)
                 continue
@@ -404,7 +404,7 @@ def _build_scheduler(
 
 
 def _scope_kind(t: str) -> str:
-    """Classify a seed target for the engagement scope table — mirrors the same
+    """Classify a seed target for the engagement scope table, mirrors the same
     helper in ``heaven scan`` so the fleet records scope identically."""
     t = t.strip()
     if t.startswith(("http://", "https://")):
@@ -430,7 +430,7 @@ def _seed_scope_if_empty(store: Any, seed_targets: dict[str, list[str]]) -> None
     try:
         if store.list_scope():
             return  # operator-defined scope already present; honour it untouched
-    except Exception:  # noqa: BLE001 — scope is best-effort
+    except Exception:  # noqa: BLE001 - scope is best-effort
         logger.debug("fleet scope read before seed failed", exc_info=True)
         return
     seeds = list(seed_targets.get("ips", []) or []) + list(seed_targets.get("urls", []) or [])

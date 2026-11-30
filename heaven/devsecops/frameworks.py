@@ -1,16 +1,16 @@
-"""HEAVEN — OT / IoT security-framework taxonomy.
+"""HEAVEN: OT / IoT security-framework taxonomy.
 
 Consumer-IoT and industrial-OT findings do **not** belong under the web OWASP
-Top 10 (2021) — a Modbus PLC reachable from the corporate LAN is not "A01
+Top 10 (2021), a Modbus PLC reachable from the corporate LAN is not "A01
 Broken Access Control". This module maps those findings to the frameworks the
 industry actually uses for each domain:
 
-  • Consumer / building IoT      → OWASP IoT Top 10 (2018)  (I1–I10)
+  • Consumer / building IoT      → OWASP IoT Top 10 (2018)  (I1-I10)
   • Operational technology / ICS → IEC 62443-3-3 Foundational Requirements
-    (FR1–FR7), cross-referenced to MITRE ATT&CK for ICS techniques.
+    (FR1-FR7), cross-referenced to MITRE ATT&CK for ICS techniques.
 
 ``classify_iot_ot(finding)`` derives the framework tags for one IoT/OT finding
-from its protocol + title (never fabricated — every mapping is grounded in the
+from its protocol + title (never fabricated, every mapping is grounded in the
 published framework). The report layer renders two dynamic coverage matrices
 from these tags, exactly the way the web OWASP matrix is built, so an IoT/OT
 engagement is scored against the *right* standard.
@@ -40,7 +40,7 @@ OWASP_IOT_2018: list[tuple[str, str]] = [
     ("I10", "Lack of Physical Hardening"),
 ]
 
-# IEC 62443-3-3 Foundational Requirements — the OT/ICS equivalent of a "top N".
+# IEC 62443-3-3 Foundational Requirements, the OT/ICS equivalent of a "top N".
 # A read-only external scan primarily exercises FR1 (authentication) and FR5
 # (network segmentation / restricted data flow); the full list is shown so the
 # matrix is an honest coverage statement, not a cherry-picked subset.
@@ -58,11 +58,11 @@ OWASP_IOT_REFERENCE = "https://owasp.org/www-project-internet-of-things/"
 IEC_62443_REFERENCE = "https://www.isa.org/standards-and-publications/isa-standards/isa-iec-62443-series-of-standards"
 ATTACK_ICS_REFERENCE = "https://attack.mitre.org/matrices/ics/"
 
-# ── Web OWASP Top 10 (2025) — the single source of truth ─────────────────────
+# ── Web OWASP Top 10 (2025), the single source of truth ─────────────────────
 #
 # The 2025 edition (https://owasp.org/Top10/2025/) is a re-ranking of 2021 with
 # two structural changes every consumer of this data must respect:
-#   • SSRF (A10:2021) is no longer a standalone risk — it folds into A01.
+#   • SSRF (A10:2021) is no longer a standalone risk, it folds into A01.
 #   • "Vulnerable & Outdated Components" (A06:2021) broadened into
 #     A03:2025 "Software Supply Chain Failures".
 #   • A10:2025 "Mishandling of Exceptional Conditions" is brand-new (CWE-209/
@@ -105,8 +105,8 @@ _OWASP_ID_RE = re.compile(r"A(\d{2})[:_](20\d{2})")
 def owasp_2025_id(value: str) -> str:
     """The canonical 2025 control id for any OWASP-Top-10 string (``A04:2025``).
 
-    Accepts every shape seen in the wild — ``A05:2021``, ``A05_2021``,
-    ``A03:2021-Injection``, ``A02:2025 Security Misconfiguration`` — and returns
+    Accepts every shape seen in the wild, ``A05:2021``, ``A05_2021``,
+    ``A03:2021-Injection``, ``A02:2025 Security Misconfiguration``, and returns
     the correctly-remapped 2025 id, or ``""`` when the string carries no
     recognisable web-OWASP id. 2021 ids are crosswalked; 2025 ids pass through;
     an unknown edition is accepted only if the ordinal is a valid 2025 id.
@@ -158,7 +158,7 @@ def is_ics(finding: dict) -> bool:
 
 
 def _classify_ot(proto: str, title: str) -> dict[str, str]:
-    # Open ICS port whose protocol handshake did not confirm — exposure only.
+    # Open ICS port whose protocol handshake did not confirm, exposure only.
     if "did not confirm" in title or ("default port" in title and "open" in title):
         return {
             "device_class": "ot",
@@ -247,7 +247,7 @@ def tag_iot_ot_finding(finding: dict) -> dict[str, Any]:
 
 
 def has_iot_ot_tag(finding: dict) -> bool:
-    """True when a finding already carries an IoT/OT framework tag — used by the
+    """True when a finding already carries an IoT/OT framework tag, used by the
     web-OWASP layer to exclude it from the (2021) matrix."""
     return bool(finding.get("owasp_iot") or finding.get("iec62443"))
 
@@ -265,6 +265,6 @@ def ot_category_id(finding: dict) -> str:
 
 
 def framework_label(finding: dict) -> str:
-    """The single best framework label to show on a finding detail view —
+    """The single best framework label to show on a finding detail view,
     the OT/ICS or IoT category when present, otherwise ''."""
     return str(finding.get("iec62443") or finding.get("owasp_iot") or "")

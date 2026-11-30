@@ -1,7 +1,7 @@
 """Tests for the edge/VPN appliance KEV fingerprint (heaven.vulnscan.edge_kev).
 
 The header/cookie matcher is pure; the active probe runs against a fake aiohttp
-session. No exploit payloads are ever sent — the probe only GETs login surfaces.
+session. No exploit payloads are ever sent, the probe only GETs login surfaces.
 """
 from __future__ import annotations
 
@@ -128,7 +128,7 @@ def test_active_probe_fingerprints_citrix_login_page():
 
 
 def test_active_probe_dedups_family_across_paths():
-    # Two different paths both reveal Citrix — only one finding for the host.
+    # Two different paths both reveal Citrix, only one finding for the host.
     session = _Session([
         ("/vpn/index.html", lambda: _Resp(200, {"Set-Cookie": "NSC_AAAC=x"}, b"Citrix")),
         ("/logon/LogonPoint", lambda: _Resp(200, {}, b"Citrix Gateway")),

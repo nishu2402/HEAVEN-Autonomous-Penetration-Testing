@@ -1,5 +1,5 @@
 """
-HEAVEN — AI Remediation Generator
+HEAVEN: AI Remediation Generator
 Generates patch code for vulnerabilities via the provider-agnostic LLM gateway
 (Anthropic / OpenAI / Gemini). Provider is selected by HEAVEN_LLM_PROVIDER or
 auto-detected from the first API key present.
@@ -66,7 +66,7 @@ class AIRemediationEngine:
         """Like :meth:`generate_patch` but also reports whether the LLM actually
         produced the text (``True``) or the knowledge-base fallback did
         (``False``). Lets callers label output honestly instead of assuming
-        "gateway available" == "AI wrote this" — a transient API failure falls
+        "gateway available" == "AI wrote this", a transient API failure falls
         back to the KB, and the UI should say so rather than claim AI output.
         """
         fallback = vuln.get("patch") or remediation_text(vuln)

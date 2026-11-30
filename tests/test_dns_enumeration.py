@@ -86,7 +86,7 @@ def test_render_markdown_empty_is_blank():
 
 def test_enumerate_dns_offline_safe_returns_structure(monkeypatch):
     """With every resolver call failing (offline), enumerate_dns must still
-    return a well-formed, empty-ish structure — never raise."""
+    return a well-formed, empty-ish structure, never raise."""
     from heaven.recon import dns_recon
 
     monkeypatch.setattr(dns_recon, "_resolve", lambda *a, **k: [])
@@ -245,7 +245,7 @@ def test_scan_domains_gathers_hostnames_from_ips_bucket():
     got = _scan_domains(targets)
     # Hostname target collapses to its registered domain; explicit domain kept;
     # URL host reduced to eTLD+1. IP, localhost and single-label host dropped.
-    assert "example.com" in got            # from ips bucket — the core fix
+    assert "example.com" in got            # from ips bucket, the core fix
     assert "example.org" in got            # from urls
     assert "bar.net" in got                # explicit domains bucket
     assert "8.8.8.8" not in got
@@ -297,7 +297,7 @@ def _spf_types(spf_record, monkeypatch):
 
 
 def test_spf_neutral_all_is_flagged(monkeypatch):
-    # '?all' (neutral) gives no sender enforcement — weaker than softfail and
+    # '?all' (neutral) gives no sender enforcement, weaker than softfail and
     # previously unhandled, so a real '?all' record was silently missed.
     types = _spf_types("v=spf1 a mx include:example.net ?all", monkeypatch)
     assert "spf_neutral" in types

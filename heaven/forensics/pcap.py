@@ -1,36 +1,36 @@
-"""HEAVEN — offline packet-capture analysis (deep, protocol-aware).
+"""HEAVEN: offline packet-capture analysis (deep, protocol-aware).
 
 Reads a pcap / pcapng the operator supplies and reconstructs, from the real
-bytes on the wire, everything a pentester triages a capture for — no live
+bytes on the wire, everything a pentester triages a capture for, no live
 network required:
 
-* **Traffic model** — protocol hierarchy, endpoints (talkers), and TCP/UDP
+* **Traffic model**, protocol hierarchy, endpoints (talkers), and TCP/UDP
   conversations with duration, so the shape of the capture is always visible
   even when nothing is "wrong".
-* **DNS** — every query and answer, with a tunneling/exfil heuristic (long
+* **DNS**, every query and answer, with a tunneling/exfil heuristic (long
   encoded labels, TXT-heavy or high-volume lookups to one domain) and
   suspicious-TLD flagging.
-* **TLS** — ClientHello SNI, negotiated version, cipher suites and a JA3
+* **TLS**, ClientHello SNI, negotiated version, cipher suites and a JA3
   fingerprint, with a finding when a deprecated protocol (SSLv3 / TLS 1.0 /
   TLS 1.1) is negotiated.
-* **HTTP** — reconstructed transactions (method, host, path, user-agent,
+* **HTTP**, reconstructed transactions (method, host, path, user-agent,
   status, server), cleartext Basic-auth and form credentials on any port,
   cookies sent in the clear, and known offensive-tool user-agents.
-* **Cleartext credentials** — FTP, Telnet, SMTP/POP/IMAP AUTH, SNMP community
+* **Cleartext credentials**, FTP, Telnet, SMTP/POP/IMAP AUTH, SNMP community
   strings, and a generic USER/PASS sweep, all recoverable by a sniffer.
-* **NTLM** — NetNTLMv1 / NetNTLMv2 challenge/response pairs reassembled into
+* **NTLM**, NetNTLMv1 / NetNTLMv2 challenge/response pairs reassembled into
   crackable hashcat-format hashes (the pcap equivalent of a relay capture).
-* **Layer-2 / DHCP** — ARP spoofing (one IP claimed by multiple MACs) and a
+* **Layer-2 / DHCP**, ARP spoofing (one IP claimed by multiple MACs) and a
   DHCP lease inventory.
-* **Attack indicators** — SYN floods, single-source storms, port scans and host
+* **Attack indicators**, SYN floods, single-source storms, port scans and host
   sweeps, reflection/amplification, ICMP tunneling, and periodic beaconing that
   looks like C2.
-* **In-payload secrets** — API keys, private keys and tokens seen in cleartext.
+* **In-payload secrets**, API keys, private keys and tokens seen in cleartext.
 
 Uses scapy for framing (streamed, so large captures don't exhaust memory); the
 application-layer dissection (TLS, HTTP, NTLM, SNMP) is done on the raw payload
 bytes here, so it does not depend on scapy's optional layer autoloading. Every
-finding reflects packets actually present in the file — nothing is inferred that
+finding reflects packets actually present in the file, nothing is inferred that
 the bytes do not show.
 """
 
@@ -485,7 +485,7 @@ class _PcapAnalyzer:
         if "AUTH LOGIN" in up or "AUTH PLAIN" in up:
             self.add_cred("smtp_auth", "SMTP", src, dst, "AUTH LOGIN/PLAIN observed")
 
-        # HTTP on any port — detect by request line or status line.
+        # HTTP on any port, detect by request line or status line.
         if _looks_http(text):
             self._scan_http(text, src, dst, dport)
 

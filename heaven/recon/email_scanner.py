@@ -1,5 +1,5 @@
 """
-HEAVEN — Email Security Scanner
+HEAVEN: Email Security Scanner
 SPF, DKIM, DMARC analysis, MX enumeration, SMTP relay testing, spoofing risk.
 """
 
@@ -51,7 +51,7 @@ def _spf_dns_lookup_count(record: str) -> int:
     ``ip6``, ``all`` and the ``v=`` tag do not query DNS. A qualifier
     (``+ - ~ ?``) on a mechanism does not change what it is, so it is stripped
     first. (The previous implementation counted how many distinct mechanism
-    *types* appeared — at most five — so the over-limit check could never fire.)
+    *types* appeared, at most five, so the over-limit check could never fire.)
     """
     count = 0
     for term in record.split():
@@ -145,7 +145,7 @@ class EmailSecurityScanner:
                 severity = "critical"
             elif "~all" in spf_record:
                 # '~all' (softfail) is a deliberate, widely-recommended choice for
-                # large senders — '-all' (hardfail) breaks legitimate forwarding and
+                # large senders, '-all' (hardfail) breaks legitimate forwarding and
                 # mailing lists, and DMARC (when present with an enforcing policy) is
                 # what actually rejects spoofed mail. Google/Microsoft/PayPal all use
                 # '~all'. So it is a mild hardening note, not a medium finding.
@@ -285,7 +285,7 @@ class EmailSecurityScanner:
             # common selectors can only ever be inconclusive. Large senders (Google,
             # etc.) use selectors that are not in any common list yet clearly sign
             # with DKIM. Reporting "DKIM missing" at medium off a failed guess is an
-            # over-claim — absence of evidence is not evidence of absence. Report the
+            # over-claim, absence of evidence is not evidence of absence. Report the
             # honest inconclusive state at low severity.
             self._findings.append(EmailFinding(
                 target=domain, vuln_type="dkim_missing",
@@ -470,8 +470,8 @@ class EmailSecurityScanner:
             return
         # DNSSEC is a DNS-hardening measure, not an exploitable email vuln, and the
         # large majority of well-run domains (google.com, amazon.com, github.com)
-        # deliberately do not deploy it. Report it as a low hardening note — the same
-        # tier as the sibling bimi_missing / mta_sts_missing findings — rather than a
+        # deliberately do not deploy it. Report it as a low hardening note, the same
+        # tier as the sibling bimi_missing / mta_sts_missing findings, rather than a
         # medium that would fire on nearly every real domain.
         self._findings.append(EmailFinding(
             target=domain, vuln_type="dnssec_missing", severity="low",
@@ -546,7 +546,7 @@ class EmailSecurityScanner:
 
         The open-relay probe is NON-INTRUSIVE: it issues MAIL FROM / RCPT TO for
         two external domains and inspects the RCPT response code, then always
-        sends RSET — it never sends DATA, so no mail is ever relayed.
+        sends RSET, it never sends DATA, so no mail is ever relayed.
         """
         mx_findings = [f for f in self._findings if f.vuln_type == "mx_enumeration"]
         if not mx_findings:
@@ -616,7 +616,7 @@ class EmailSecurityScanner:
             #
             # 252 counts as a valid-side response: Postfix (a very common MTA)
             # answers VRFY for a real mailbox with "252 …" ("cannot VRFY, but
-            # will accept") while still rejecting an unknown one with 550 — that
+            # will accept") while still rejecting an unknown one with 550, that
             # is a real leak. Requiring the junk probe to be a 55x REJECT keeps
             # this differential (a server that 252s *everything* is never flagged
             # because its junk probe is 252, not 550).
@@ -660,7 +660,7 @@ class EmailSecurityScanner:
                         remediation="Restrict relaying to authenticated senders / "
                                     "trusted networks only.",
                     ))
-                await _cmd(b"RSET\r\n")  # abandon the transaction — never DATA
+                await _cmd(b"RSET\r\n")  # abandon the transaction, never DATA
 
             writer.write(b"QUIT\r\n")
             await writer.drain()
@@ -703,7 +703,7 @@ async def scan_smtp_endpoint(host: str, port: int = 25) -> dict:
     (a bare IP / host with an open SMTP port and no mail domain to resolve).
 
     Runs the non-intrusive relay / STARTTLS / VRFY probes directly against
-    ``host:port`` — no MX lookup required — so an open relay on an internal box
+    ``host:port``, no MX lookup required, so an open relay on an internal box
     is caught even when it publishes no MX record."""
     scanner = EmailSecurityScanner()
     findings = await scanner.scan_smtp_server(host, port)

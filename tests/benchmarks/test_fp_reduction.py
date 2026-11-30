@@ -6,8 +6,8 @@ target is deterministic, so it cannot exercise the failure mode the reproduction
 pass actually defends against: a **non-deterministic** page whose true/false
 responses differ once by chance and thus fool a single-shot boolean oracle.
 
-This benchmark builds exactly that controlled surface — one genuinely-injectable
-endpoint and one flaky-but-not-injectable endpoint — and scores the boolean
+This benchmark builds exactly that controlled surface, one genuinely-injectable
+endpoint and one flaky-but-not-injectable endpoint, and scores the boolean
 scanner's precision with the reproduction pass ON vs OFF. It writes the numbers
 to ``reports/fp_reduction.md`` and asserts the pass strictly improves precision
 with no recall loss.
@@ -40,16 +40,16 @@ _EMPTY = _page("")
 def _make_fake_get(state: dict):
     """A controlled `_get` stand-in serving two endpoints:
 
-    * ``/genuine`` — a real boolean oracle: TRUE(1=1) returns the row, FALSE(1=2)
+    * ``/genuine``, a real boolean oracle: TRUE(1=1) returns the row, FALSE(1=2)
       hides it, on *every* round. Reproduces → a true positive under both modes.
-    * ``/flaky``   — NOT injectable: its first true/false pair happens to differ
+    * ``/flaky``, NOT injectable: its first true/false pair happens to differ
       (fooling a single-shot oracle) but it never reproduces. A false positive
       unless the reproduction pass rejects it.
     """
     def _cond_is_false(u: str) -> bool:
         # Evaluate the injected boolean by TRUTH VALUE, not by a fixed literal, so
         # the fake also answers the scanner's literal-swapped variant probes
-        # (8=8/8=9, 'zq'='zq'/'zq'='zx') the way a real DB would — not only 1=1/1=2.
+        # (8=8/8=9, 'zq'='zq'/'zq'='zx') the way a real DB would, not only 1=1/1=2.
         import re
         pairs = re.findall(r"'([^']*)'\s*=\s*'([^']*)'", u)
         pairs += re.findall(r"(?<![\w'])(\d+)\s*=\s*(\d+)", u)
@@ -61,7 +61,7 @@ def _make_fake_get(state: dict):
         if "genuine" in u:
             # A real oracle, order- and literal-independent: the baseline (id=1)
             # and any TRUE condition return the row; only a FALSE condition hides
-            # it — so it survives the scanner's order-swapped reproduction round
+            # it, so it survives the scanner's order-swapped reproduction round
             # AND its literal-swapped variant round.
             return 200, (_EMPTY if _cond_is_false(u) else _ROW)
         # /flaky: only the very first true/false pair looks like an oracle.

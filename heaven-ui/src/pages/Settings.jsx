@@ -1,8 +1,8 @@
-// HEAVEN — Settings page (API keys & integrations)
+// HEAVEN: Settings page (API keys & integrations)
 //
 // The friendly home for every API key HEAVEN understands. Enter a key here and
 // it's persisted to .env + the running server (GET/POST /api/settings), so it
-// takes effect immediately, survives a restart, and the CLI sees it too — the
+// takes effect immediately, survives a restart, and the CLI sees it too, the
 // exact same keys `heaven config` and `heaven init` manage. Secrets are never
 // sent back to the browser in full; we only show a masked preview + "is it set".
 
@@ -73,7 +73,7 @@ export default function Settings() {
   const dirtyKeys = useMemo(() => Object.keys(draft), [draft]);
 
   // The LLM provider currently chosen (draft override wins over the saved value)
-  // — drives which model list the AI model picker shows.
+  //, drives which model list the AI model picker shows.
   const llmProvider = useMemo(() => {
     if ("HEAVEN_LLM_PROVIDER" in draft) return draft.HEAVEN_LLM_PROVIDER;
     if (!status) return "";
@@ -95,6 +95,24 @@ export default function Settings() {
     }
     return false;
   }, [status]);
+
+  // Is any AI provider configured? Drives the "AI is off" callout so a fresh
+  // operator is pointed at the one-click local setup instead of a dead field.
+  const aiConfigured = useMemo(() => {
+    if (local && local.reachable && (local.models || []).length) return true;
+    if (["ollama", "local"].includes((llmProvider || "").toLowerCase())) return true;
+    if (!status) return false;
+    const aiKeys = new Set([
+      "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY",
+      "DEEPSEEK_API_KEY", "HEAVEN_LLM_API_KEY",
+    ]);
+    for (const g of status.groups) {
+      for (const s of g.settings) {
+        if (aiKeys.has(s.key) && s.is_set) return true;
+      }
+    }
+    return false;
+  }, [status, local, llmProvider]);
 
   // A configured-but-invalid NVD key fails *silently* (NVD answers 404, which looks
   // identical to "no vulnerabilities"). So if a key is set, validate it on load and
@@ -160,7 +178,7 @@ export default function Settings() {
     try {
       setEgress(await EgressApi.status());
     } catch {
-      /* egress panel is best-effort — a load failure just hides live status */
+      /* egress panel is best-effort, a load failure just hides live status */
     }
   }
   useEffect(() => { loadEgress(); }, []);
@@ -219,7 +237,7 @@ export default function Settings() {
         </p>
       </div>
 
-      {/* Account — change the signed-in operator's password anytime (not just on
+      {/* Account, change the signed-in operator's password anytime (not just on
           the forced first-login change). */}
       <div className="card" style={{ marginTop: 12 }}>
         <div style={{
@@ -264,7 +282,7 @@ export default function Settings() {
         </form>
       </div>
 
-      {/* Prominent, proactive warning — a bad NVD key fails silently (404 looks like
+      {/* Prominent, proactive warning, a bad NVD key fails silently (404 looks like
           "no CVEs"), so we hoist it to the top where it can't be missed. */}
       {nvdKeyInvalid ? (
         <div className="card" style={{
@@ -300,6 +318,15 @@ export default function Settings() {
           }}>
             {group.name}
           </div>
+
+          {group.name === "AI / LLM" && !aiConfigured ? (
+            <div style={aiCalloutStyle}>
+              <strong style={{ color: "var(--text-0)" }}>AI is optional, and it's off right now.</strong>{" "}
+              The easiest way to turn it on is a free local model, no API key and no rate
+              limits. Use the <b>Local AI</b> setup just below (detect, download, use), or add a
+              provider key in this section. Everything else in HEAVEN works without it.
+            </div>
+          ) : null}
 
           <div style={{ display: "grid", gap: 16 }}>
             {group.settings.map((s) => {
@@ -411,7 +438,7 @@ export default function Settings() {
                 </span>
               ) : null}
 
-              {/* Local AI (Ollama / OpenAI-compatible) — no API key, no rate
+              {/* Local AI (Ollama / OpenAI-compatible), no API key, no rate
                   limits. Full point-and-click setup: detect → pull → use. */}
               <LocalAISetup status={local} onChanged={reloadLocal} toast={toast} />
             </div>
@@ -445,14 +472,14 @@ export default function Settings() {
             </div>
           ) : null}
 
-          {/* Updates — version status, check-now, and admin apply */}
+          {/* Updates, version status, check-now, and admin apply */}
           {group.name === "Updates" ? (
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
               <UpdatesPanel />
             </div>
           ) : null}
 
-          {/* Egress / anonymity — live actions (leak check + WireGuard tunnel) */}
+          {/* Egress / anonymity, live actions (leak check + WireGuard tunnel) */}
           {group.name === "Egress / anonymity" ? (
             <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
               <div className="dim" style={{ fontSize: 11.5, lineHeight: 1.6, marginBottom: 10 }}>
@@ -579,4 +606,10 @@ const primaryBtn = {
 const linkBtn = {
   background: "none", border: "none", color: "var(--text-2)", fontSize: 11,
   cursor: "pointer", padding: 0, textDecoration: "underline",
+};
+const aiCalloutStyle = {
+  marginBottom: 14, padding: "10px 12px", borderRadius: "var(--radius-md)",
+  border: "1px solid var(--border)",
+  background: "color-mix(in srgb, var(--accent) 8%, transparent)",
+  fontSize: 12, lineHeight: 1.6, color: "var(--text-1)",
 };

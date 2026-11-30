@@ -57,7 +57,7 @@ def upgrade() -> None:
             f"END $$"
         ))
 
-    # ── updated_at column on assets (non-breaking — default NOW()) ────────────
+    # ── updated_at column on assets (non-breaking, default NOW()) ────────────
     op.execute(sa.text(
         "ALTER TABLE assets ADD COLUMN IF NOT EXISTS "
         "updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()"

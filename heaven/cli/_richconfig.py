@@ -1,11 +1,11 @@
-"""HEAVEN — rich-click presentation layer.
+"""HEAVEN: rich-click presentation layer.
 
 Optional. When `rich-click` is installed, `apply_rich_click()` patches the
 `click` module so every command renders with colourised, panel-grouped
 ``--help`` output, then loads HEAVEN's command/option groupings and theme.
 
 If rich-click is absent the function is a no-op returning ``False`` and the
-CLI falls back to plain Click — same commands, just less pretty. Nothing
+CLI falls back to plain Click, same commands, just less pretty. Nothing
 here changes behaviour; it is purely presentation.
 """
 
@@ -181,15 +181,15 @@ def apply_rich_click() -> bool:
     _set("SHOW_ARGUMENTS", True)
     _set("GROUP_ARGUMENTS_OPTIONS", True)
     # The metavar column is shown by default on rich-click >=1.9 (metavar is part
-    # of OPTIONS_TABLE_COLUMN_TYPES). Only nudge the legacy toggles — which are
-    # now deprecated — on older versions that still expose them as the API.
+    # of OPTIONS_TABLE_COLUMN_TYPES). Only nudge the legacy toggles, which are
+    # now deprecated, on older versions that still expose them as the API.
     if not hasattr(cfg, "OPTIONS_TABLE_COLUMN_TYPES"):
         _set("SHOW_METAVARS_COLUMN", True)
         _set("APPEND_METAVARS_HELP", True)
     _set("COMMANDS_BEFORE_OPTIONS", True)
     _set("MAX_WIDTH", 100)
 
-    # Theme — HEAVEN cyan/green accent
+    # Theme, HEAVEN cyan/green accent
     _set("STYLE_OPTION", "bold cyan")
     _set("STYLE_ARGUMENT", "bold cyan")
     _set("STYLE_COMMAND", "bold cyan")

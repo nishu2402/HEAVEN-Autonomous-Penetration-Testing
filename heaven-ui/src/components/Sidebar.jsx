@@ -1,4 +1,4 @@
-// HEAVEN — Sidebar with collapsible groups
+// HEAVEN: Sidebar with collapsible groups
 //
 // 17 flat items was overwhelming. Groups mirror the operator's mental
 // model: Operations (what you launch) → Findings (what you triage) →
@@ -100,7 +100,7 @@ export default function Sidebar() {
   const loc = useLocation();
 
   useEffect(() => {
-    // Self-correcting clock — re-arm each tick to fire just after the next whole
+    // Self-correcting clock, re-arm each tick to fire just after the next whole
     // second so the display never lags real time (a plain 1000ms interval
     // drifts off the second boundary). Mirrors the header clock.
     let timer;

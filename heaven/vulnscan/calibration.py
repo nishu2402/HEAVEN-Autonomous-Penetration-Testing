@@ -1,5 +1,5 @@
 """
-HEAVEN — Finding confidence calibration (single application point).
+HEAVEN: Finding confidence calibration (single application point).
 
 The project already ships a calibrator (:class:`heaven.ml.ai_brain.ConfidenceCalibrator`)
 with a source-weighted, piecewise-linear curve trained by ``heaven train-priors``.
@@ -13,7 +13,7 @@ Design goals
 * **Additive, never destructive.** :func:`stamp_calibration` writes
   ``evidence.calibrated_confidence`` and an audit ``evidence.calibration`` block.
   It never overwrites the adjudicated ``confidence`` that FP suppression /
-  active confirmation set — so the careful zero-false-positive adjudication that
+  active confirmation set, so the careful zero-false-positive adjudication that
   already exists is untouched, and calibration is a second, honest read on the
   same finding.
 * **Honest mapping.** The calibration ``source`` is derived from what the
@@ -119,7 +119,7 @@ def calibrated_confidence(finding: dict[str, Any]) -> tuple[float, dict[str, Any
     """Return ``(calibrated_probability, audit)`` for a finding.
 
     ``audit`` records the inputs (raw confidence, source, corroboration) so the
-    number is fully explainable in the UI / report. Never raises — on any error
+    number is fully explainable in the UI / report. Never raises, on any error
     it returns the raw confidence unchanged with an ``error`` note, so a
     calibration problem can never block or distort persistence.
     """
@@ -137,7 +137,7 @@ def calibrated_confidence(finding: dict[str, Any]) -> tuple[float, dict[str, Any
         )
         audit.update(source=source, corroboration=corr, model="priors.v1")
         return prob, audit
-    except Exception as exc:  # noqa: BLE001 — calibration must never block persistence
+    except Exception as exc:  # noqa: BLE001 - calibration must never block persistence
         logger.debug("calibration failed, using raw confidence: %s", exc)
         audit["error"] = type(exc).__name__
         return round(raw, 4), audit

@@ -1,7 +1,7 @@
 """
-HEAVEN — Anomaly-Based Vulnerability Probe
+HEAVEN: Anomaly-Based Vulnerability Probe
 Behavioural fuzzing heuristics that flag *candidate* vulnerabilities for
-analyst triage. NOT a zero-day discovery engine — this is pre-classified
+analyst triage. NOT a zero-day discovery engine, this is pre-classified
 anomaly detection:
 
 - Response-fingerprint anomaly analysis
@@ -13,7 +13,7 @@ anomaly detection:
 
 For real zero-day discovery you need coverage-guided fuzzing (AFL++,
 libFuzzer), crash deduplication, and symbolic execution. This module
-does none of those — it flags candidates that an analyst should triage.
+does none of those, it flags candidates that an analyst should triage.
 
 Cross-platform: Linux, macOS, Windows.
 """
@@ -43,7 +43,7 @@ def _strip_reflection(body: str, *snippets: str) -> str:
     that merely *echoes* our payload can't masquerade as having *evaluated* it.
 
     HTML entities are decoded first, because apps typically escape reflected
-    input (``htmlspecialchars`` turns ``"`` into ``&quot;``) — that escaping is
+    input (``htmlspecialchars`` turns ``"`` into ``&quot;``), that escaping is
     exactly what let an indicator substring survive verbatim inside an otherwise
     "not reflected" payload and produce SSTI / prototype-pollution false
     positives against a correctly-escaping (non-vulnerable) target.
@@ -58,12 +58,12 @@ def _strip_reflection(body: str, *snippets: str) -> str:
 
 # SSTI math probes multiply DISTINCTIVE factors so the product cannot occur
 # coincidentally in normal page content. A bare "49"/"42" (7*7, 6*7) shows up
-# constantly in random tokens, timestamps, hashes and ids — matching it produced
+# constantly in random tokens, timestamps, hashes and ids, matching it produced
 # false "template evaluated" positives against non-vulnerable pages.
 _SSTI_F1, _SSTI_F2 = 31337, 31341
 _SSTI_EXPR1 = f"{_SSTI_F1}*{_SSTI_F1}"
 _SSTI_EXPR2 = f"{_SSTI_F1}*{_SSTI_F2}"
-_SSTI_R1 = str(_SSTI_F1 * _SSTI_F1)   # 982006569 — 9 digits, effectively unique
+_SSTI_R1 = str(_SSTI_F1 * _SSTI_F1)   # 982006569-9 digits, effectively unique
 _SSTI_R2 = str(_SSTI_F1 * _SSTI_F2)   # 982131917
 
 
@@ -280,7 +280,7 @@ class WebAnomalyProbe:
         if xxe:
             candidates.append(xxe)
 
-        # 10. WebSocket security — cleartext ws:// + CSWSH (once per URL)
+        # 10. WebSocket security, cleartext ws:// + CSWSH (once per URL)
         ws_vulns = await self._test_websocket(session, url)
         candidates.extend(ws_vulns)
 
@@ -297,7 +297,7 @@ class WebAnomalyProbe:
                 baseline_time = (time.time() - t0) * 1000
                 await resp.text()
 
-            # The TARGET OS is unknown — the scanner's own platform is
+            # The TARGET OS is unknown, the scanner's own platform is
             # irrelevant. Try both a Unix and a Windows sleep so a Linux
             # target scanned from Windows (or vice-versa) is not missed.
             sleep_payloads = [
@@ -315,7 +315,7 @@ class WebAnomalyProbe:
 
                 if probe_time <= baseline_time + 4000:
                     continue
-                # Reproduce — a one-off slow response is not an injection.
+                # Reproduce, a one-off slow response is not an injection.
                 t2 = time.time()
                 async with session.request(method, url, params={param: f"test{sleep_payload}"},
                                             timeout=aiohttp.ClientTimeout(total=15)) as resp:
@@ -414,7 +414,7 @@ class WebAnomalyProbe:
                         # Strip the reflected payload first: several fingerprints
                         # (SpEL/Velocity) carry the indicator *inside* the payload
                         # (e.g. "java.lang.Runtime"), so an app that merely echoes
-                        # the input — even HTML-escaped — would otherwise look like
+                        # the input, even HTML-escaped, would otherwise look like
                         # a template evaluation. The indicator only counts as real
                         # engine OUTPUT if it survives once the echoed payload is
                         # removed.
@@ -506,13 +506,13 @@ class WebAnomalyProbe:
                 false_len  = len(false_body)
                 false_status = r.status
 
-            # A raw length gap is NOT sufficient — the '*' character is often routed
+            # A raw length gap is NOT sufficient, the '*' character is often routed
             # or rejected differently from an ordinary string, so a 200-vs-405 (or
             # any status mismatch) inflates the differential for reasons unrelated
             # to an LDAP filter. Require BOTH probes to return the SAME successful
             # (2xx) status, AND the impossible value to differ from the baseline (so
-            # an endpoint that ignores the parameter entirely — e.g. a DB-seed route
-            # — cannot false-positive on incidental length variance).
+            # an endpoint that ignores the parameter entirely, e.g. a DB-seed route
+            #cannot false-positive on incidental length variance).
             same_ok_status = (wild_status == false_status and 200 <= wild_status < 300)
             if (same_ok_status
                     and wild_len > false_len + 200
@@ -545,7 +545,7 @@ class WebAnomalyProbe:
         Error-based: XPath-engine error strings that appear for a broken
         expression but are absent from the baseline. Boolean: a tautology
         (' or '1'='1) must return materially MORE content than a contradiction
-        (' or '1'='2), and both must differ from the baseline — the same
+        (' or '1'='2), and both must differ from the baseline, the same
         confirmation shape used for boolean SQLi, so echo-only reflection can't
         masquerade as evaluation.
         """
@@ -600,7 +600,7 @@ class WebAnomalyProbe:
             # Both probes must return the SAME successful (2xx) status. Otherwise a
             # status divergence (e.g. the tautology tripping a 500 stack-trace page
             # while the contradiction stays 200) inflates the length differential
-            # for reasons unrelated to XPath evaluation — the same guard the LDAP
+            # for reasons unrelated to XPath evaluation, the same guard the LDAP
             # boolean differential above uses. The tautology must then return
             # materially more content than the contradiction AND both must differ
             # from the baseline (so a static page that ignores the parameter can't
@@ -651,7 +651,7 @@ class WebAnomalyProbe:
 
             # A NoSQL operator test is only meaningful against a valid data
             # response. If the baseline is not a served 200 or is a login/auth page
-            # (a weird param bounced us to login), the comparison is invalid — a
+            # (a weird param bounced us to login), the comparison is invalid, a
             # length change then reflects the redirect, not injection. Bailing here
             # is what stops the live DVWA false positive: `file[$exists]` on a
             # MySQL app returned the 1342-byte login page vs a 436-byte baseline
@@ -661,8 +661,8 @@ class WebAnomalyProbe:
 
             # Negative control: an operator-SHAPED key whose value should match
             # nothing. If the app returns an equally large response for THIS too,
-            # then "big response" is just how it answers any bracketed param — not
-            # MongoDB operator semantics — so a return-all operator must beat this
+            # then "big response" is just how it answers any bracketed param, not
+            # MongoDB operator semantics, so a return-all operator must beat this
             # control, not merely the baseline, to count as injection.
             neg_len = base_len
             try:
@@ -676,7 +676,7 @@ class WebAnomalyProbe:
             # MongoDB operator injection via URL parameters
             mongo_payloads = [
                 {param + "[$gt]": ""},           # $gt operator
-                {param + "[$ne]": "invalid"},     # $ne operator — returns all
+                {param + "[$ne]": "invalid"},     # $ne operator, returns all
                 {param + "[$regex]": ".*"},        # regex match all
                 {param + "[$exists]": "true"},     # field existence
                 {param + "[$where]": "1==1"},      # $where (deprecated but possible)
@@ -689,7 +689,7 @@ class WebAnomalyProbe:
                         # Real operator injection: a "return-all" operator returns
                         # substantially MORE than both a specific value (baseline)
                         # and the non-matching operator-shaped control, and the
-                        # response is real data — never a login/auth page.
+                        # response is real data, never a login/auth page.
                         if (r.status == 200
                                 and not _looks_like_login(body)
                                 and len(body) > base_len + 100
@@ -932,9 +932,9 @@ class WebAnomalyProbe:
         Discovers ws:// / wss:// endpoints referenced by the page or its inline
         scripts, then flags two *provable* problems:
 
-        * **Cleartext transport (ws://)** — definitive from the URL scheme; any
+        * **Cleartext transport (ws://)**, definitive from the URL scheme; any
           session token on the socket travels unencrypted.
-        * **Missing Origin validation (CSWSH precondition)** — to stay near-zero
+        * **Missing Origin validation (CSWSH precondition)**, to stay near-zero
           false-positive, the hijack finding is raised *only* when the app
           actually uses cookie auth (the page set a cookie) AND the server
           completes a handshake that carries a foreign Origin. A public,
@@ -971,7 +971,7 @@ class WebAnomalyProbe:
                 # root-relative path → same host; scheme mirrors the page's TLS.
                 scheme = "wss" if page_is_tls else "ws"
                 endpoints.add(f"{scheme}://{urlparse(url).netloc}{raw}")
-            # template-literal / variable targets can't be resolved — skip them.
+            # template-literal / variable targets can't be resolved, skip them.
 
         for ws_url in sorted(endpoints):
             pu = urlparse(ws_url)
@@ -1097,7 +1097,7 @@ class WebAnomalyProbe:
 
                     # Server error with overflow value → potential integer overflow.
                     # NOTE: a same-status response that merely differs in length is
-                    # NOT a signal — every dynamic page varies >100 bytes per
+                    # NOT a signal, every dynamic page varies >100 bytes per
                     # request. That branch was removed: it produced pure-noise FPs.
                     if not (status >= 500 and baseline_status < 500):
                         continue
@@ -1107,9 +1107,9 @@ class WebAnomalyProbe:
                     # ignores the numeric param and simply fell over once). Confirm
                     # before claiming an integer overflow, so a one-off 500 on an
                     # unrelated endpoint can never be reported:
-                    #   1. re-send the SAME boundary payload — the 500 must recur
+                    #   1. re-send the SAME boundary payload, the 500 must recur
                     #      (rules out a transient error), and
-                    #   2. re-send the baseline value — it must stay healthy
+                    #   2. re-send the baseline value, it must stay healthy
                     #      (rules out an endpoint that broke for reasons unrelated
                     #      to the boundary value, which our first request may have
                     #      triggered as a side effect).
@@ -1130,7 +1130,7 @@ class WebAnomalyProbe:
 
                     if confirm_status < 500 or rebaseline_status >= 500:
                         # Not reproducible, or the endpoint is now broken for the
-                        # healthy value too — not attributable to the boundary
+                        # healthy value too, not attributable to the boundary
                         # value. Skip (no false positive).
                         continue
 
@@ -1157,13 +1157,13 @@ class WebAnomalyProbe:
         Both checks were rewritten to defeat the "any difference" false positives
         the previous byte-diff / status-diff logic produced:
 
-        * **Host / X-Forwarded-Host injection** — a *unique canary host* is only
+        * **Host / X-Forwarded-Host injection**, a *unique canary host* is only
           flagged when it is actually **reflected** into the response body or a
           redirect ``Location`` (the real cache-poisoning / reset-link-poisoning
           vector). A merely-different body is ignored: dynamic pages differ on
           every request (CSRF tokens, timestamps), so ``body != baseline`` was
           pure noise.
-        * **IP-restriction bypass** — only flagged when the baseline was an actual
+        * **IP-restriction bypass**, only flagged when the baseline was an actual
           *deny* (401/403/407) and a spoofed client-IP header flipped it to an
           *allow* (200). A random status change (a redirect, a 429 rate-limit)
           is not a bypass.
@@ -1198,8 +1198,8 @@ class WebAnomalyProbe:
                 in_url_context = (f"//{canary}" in body
                                   or f'="{canary}' in body or f"='{canary}" in body)
                 # A path-normalization 3xx (Apache mod_dir trailing slash) reflects
-                # the request Host by server default — in BOTH the Location header
-                # AND the auto-generated "moved here" body href — but is NOT an
+                # the request Host by server default, in BOTH the Location header
+                # AND the auto-generated "moved here" body href, but is NOT an
                 # exploitable injection: the requester controls its own Host and the
                 # target is just the path it asked for. This was the sole DVWA-
                 # benchmark host-header FP (a 301 to /config/). Suppress the whole

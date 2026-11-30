@@ -1,13 +1,13 @@
-"""HEAVEN — Wireless-infrastructure configuration review (network-reachable).
+"""HEAVEN: Wireless-infrastructure configuration review (network-reachable).
 
 This module is **not** an RF/Wi-Fi scanner. Sniffing 802.11, cracking WPA
-handshakes or enumerating SSIDs needs a local radio in monitor mode — hardware
+handshakes or enumerating SSIDs needs a local radio in monitor mode, hardware
 a remote autonomous scanner does not have, and faking it would be dishonest.
 
 What a network-reachable assessment *can* legitimately do is review the
 management plane of wireless infrastructure that is exposed on the IP network:
 access-point / home-router / WLAN-controller web admin panels. An exposed (and
-especially an *unauthenticated*) controller is a real, high-impact finding — it
+especially an *unauthenticated*) controller is a real, high-impact finding, it
 governs every client on the wireless network.
 
 All probes are strictly READ-ONLY GETs. No credentials are submitted, no
@@ -37,7 +37,7 @@ _MGMT_PORTS: list[tuple[str, int]] = [
 
 # Distinctive vendor/product tokens that identify a wireless-infrastructure
 # management interface. Matched (case-insensitive) against the response title,
-# the ``Server`` header and any ``WWW-Authenticate`` realm. Kept specific — a
+# the ``Server`` header and any ``WWW-Authenticate`` realm. Kept specific, a
 # bare "router" or "login" never matches, so a random web app is not flagged.
 _WIRELESS_FINGERPRINTS: list[tuple[str, str]] = [
     ("unifi", "Ubiquiti UniFi controller"),
@@ -108,7 +108,7 @@ async def _probe_host(session, host: str) -> list[dict[str, Any]]:
     seen_vendor = False
     for scheme, port in _MGMT_PORTS:
         if seen_vendor:
-            break  # one confirmed panel per host is enough — avoid duplicates
+            break  # one confirmed panel per host is enough, avoid duplicates
         url = f"{scheme}://{host}:{port}/"
         try:
             async with session.get(
@@ -164,7 +164,7 @@ async def _probe_host(session, host: str) -> list[dict[str, Any]]:
             ))
         elif status == 200 and _serves_login_form(low):
             # A vendor panel that serves a LOGIN FORM at 200 is reachable but does
-            # enforce authentication — it is an exposure, not unauthenticated admin
+            # enforce authentication, it is an exposure, not unauthenticated admin
             # access. Routers and controllers (TP-Link, Netgear, UniFi, …) almost
             # all return their login page with a 200, so reporting every such page
             # as "no authentication challenge" would be a false high. Report it at

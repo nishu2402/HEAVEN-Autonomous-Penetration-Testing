@@ -2,9 +2,9 @@
 
 Driven hermetically: an injected one-shot role proposes a scan per seed, and an
 injected executor 'confirms' a finding without touching the network. That lets us
-prove the loop's real behaviour — planning, dedup-driven convergence, budget and
+prove the loop's real behaviour, planning, dedup-driven convergence, budget and
 iteration termination, objective-met early stop, metrics, and the finalised
-summary (severity breakdown, combined-risk, coverage) — with no live scan.
+summary (severity breakdown, combined-risk, coverage), with no live scan.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ class _GrowStore:
 
 
 class _OneShotRole:
-    """Proposes exactly one scan per un-scanned seed host — deterministic."""
+    """Proposes exactly one scan per un-scanned seed host, deterministic."""
 
     name = "oneshot"
     modes = frozenset()
@@ -223,7 +223,7 @@ async def test_run_fleet_seeds_scope_when_empty():
 
 
 async def test_run_fleet_leaves_existing_scope_untouched():
-    """An operator-defined scope is authoritative — the fleet never auto-adds over
+    """An operator-defined scope is authoritative, the fleet never auto-adds over
     it, so it cannot silently widen a deliberately narrowed engagement."""
     preset = [SimpleNamespace(target="only.example.com", kind="host")]
     store = _ScopeStore(preset=preset)

@@ -1,23 +1,23 @@
 """
-HEAVEN — Description/type CVSS fallback model trainer
+HEAVEN: Description/type CVSS fallback model trainer
 
 Trains a text model on the NVD_Cybersecurity dataset (now regenerated from the
 full NVD 2.0 pull, ~304k scored CVEs) to predict a CVSS base score from what ANY
 finding carries: its descriptive text plus the seven vulnerability-type flags
-and the text length. This is the fallback half of HEAVEN's hybrid risk model —
+and the text length. This is the fallback half of HEAVEN's hybrid risk model,
 see :mod:`heaven.ml.desc_model`.
 
 The model is a scikit-learn ``Pipeline``: a TF-IDF vectoriser over the finding's
-description text (word 1–3 grams, 100k features) combined with the seven binary
+description text (word 1-3 grams, 100k features) combined with the seven binary
 vuln-type flags and two length features, fed to a Ridge regressor. The description
-text is the dominant signal — using it lifts honest CV up from flags+length
+text is the dominant signal, using it lifts honest CV up from flags+length
 only to R²≈0.54 on all real findings and R²≈0.65 on the deployment population.
 The flags/length give a robust backbone so a terse finding title still scores
 sensibly when the TF-IDF vocabulary barely fires.
 
 TRAINED ON THE POPULATION HEAVEN ACTUALLY SCORES (measured honestly):
   * The model is trained and evaluated on the ~304k CVEs with a NON-ZERO CVSS
-    base score — i.e. real, exploitable vulnerabilities. The CVEs scored
+    base score, i.e. real, exploitable vulnerabilities. The CVEs scored
     exactly 0.0 (rejected / disputed / purely informational entries) are dropped:
     HEAVEN never routes them to this model (a finding only reaches it when it has
     a real vuln-type signal), and keeping them just inflates R² with trivially
@@ -25,20 +25,20 @@ TRAINED ON THE POPULATION HEAVEN ACTUALLY SCORES (measured honestly):
   * Three honest metric populations/lenses are recorded in the meta:
       - the real-finding population (all non-zero rows): ``cv_r2`` / ``cv_mae`` /
         ``cv_spearman`` / ``cv_band_exact`` / ``cv_band_within1`` (5-fold OOF).
-      - the true DEPLOYMENT population — findings that carry a vuln-type flag,
+      - the true DEPLOYMENT population, findings that carry a vuln-type flag,
         which is exactly what HEAVEN's router feeds this model: ``deploy_r2`` /
         ``deploy_mae`` / ``deploy_spearman`` / ``deploy_band_exact`` /
         ``deploy_band_within1``. These are the numbers to cite.
       - TEMPORAL generalisation (train older CVEs → test the newest, unseen year):
         ``temporal_deploy_r2`` / ``temporal_deploy_spearman`` /
-        ``temporal_deploy_band_within1`` — honest evidence the ordering transfers
+        ``temporal_deploy_band_within1``, honest evidence the ordering transfers
         to future vulnerabilities, not just to a random slice of the same years.
   * R² is a harsh lens for this job: the same vuln class genuinely spans a wide
     CVSS range in real NVD data, so no honest feature available at scan time can
     pin the exact number. This model is a RANKING AID for scoreless findings that
     never sets a badge, so the lenses that match its job are the SEVERITY BAND
     (right band ~73% of the time, within one band ~99% on the deployment
-    population) and the RANK CORRELATION (Spearman ρ≈0.81 — does it order findings
+    population) and the RANK CORRELATION (Spearman ρ≈0.81, does it order findings
     by true severity?). Both hold up under the temporal split (ρ≈0.70, within one
     band ~98% on the newest, unseen year).
   * The genuine "100%" is the CVSS formula on the actual metric vector (R²=1.0),
@@ -46,24 +46,24 @@ TRAINED ON THE POPULATION HEAVEN ACTUALLY SCORES (measured honestly):
     (per-class vector → reference scorer → ``reconcile_severity``). This text
     model is only a secondary prioritisation hint for scoreless findings, and it
     is pinned to the authoritative severity, so it can never move a report's
-    badge — it only orders findings the deterministic path could not score.
+    badge, it only orders findings the deterministic path could not score.
 
 Deliberately EXCLUDES ``Exploitability_Score`` and ``Impact_Score``: those are
 CVSS sub-formula components, so a model using them just re-derives the score you
-already have (R²≈0.999 but useless when a finding has NO published CVSS — a
+already have (R²≈0.999 but useless when a finding has NO published CVSS, a
 scoreless finding has neither sub-score either). It also excludes ``Publish_Year``
 / ``Publish_Month``: they are constant at inference (every finding in a scan gets
 the current date), so training on them inflates CV without helping deployment.
 The dataset carries no CVSS metric columns (AV/AC/PR/UI/S/C/I/A), so there is no
-structured real-world feature to switch to — text IS the richest honest signal.
-An exhaustive architecture search settled the recipe: word 1–3 grams @ 100k
-features beat 1–2 grams @ 50k on every deployment metric at once; adding char
+structured real-world feature to switch to, text IS the richest honest signal.
+An exhaustive architecture search settled the recipe: word 1-3 grams @ 100k
+features beat 1-2 grams @ 50k on every deployment metric at once; adding char
 n-grams gave a negligible lift for ~10x the fit time and a bloated artifact;
 HistGradientBoosting on a TruncatedSVD of the TF-IDF loses to the full linear
 model (the SVD discards most of the text variance); and MAE-loss/alpha sweeps did
 not beat Ridge(alpha=3.0). R² can still only be pushed past this by leaking the
 CVSS formula's own sub-scores (Exploitability/Impact), which a scoreless finding
-does not carry — so that path is dishonest for this use case, not just unavailable.
+does not carry, so that path is dishonest for this use case, not just unavailable.
 
 Run via ``heaven train-model`` (auto-runs this when the CSV is present) or
 ``python -m heaven.ml.train_desc_model --csv <path>``.
@@ -86,14 +86,14 @@ _LENGTH_FEATURES = ["Word_Count", "Char_Length"]
 NUMERIC_FEATURES = FLAG_NAMES + _LENGTH_FEATURES
 _TEXT_COLUMN = "text"
 
-# TF-IDF + Ridge hyper-parameters — chosen by honest 5-fold CV over the dataset.
-# Word 1–3 grams @ 100k features + flags + length + Ridge(alpha=3.0) topped an
-# exhaustive re-search: on the deployment population it beats the older 1–2 grams
+# TF-IDF + Ridge hyper-parameters, chosen by honest 5-fold CV over the dataset.
+# Word 1-3 grams @ 100k features + flags + length + Ridge(alpha=3.0) topped an
+# exhaustive re-search: on the deployment population it beats the older 1-2 grams
 # @ 50k on EVERY metric at once (deploy R² 0.640 vs 0.626, MAE 0.767 vs 0.790,
 # Spearman 0.802 vs 0.794, exact band 71.4% vs 70.4%, within-one-band 99.0% vs
-# 98.9%) — a genuine, non-leaky lift, since trigrams capture impact/access phrases
+# 98.9%), a genuine, non-leaky lift, since trigrams capture impact/access phrases
 # ("without authentication required", "leads to remote code execution") that
-# 1–2 grams split apart. char n-grams added a negligible lift for ~10x the fit
+# 1-2 grams split apart. char n-grams added a negligible lift for ~10x the fit
 # time and a bloated artifact; HistGradientBoosting on a TruncatedSVD of the
 # TF-IDF loses to the full linear model (the SVD discards most text variance);
 # alpha=3.0 is the CV optimum (1.0 and 6.0 both score lower).
@@ -172,7 +172,7 @@ def train_desc_model(csv: Optional[str] = None,
 
     print(f"Reading dataset: {csv_path}")
     # Publish_Year is read for the temporal-generalisation split ONLY (train on
-    # older CVEs, test the newest year) — it is never a model feature (a scan
+    # older CVEs, test the newest year), it is never a model feature (a scan
     # stamps every finding with the same current date, so it cannot order findings).
     usecols = ["Clean_Description", "Description", "Publish_Year",
                *NUMERIC_FEATURES, "CVSS_Base_Score"]
@@ -190,7 +190,7 @@ def train_desc_model(csv: Optional[str] = None,
         print(f"Only {len(df)} non-zero labelled rows · too few to train; skipping.")
         return None
 
-    # The finding's description text — lower-cased to match Clean_Description and
+    # The finding's description text, lower-cased to match Clean_Description and
     # desc_model's inference-time cleaning.
     df[_TEXT_COLUMN] = (
         df["Clean_Description"].fillna(df["Description"]).fillna("").astype(str).str.lower()
@@ -199,7 +199,7 @@ def train_desc_model(csv: Optional[str] = None,
           f"→ training on {len(df):,} real findings | text + "
           f"{len(NUMERIC_FEATURES)} numeric features")
 
-    # Clip bounds (p1..p99) for the length features — bounds the inference input.
+    # Clip bounds (p1..p99) for the length features, bounds the inference input.
     clip: dict[str, list[float]] = {}
     for f in _LENGTH_FEATURES:
         lo = float(df[f].quantile(0.01))
@@ -212,7 +212,7 @@ def train_desc_model(csv: Optional[str] = None,
     input_columns = [_TEXT_COLUMN, *NUMERIC_FEATURES]
     X = df[input_columns]
     y = df["CVSS_Base_Score"].to_numpy(float)
-    # The DEPLOYMENT population: findings carrying a vuln-type flag — exactly what
+    # The DEPLOYMENT population: findings carrying a vuln-type flag, exactly what
     # HEAVEN's router feeds this model. Positional mask, aligned to X's rows.
     flag_mask = (df[FLAG_NAMES].to_numpy().sum(axis=1) > 0)
 
@@ -224,17 +224,17 @@ def train_desc_model(csv: Optional[str] = None,
     # Out-of-fold predictions → honest MAE, rank correlation, and severity-band
     # accuracy, on both populations. R² is a harsh lens (the same vuln type spans a
     # wide CVSS range in NVD), so two other lenses matter more for how HEAVEN uses
-    # this model — a *ranking aid* for scoreless findings that never sets a badge:
-    #   * Spearman rank correlation — does it ORDER findings by true severity? This
+    # this model, a *ranking aid* for scoreless findings that never sets a badge:
+    #   * Spearman rank correlation, does it ORDER findings by true severity? This
     #     is the metric that matches the model's actual job.
-    #   * Severity BAND accuracy — `band_exact` = same band as the true score;
+    #   * Severity BAND accuracy, `band_exact` = same band as the true score;
     #     `band_within1` = at most one band away. Bands follow HEAVEN's cut points
     #     (critical ≥9, high ≥7, medium ≥4, else low).
     pred_oof = np.clip(cross_val_predict(pipeline, X, y, cv=cv, n_jobs=-1), 0.0, 10.0)
     tb, pb = _band(y), _band(pred_oof)
 
     # cv_r2 is pooled over the out-of-fold predictions; the std is across the five
-    # folds' own R² (same splits, no refit — cheap) so we keep a dispersion figure
+    # folds' own R² (same splits, no refit, cheap) so we keep a dispersion figure
     # without a second full CV pass.
     cv_r2_mean = float(r2_score(y, pred_oof))
     fold_r2 = [float(r2_score(y[te], pred_oof[te])) for _, te in cv.split(X)]
@@ -244,7 +244,7 @@ def train_desc_model(csv: Optional[str] = None,
     band_exact = float((tb == pb).mean())
     band_within1 = float((np.abs(tb - pb) <= 1).mean())
 
-    # Deployment population (flagged findings) — the numbers HEAVEN really runs on.
+    # Deployment population (flagged findings), the numbers HEAVEN really runs on.
     dr2 = float(r2_score(y[flag_mask], pred_oof[flag_mask]))
     dmae = float(mean_absolute_error(y[flag_mask], pred_oof[flag_mask]))
     d_spearman = float(spearmanr(y[flag_mask], pred_oof[flag_mask]).correlation)
@@ -291,7 +291,7 @@ def train_desc_model(csv: Optional[str] = None,
     print("Fitting final model on all real (non-zero) findings…")
     pipeline.fit(X, y)
 
-    # Per-flag empirical mean CVSS — grounded provenance for the model card.
+    # Per-flag empirical mean CVSS, grounded provenance for the model card.
     flag_means = {
         f: round(float(df.loc[df[f] == 1, "CVSS_Base_Score"].mean()), 2)
         for f in FLAG_NAMES if int((df[f] == 1).sum()) > 0
@@ -325,7 +325,7 @@ def train_desc_model(csv: Optional[str] = None,
         "cv_spearman": round(cv_spearman, 4),
         "cv_band_exact": round(band_exact, 4),
         "cv_band_within1": round(band_within1, 4),
-        # Deployment population (findings carrying a vuln-type flag) — what HEAVEN
+        # Deployment population (findings carrying a vuln-type flag), what HEAVEN
         # actually routes here; the numbers to cite. `deploy_spearman` is the rank
         # correlation, the metric that matches this model's job as a ranking aid.
         "deploy_r2": round(dr2, 4),

@@ -2,7 +2,7 @@
 
 The localhost-obfuscation variants numbered exactly 12 and used to fill the whole
 probe budget (``all_urls[:12]``), so ``validate_ssrf`` never sent the AWS/GCP/
-Azure metadata URLs — a silent false negative on the most severe SSRF outcome
+Azure metadata URLs, a silent false negative on the most severe SSRF outcome
 (credential exfiltration via the instance-metadata service). This test drives the
 validator against a tiny in-process HTTP server that mimics a reflecting SSRF and
 asserts a metadata probe both reaches the target and is what confirms the finding.
@@ -21,7 +21,7 @@ aiohttp = pytest.importorskip("aiohttp")
 
 class _ReflectingSSRF(BaseHTTPRequestHandler):
     """/fetch?url=... echoes recognisable EC2 metadata only for the IMDS host,
-    exactly as a server-side fetch of a real IMDS would — nothing else reflects,
+    exactly as a server-side fetch of a real IMDS would, nothing else reflects,
     so a confirmation can ONLY come from a metadata probe actually being sent."""
 
     seen_urls: list[str] = []

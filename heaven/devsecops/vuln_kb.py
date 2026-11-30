@@ -1,5 +1,5 @@
 """
-HEAVEN — Vulnerability Knowledge Base
+HEAVEN: Vulnerability Knowledge Base
 
 Static, curated reference data keyed by ``vuln_type``. When a finding doesn't
 carry its own description / remediation / references (e.g. host-level findings
@@ -8,7 +8,7 @@ packager and the API enrich it from this table so the UI and reports always
 show meaningful, accurate, real-world information instead of blank fields.
 
 Every entry is grounded in real standards (OWASP, CWE, MITRE ATT&CK, CIS).
-Nothing here is fabricated per-target — it is generic, factual guidance for the
+Nothing here is fabricated per-target, it is generic, factual guidance for the
 vulnerability *class*, exactly like a professional pentest report's appendix.
 
 Keys are normalised: lowercased, non-alphanumerics collapsed to ``_``. So
@@ -23,7 +23,7 @@ import re
 from typing import Any
 
 # Typical CVSS v3.1 base score for the class (used only as a labelled fallback
-# when no per-finding predicted score exists — always shown as "typical").
+# when no per-finding predicted score exists, always shown as "typical").
 _KB: dict[str, dict[str, Any]] = {
     # ── OWASP-WSTG client-side, source-review & auth-channel detectors ────────
     "source_comment_disclosure": {
@@ -1015,6 +1015,162 @@ _KB: dict[str, dict[str, Any]] = {
             "https://cwe.mitre.org/data/definitions/643.html",
         ],
     },
+    "prompt_injection": {
+        "title": "LLM Prompt Injection (OWASP LLM01)",
+        "cwe": "CWE-1427",
+        "owasp": "A05:2025 Injection",
+        "mitre": "T1059 · Command and Scripting Interpreter",
+        "typical_cvss": 8.2,
+        "description": (
+            "User input reaches a large language model as instructions rather than "
+            "data, so an attacker can override the system prompt and steer the "
+            "model's output, or the actions an agent takes on its behalf. Confirmed "
+            "here by the model obeying an injected instruction (OWASP LLM01)."
+        ),
+        "impact": (
+            "Hijacked model behaviour: leaked system prompts or data, bypassed "
+            "safety rules, and, where the model drives tools or agents, unintended "
+            "actions in those downstream systems."
+        ),
+        "remediation": (
+            "1. Treat all model output as untrusted; never pass it straight to a "
+            "privileged action.\n"
+            "2. Separate system and user instructions (role separation) and pin the "
+            "system prompt server-side.\n"
+            "3. Constrain the tools and permissions an agent can invoke; require "
+            "confirmation for sensitive actions.\n"
+            "4. Add input and output guardrails (allow-lists, classifiers)."
+        ),
+        "references": [
+            "https://genai.owasp.org/llmrisk/llm01-prompt-injection/",
+            "https://cwe.mitre.org/data/definitions/1427.html",
+        ],
+    },
+    "xslt_injection": {
+        "title": "XSLT Injection",
+        "cwe": "CWE-91",
+        "owasp": "A05:2025 Injection",
+        "mitre": "T1190 · Exploit Public-Facing Application",
+        "typical_cvss": 8.6,
+        "description": (
+            "User input is evaluated as part of an XSL stylesheet, so an attacker "
+            "can read local files, reach internal systems via document()/SSRF, and "
+            "on some processors execute code through extension functions."
+        ),
+        "impact": "Local file disclosure, server-side request forgery, and potential code execution.",
+        "remediation": (
+            "1. Never build an XSL stylesheet from user input; pass it as data to a "
+            "fixed stylesheet.\n"
+            "2. Disable external entities, the document() function and extension "
+            "functions in the processor.\n"
+            "3. Run the transform with least privilege and a hardened configuration."
+        ),
+        "references": [
+            "https://owasp.org/www-community/attacks/XSLT_Injection",
+            "https://cwe.mitre.org/data/definitions/91.html",
+        ],
+    },
+    "latex_injection": {
+        "title": "LaTeX Injection",
+        "cwe": "CWE-94",
+        "owasp": "A05:2025 Injection",
+        "mitre": "T1059 · Command and Scripting Interpreter",
+        "typical_cvss": 9.4,
+        "description": (
+            "User input is compiled by a LaTeX engine, so TeX primitives such as "
+            "\\input, \\openin and \\write18 let an attacker read local files and, "
+            "when shell-escape is enabled, run arbitrary commands."
+        ),
+        "impact": "Local file disclosure and, with shell-escape, remote code execution.",
+        "remediation": (
+            "1. Compile user content in a sandboxed engine with shell-escape "
+            "disabled (no \\write18).\n"
+            "2. Block file-access primitives (\\input, \\include, \\openin, "
+            "\\verbatiminput) on untrusted paths.\n"
+            "3. Allow-list the macros users may supply; reject raw TeX."
+        ),
+        "references": [
+            "https://cwe.mitre.org/data/definitions/94.html",
+            "https://owasp.org/www-community/attacks/LaTeX_Injection",
+        ],
+    },
+    "dom_clobbering": {
+        "title": "DOM Clobbering Sink",
+        "cwe": "CWE-79",
+        "owasp": "A05:2025 Injection",
+        "mitre": "T1059.007 · JavaScript",
+        "typical_cvss": 4.7,
+        "description": (
+            "The page's own script reads a global or property that attacker-named "
+            "HTML elements (id/name attributes) can overwrite ('clobber'). Combined "
+            "with an HTML-injection sink this lets an attacker control that value, "
+            "commonly escalating to DOM XSS or a logic bypass."
+        ),
+        "impact": "Client-side variable takeover, often escalating to DOM-based XSS.",
+        "remediation": (
+            "1. Do not rely on named-access globals (window.X / document.X) for "
+            "security-relevant values; read them from a namespaced object.\n"
+            "2. Sanitise injected markup with a parser that strips id/name on "
+            "untrusted elements (for example DOMPurify with SANITIZE_DOM).\n"
+            "3. Validate the type of a clobberable value before use."
+        ),
+        "references": [
+            "https://domclob.xyz/",
+            "https://cwe.mitre.org/data/definitions/79.html",
+        ],
+    },
+    "xsleak_oracle": {
+        "title": "Cross-Site Leak (XS-Leak) Oracle Surface",
+        "cwe": "CWE-200",
+        "owasp": "A02:2025 Security Misconfiguration",
+        "mitre": "T1190 · Exploit Public-Facing Application",
+        "typical_cvss": 3.4,
+        "description": (
+            "An authenticated, state-dependent response is embeddable cross-origin "
+            "(no frame protection) and lacks cross-origin isolation headers "
+            "(Cross-Origin-Opener-Policy / Cross-Origin-Resource-Policy), so a "
+            "malicious site can use browser side channels (frame counting, timing, "
+            "cache probing) to infer the victim's state."
+        ),
+        "impact": "Cross-origin inference of a logged-in victim's private state (XS-Search, status/size oracles).",
+        "remediation": (
+            "1. Send Cross-Origin-Opener-Policy: same-origin and "
+            "Cross-Origin-Resource-Policy: same-origin on authenticated responses.\n"
+            "2. Set X-Frame-Options: DENY or CSP frame-ancestors 'none' so the page "
+            "cannot be embedded.\n"
+            "3. Use SameSite=Lax/Strict cookies and add unpredictable tokens to "
+            "state-revealing endpoints."
+        ),
+        "references": [
+            "https://xsleaks.dev/",
+            "https://cwe.mitre.org/data/definitions/200.html",
+        ],
+    },
+    "gwt_rpc_surface": {
+        "title": "Google Web Toolkit (GWT) Attack Surface",
+        "cwe": "CWE-200",
+        "owasp": "A02:2025 Security Misconfiguration",
+        "mitre": "T1190 · Exploit Public-Facing Application",
+        "typical_cvss": 3.7,
+        "description": (
+            "The application is built with Google Web Toolkit. Its GWT-RPC endpoints "
+            "and client-side serialization-policy (.gwt.rpc) files expose a Java "
+            "back-end surface that is often reachable without authentication and "
+            "enumerable with tooling (GWTMap), aiding parameter tampering and "
+            "insecure-deserialization attacks."
+        ),
+        "impact": "Expanded, enumerable back-end attack surface (RPC methods, types, serialization policies).",
+        "remediation": (
+            "1. Restrict and authenticate GWT-RPC service endpoints.\n"
+            "2. Do not serve serialization-policy (.gwt.rpc) files publicly; keep "
+            "them server-side.\n"
+            "3. Keep GWT updated and authorise every RPC method server-side."
+        ),
+        "references": [
+            "https://github.com/FSecureLABS/GWTMap",
+            "https://cwe.mitre.org/data/definitions/200.html",
+        ],
+    },
     "prototype_pollution": {
         "title": "Prototype Pollution",
         "cwe": "CWE-1321",
@@ -1410,7 +1566,7 @@ _KB: dict[str, dict[str, Any]] = {
         "references": ["https://portswigger.net/web-security/request-smuggling"],
     },
     "h2c_smuggling": {
-        "title": "HTTP/2 Cleartext (h2c) Smuggling — Access-Control Bypass",
+        "title": "HTTP/2 Cleartext (h2c) Smuggling: Access-Control Bypass",
         "cwe": "CWE-444",
         "owasp": "A02:2025 Security Misconfiguration",
         "mitre": "T1190 · Exploit Public-Facing Application",
@@ -1420,7 +1576,7 @@ _KB: dict[str, dict[str, Any]] = {
             "prior-knowledge preface) to an h2c-speaking backend and then pipes raw "
             "bytes once the backend answers 101. The client then speaks HTTP/2 "
             "directly to the backend, past every access-control rule the proxy "
-            "enforced on the HTTP/1.1 layer — confirmed here by reaching a "
+            "enforced on the HTTP/1.1 layer, confirmed here by reaching a "
             "proxy-denied path through the tunnel."
         ),
         "impact": (
@@ -2017,7 +2173,7 @@ _KB: dict[str, dict[str, Any]] = {
             "A package the project depends on does not exist on its public "
             "registry, so the name is unclaimed. If the build can reach the public "
             "registry, an attacker who registers that name has their package pulled "
-            "in ahead of (or instead of) the intended internal one — the "
+            "in ahead of (or instead of) the intended internal one, the "
             "dependency-confusion / substitution attack."
         ),
         "impact": (
@@ -2073,6 +2229,24 @@ _KB: dict[str, dict[str, Any]] = {
         ),
         "impact": "Full API schema disclosure that accelerates attack discovery.",
         "remediation": "Disable introspection in production; expose it only in non-prod.",
+        "references": ["https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"],
+    },
+    "graphql_field_suggestion": {
+        "title": "GraphQL Field Suggestions Leak Schema",
+        "cwe": "CWE-200",
+        "owasp": "A02:2025 Security Misconfiguration",
+        "mitre": "T1592 · Gather Victim Host Information",
+        "typical_cvss": 5.3,
+        "description": (
+            "The GraphQL endpoint returns \"Did you mean\" field suggestions in its "
+            "validation errors, so the schema can be walked field by field even when "
+            "introspection is disabled."
+        ),
+        "impact": "Schema recovery despite disabled introspection, easing targeted attacks.",
+        "remediation": (
+            "Disable field suggestions in production; strip \"Did you mean\" hints from "
+            "GraphQL validation errors."
+        ),
         "references": ["https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html"],
     },
     "graphql_dos": {
@@ -2504,7 +2678,7 @@ _KB: dict[str, dict[str, Any]] = {
     },
     "perimeter_defense": {
         "title": "Perimeter Defense Detected (Firewall / IDS-IPS)",
-        # Not a weakness — a firewall/IPS is good posture. This is an
+        # Not a weakness, a firewall/IPS is good posture. This is an
         # informational assessment observation, so it carries no CWE/OWASP
         # bucket; it explains why results on the affected host may be limited and
         # records the evasion HEAVEN used to still enumerate through it.
@@ -2596,7 +2770,7 @@ _KB: dict[str, dict[str, Any]] = {
     },
     "os_version_undetermined": {
         "title": "Operating-System Version Undetermined",
-        # An honest capability-limit observation, not a target weakness — no
+        # An honest capability-limit observation, not a target weakness, no
         # CWE/OWASP bucket. It records WHY no OS-version / EOL finding could be
         # produced and how to obtain one.
         "cwe": "",
@@ -3137,6 +3311,87 @@ _KB: dict[str, dict[str, Any]] = {
         ),
         "references": ["https://cwe.mitre.org/data/definitions/552.html"],
     },
+    "rsync_anonymous_access": {
+        "title": "rsync Daemon Allows Anonymous Access",
+        "cwe": "CWE-306",
+        "owasp": "A07:2025 Authentication Failures",
+        "mitre": "T1039 · Data from Network Shared Drive",
+        "typical_cvss": 7.5,
+        "description": (
+            "An rsync daemon answered the protocol greeting and returned its "
+            "module list to an anonymous client. Anonymous rsync modules are "
+            "readable by anyone who can reach the port, and where a module is "
+            "configured with 'read only = no' they are also writable, which "
+            "commonly leaks backups, source trees and configuration (and, when "
+            "writable, allows planting files)."
+        ),
+        "impact": (
+            "Unauthenticated read of exported module contents and, for a writable "
+            "module, unauthenticated write: data theft and, at worst, a path to "
+            "code execution via a planted file."
+        ),
+        "remediation": (
+            "1. Require 'auth users' with a 'secrets file' for every module.\n"
+            "2. Set 'read only = yes' unless a module genuinely needs writes.\n"
+            "3. Restrict 'hosts allow' and firewall port 873 to trusted hosts."
+        ),
+        "references": ["https://cwe.mitre.org/data/definitions/306.html"],
+    },
+    "zookeeper_exposed": {
+        "title": "ZooKeeper Admin Interface Exposed (Unauthenticated 4lw)",
+        "cwe": "CWE-306",
+        "owasp": "A07:2025 Authentication Failures",
+        "mitre": "T1082 · System Information Discovery",
+        "typical_cvss": 7.5,
+        "description": (
+            "The ZooKeeper four-letter-word (4lw) admin interface answered 'ruok' "
+            "with 'imok', so its unauthenticated diagnostic and admin commands are "
+            "reachable by anyone who can reach the port. Commands such as 'envi', "
+            "'conf' and 'dump' then leak the server environment, full configuration "
+            "and live client sessions (and sometimes secrets carried in JVM system "
+            "properties) without any authentication."
+        ),
+        "impact": (
+            "Unauthenticated read of cluster configuration, environment and client "
+            "sessions, a strong reconnaissance foothold and, on a cluster whose 4lw "
+            "set still includes mutating words, a path to disrupting coordination."
+        ),
+        "remediation": (
+            "1. Pin the 4lw allowlist (4lw.commands.whitelist) to a minimal set.\n"
+            "2. Enable ZooKeeper authentication and ACLs (SASL) on the ensemble.\n"
+            "3. Firewall the client port (2181) to trusted hosts only."
+        ),
+        "references": ["https://cwe.mitre.org/data/definitions/306.html"],
+    },
+    "x11_access_control_disabled": {
+        "title": "X11 Display Server Access Control Disabled",
+        "cwe": "CWE-306",
+        "owasp": "A07:2025 Authentication Failures",
+        "mitre": "T1056 · Input Capture",
+        "typical_cvss": 8.2,
+        "description": (
+            "The X11 display server (ports 6000-6005 map to displays :0-:5) "
+            "accepted an unauthenticated connection: the standard setup handshake "
+            "returned Success. Host-based access control is disabled, which happens "
+            "when 'xhost +' is run, when the X server is started with no authority "
+            "file, or when a display manager is misconfigured. Any client that can "
+            "reach the port then has full access to the display with no credential."
+        ),
+        "impact": (
+            "An unauthenticated attacker on the network can read every keystroke "
+            "(xspy), capture the screen (xwd) and inject synthetic input into the "
+            "session, leading directly to credential theft and full session "
+            "takeover of the logged-in desktop."
+        ),
+        "remediation": (
+            "1. Re-enable access control: run 'xhost -' and remove any 'xhost +' "
+            "from session/startup scripts.\n"
+            "2. Require cookie authorization (MIT-MAGIC-COOKIE-1) via xauth.\n"
+            "3. Have the X server stop listening on TCP ('-nolisten tcp', the modern "
+            "default) and firewall ports 6000-6005 from untrusted networks."
+        ),
+        "references": ["https://cwe.mitre.org/data/definitions/306.html"],
+    },
     "tomcat_manager_default_creds": {
         "title": "Apache Tomcat Manager Default Credentials",
         "cwe": "CWE-1392",
@@ -3219,7 +3474,7 @@ _KB: dict[str, dict[str, Any]] = {
         "references": ["https://attack.mitre.org/techniques/T1021/005/"],
     },
     # Positive posture confirmations (a control is correctly configured). Not a
-    # weakness — no CWE/OWASP — but recorded as informational context so the
+    # weakness, no CWE/OWASP, but recorded as informational context so the
     # report shows what's *right*, not just what's wrong.
     "posture_ok": {
         "title": "Security Control Correctly Configured",
@@ -3487,7 +3742,7 @@ _ALIASES: dict[str, str] = {
     "tls": "weak_tls",
     "ssl": "weak_tls",
     "weak_ssl": "weak_tls",
-    # SSL/TLS scanner findings — protocol/cipher weaknesses collapse to weak_tls,
+    # SSL/TLS scanner findings, protocol/cipher weaknesses collapse to weak_tls,
     # certificate problems to certificate_issue, so the SSL scan's whole output
     # carries CWE/OWASP/CVSS taxonomy instead of going blank in the report.
     "weak_cipher": "weak_tls",
@@ -3594,7 +3849,7 @@ _ALIASES: dict[str, str] = {
     "rate_limit": "no_rate_limit",
     "api_no_rate_limit": "no_rate_limit",
     # Merely accepting/parsing XML is an XXE *surface indicator*, NOT a confirmed
-    # XXE — it must keep its own low-severity class so reconcile_severity can't
+    # XXE, it must keep its own low-severity class so reconcile_severity can't
     # inflate a "low" surface note into the High XXE class. Only the *confirmed*
     # entity-expansion spellings map to the real xxe class (below).
     "xml_accepted": "xml_input_accepted",
@@ -3629,7 +3884,7 @@ _ALIASES: dict[str, str] = {
     "oauth_ropc_enabled": "oauth_pkce_missing",
     "saml_assertion_signing_not_enforced": "saml_unsigned_assertions",
     # NB: oauth_redirect_uri_bypass and password_reset_host_poisoning are
-    # deliberately NOT aliased to open_redirect / host_header_injection — those
+    # deliberately NOT aliased to open_redirect / host_header_injection, those
     # classes' medium "typical_cvss" would under-rate what are really account-
     # takeover bugs. They carry their own impact-accurate CVSS vectors (see
     # _CVSS_VECTOR_BY_KEY) and get CWE/OWASP via the dynamic-taxonomy prefixes.
@@ -3754,12 +4009,18 @@ _ALIASES: dict[str, str] = {
 # Representative CVSS v3.1 base vectors per canonical KB class. Kept as a single
 # source of truth so the report's "CVSS vector" column is never blank for a
 # known class (previously only ~8 web classes were covered). Illustrative for
-# the vulnerability *class* — not a per-target recomputation.
+# the vulnerability *class*, not a per-target recomputation.
 _CVSS_VECTOR_BY_KEY: dict[str, str] = {
     "sql_injection": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
     "rce": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
     "command_injection": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
     "ssti": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:C/C:H/I:H/A:H",
+    "prompt_injection": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:N",
+    "xslt_injection": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:L",
+    "latex_injection": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:L",
+    "dom_clobbering": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:L/A:N",
+    "xsleak_oracle": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:N/A:N",
+    "gwt_rpc_surface": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
     "ssrf": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:L/A:N",
     "ssrf_cloud_metadata": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:L/A:N",
     "exposed_storage_bucket": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
@@ -3787,7 +4048,7 @@ _CVSS_VECTOR_BY_KEY: dict[str, str] = {
     "websocket_cleartext": "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:L/A:N",
     "insecure_deserialization": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H",
     "xxe": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:L/I:L/A:L",
-    # Surface indicator only — low band, so it never renders as a High XXE.
+    # Surface indicator only, low band, so it never renders as a High XXE.
     "xml_input_accepted": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
     "open_redirect": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:L/I:L/A:N",
     "cors_misconfig": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:N/A:N",
@@ -3830,12 +4091,13 @@ _CVSS_VECTOR_BY_KEY: dict[str, str] = {
     # Account-takeover flow bugs: the generic open-redirect / host-header classes
     # under-rate these (C:L/I:L), so give them their own impact-accurate vectors.
     # A redirect_uri bypass leaks the authorization code; reset-link poisoning
-    # leaks the reset token — both lead to victim account takeover.
+    # leaks the reset token, both lead to victim account takeover.
     "oauth_redirect_uri_bypass": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:L/A:N",
     "password_reset_host_poisoning": _kb("CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:N"),
     "vulnerable_component": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
     "outdated_patch_level": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
     "graphql_introspection": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
+    "graphql_field_suggestion": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
     "graphql_dos": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L",
     "denial_of_service": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
     "secret_exposure": _kb("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"),
@@ -3865,6 +4127,9 @@ _CVSS_VECTOR_BY_KEY: dict[str, str] = {
     "backdoor_shell": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H",
     "dangerous_service_exposed": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
     "nfs_export_exposed": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N",
+    "rsync_anonymous_access": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "zookeeper_exposed": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N",
+    "x11_access_control_disabled": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:L/A:N",
     "tomcat_manager_default_creds": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
     "weak_db_credentials": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
     "vnc_no_auth": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
@@ -3886,7 +4151,7 @@ _CVSS_VECTOR_BY_KEY: dict[str, str] = {
     "azure_ad_tenant_exposed": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
     "adfs_idp_signon_enabled": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
     "federation_sts_exposed": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
-    # Authenticated AWS IAM audit (cloud_iam.py) — privilege + hygiene posture.
+    # Authenticated AWS IAM audit (cloud_iam.py), privilege + hygiene posture.
     "cloud_iam_overprivileged": "CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H",
     "cloud_iam_privilege_escalation": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
     "api_bfla": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:N",
@@ -3898,7 +4163,7 @@ _CVSS_VECTOR_BY_KEY: dict[str, str] = {
     "cloud_iam_authenticated": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N",
     # Web-tier / client-side / session / mail classes (WSTG). Each vector is
     # faithful to the weakness and calibrated so its base score sits in the same
-    # band as the class's typical_cvss — so no real finding ever shows a blank
+    # band as the class's typical_cvss, so no real finding ever shows a blank
     # CVSS v3.1 vector alongside its v4.0 companion.
     "alt_channel_auth_weakness": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N",
     "anomaly_heuristic": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:L/I:N/A:N",
@@ -3941,6 +4206,12 @@ _CVSS4_VECTOR_BY_KEY: dict[str, str] = {
     "rce": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
     "command_injection": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
     "ssti": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
+    "prompt_injection": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:N/SC:N/SI:N/SA:N",
+    "xslt_injection": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:L/SC:N/SI:N/SA:N",
+    "latex_injection": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:L/SC:N/SI:N/SA:N",
+    "dom_clobbering": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:P/VC:L/VI:L/VA:N/SC:L/SI:L/SA:N",
+    "xsleak_oracle": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:P/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+    "gwt_rpc_surface": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
     "ssrf": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:H/SI:L/SA:N",
     "ssrf_cloud_metadata": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:H/SI:L/SA:N",
     "exposed_storage_bucket": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
@@ -4012,6 +4283,7 @@ _CVSS4_VECTOR_BY_KEY: dict[str, str] = {
     "vulnerable_component": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
     "outdated_patch_level": "CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
     "graphql_introspection": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
+    "graphql_field_suggestion": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
     "graphql_dos": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N",
     "denial_of_service": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
     "secret_exposure": _kb("CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
@@ -4041,6 +4313,9 @@ _CVSS4_VECTOR_BY_KEY: dict[str, str] = {
     "backdoor_shell": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",
     "dangerous_service_exposed": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
     "nfs_export_exposed": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+    "rsync_anonymous_access": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+    "zookeeper_exposed": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+    "x11_access_control_disabled": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N",
     "tomcat_manager_default_creds": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
     "weak_db_credentials": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
     "vnc_no_auth": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
@@ -4073,7 +4348,7 @@ _CVSS4_VECTOR_BY_KEY: dict[str, str] = {
     "cloud_iam_authenticated": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N",
     # CVSS v4.0 companions for the web-tier / client-side / session / mail classes
     # above. Keyed identically to the v3.1 table so every KB class carries both a
-    # v3.1 and a v4.0 vector — no finding is ever left with a blank v4.0 cell.
+    # v3.1 and a v4.0 vector, no finding is ever left with a blank v4.0 cell.
     "alt_channel_auth_weakness": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
     "anomaly_heuristic": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N",
     "client_resource_manipulation": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N",
@@ -4139,12 +4414,12 @@ def lookup(vuln_type: str) -> dict[str, Any]:
 # *real* finding just because a class isn't individually curated (a new detector,
 # an imported third-party finding, an LLM-named type). This fallback derives the
 # standard taxonomy deterministically from keyword signals in the finding's
-# type/title — exactly the tagging a human analyst does when writing up a row.
+# type/title, exactly the tagging a human analyst does when writing up a row.
 # It never invents a *finding*; it only labels one already detected. When no
 # keyword matches, CWE/OWASP are left blank (not guessed) and only a
 # severity-based CVSS vector is supplied.
 
-# Generic CVSS v3.1 vectors by severity band — the last-resort so the "CVSS
+# Generic CVSS v3.1 vectors by severity band, the last-resort so the "CVSS
 # vector" column is populated even for an otherwise-unclassified finding. Each
 # vector is authored to compute a base score *inside* its own band (verified in
 # tests) so a generic fallback never contradicts the finding's severity label
@@ -4158,7 +4433,7 @@ _GENERIC_CVSS_BY_SEVERITY: dict[str, str] = {
 }
 
 # The same last-resort by-band vectors expressed in CVSS v4.0, so the v4.0 column
-# is populated for an unclassified finding too — each also scored inside its band.
+# is populated for an unclassified finding too, each also scored inside its band.
 _GENERIC_CVSS4_BY_SEVERITY: dict[str, str] = {
     "critical": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H",  # 10.0
     "high":     "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N",  # 7.1
@@ -4181,7 +4456,7 @@ _KEYWORD_TAXONOMY: list[tuple[tuple[str, ...], tuple[str, str, str]]] = [
      ("CWE-284", "A01:2025 Broken Access Control", "T1078, Valid Accounts")),
     (("anonymous_ldap", "domain_information"),
      ("CWE-200", "A02:2025 Security Misconfiguration", "T1087, Account Discovery")),
-    # AD Certificate Services (ESC1-8) — vulnerable certificate templates / CA that
+    # AD Certificate Services (ESC1-8), vulnerable certificate templates / CA that
     # let a low-privileged principal enrol a certificate authenticating as anyone.
     (("adcs_esc", "adcs_ca", "certificate_template", "esc1", "esc2", "esc3",
       "esc4", "esc8", "adcs"),
@@ -4199,7 +4474,7 @@ _KEYWORD_TAXONOMY: list[tuple[tuple[str, ...], tuple[str, str, str]]] = [
      ("CWE-347", "A07:2025 Authentication Failures",
       "T1606.002, Forge Web Credentials: SAML Tokens")),
     # OAuth 2.0 / OIDC flow abuse (redirect_uri bypass, implicit flow, missing
-    # PKCE, ROPC) — account-takeover surface. redirect_uri bypass is handled by
+    # PKCE, ROPC), account-takeover surface. redirect_uri bypass is handled by
     # the open_redirect alias/group (CWE-601); the rest are authentication-flow
     # weaknesses. Kept ahead of the generic auth/credential bucket so an OAuth
     # finding scores against the right class.
@@ -4216,11 +4491,11 @@ _KEYWORD_TAXONOMY: list[tuple[tuple[str, ...], tuple[str, str, str]]] = [
       "m365_tenant"),
      ("CWE-200", "A02:2025 Security Misconfiguration",
       "T1590, Gather Victim Network Information")),
-    # ADFS IdP-initiated sign-on enabled — an internet-facing spray/enumeration
+    # ADFS IdP-initiated sign-on enabled, an internet-facing spray/enumeration
     # surface (kept ahead of the generic exposure/auth groups so it wins).
     (("idp_signon", "idpinitiated", "idp_initiated", "idpinit"),
      ("CWE-284", "A02:2025 Security Misconfiguration", "T1110, Brute Force")),
-    # Federation STS metadata disclosure — recon-grade identity-surface mapping.
+    # Federation STS metadata disclosure, recon-grade identity-surface mapping.
     (("federation_sts", "federation_metadata", "federation_endpoint",
       "sts_exposed", "sts_disclos"),
      ("CWE-200", "A02:2025 Security Misconfiguration",
@@ -4305,7 +4580,7 @@ _KEYWORD_TAXONOMY: list[tuple[tuple[str, ...], tuple[str, str, str]]] = [
     (("mass_assign", "auto_bind"),
      ("CWE-915", "A08:2025 Software or Data Integrity Failures", "T1190, Exploit Public-Facing Application")),
     # Business-logic abuse (logic_scanner): numeric/quantity tampering and
-    # workflow step-skip are design flaws, not bad characters — A06 Insecure Design.
+    # workflow step-skip are design flaws, not bad characters, A06 Insecure Design.
     (("numeric_tamper", "quantity_tamper", "price_tamper", "value_tamper"),
      ("CWE-20", "A06:2025 Insecure Design", "T1565, Data Manipulation")),
     (("workflow_step_skip", "step_skip", "workflow_bypass", "business_logic"),
@@ -4318,7 +4593,7 @@ _KEYWORD_TAXONOMY: list[tuple[tuple[str, ...], tuple[str, str, str]]] = [
      ("CWE-1104", "A03:2025 Software Supply Chain Failures", "T1190, Exploit Public-Facing Application")),
     (("docker", "container", "kubernetes", "k8s", "kubelet", "etcd"),
      ("CWE-284", "A02:2025 Security Misconfiguration", "T1610, Deploy Container")),
-    # A10:2025 Mishandling of Exceptional Conditions (new in 2025) — verbose
+    # A10:2025 Mishandling of Exceptional Conditions (new in 2025), verbose
     # errors, stack traces and unhandled / fail-open exception paths
     # (CWE-209/703/755/248). Kept ahead of the generic disclosure and
     # misconfiguration buckets so an error-message leak scores against the right
@@ -4363,7 +4638,7 @@ def _generic_cvss_for_severity(severity: str, version: str = "3.1") -> str:
 
 def _resolve_severity_band(out: dict, ev: dict | None = None) -> str:
     """Resolve a finding to one of the five CVSS severity bands
-    (``critical``/``high``/``medium``/``low``/``info``) — never blank.
+    (``critical``/``high``/``medium``/``low``/``info``), never blank.
 
     Prefers the finding's own qualitative severity; when that is missing or
     non-standard it is derived from the best available numeric score (published
@@ -4371,7 +4646,7 @@ def _resolve_severity_band(out: dict, ev: dict | None = None) -> str:
     resolves to a band that ``_generic_cvss_for_severity`` can turn into a vector,
     so no finding is ever left with a blank CVSS cell. Falls back to ``info``
     (a zero-impact, honest score) only when there is no severity and no score at
-    all — never an invented non-zero score."""
+    all, never an invented non-zero score."""
     from heaven.utils.cvss import severity_from_score
     sev = (out.get("severity") or "").strip().lower()
     if sev in _GENERIC_CVSS_BY_SEVERITY:
@@ -4392,12 +4667,12 @@ def _resolve_severity_band(out: dict, ev: dict | None = None) -> str:
 # ── Dynamic, per-CVE remediation for known-vulnerable-component findings ──
 #
 # Every CVE finding (inline DB / live feed / NVD) is typed ``vulnerable_service``
-# and aliases to the single ``vulnerable_component`` KB entry — so *without* this
+# and aliases to the single ``vulnerable_component`` KB entry, so *without* this
 # generator they would all show the same generic three-line fix. That reads as
 # "fake" because OpenSSH regreSSHion and an Apache SSRF get identical advice.
 # ``component_remediation`` builds a remediation that names the actual product,
 # version and CVE, and picks an interim mitigation that fits the *weakness class*
-# (CWE) — so a path-traversal RCE, an SSRF and a deserialization bug each get the
+# (CWE), so a path-traversal RCE, an SSRF and a deserialization bug each get the
 # control that actually blunts them. Nothing is fabricated: the upgrade target is
 # stated as "the vendor's fixed release" (we don't invent a precise version), and
 # the interim control is standard, class-accurate guidance.
@@ -4424,7 +4699,7 @@ _PRODUCT_DISPLAY: dict[str, str] = {
     "vsftpd": "vsftpd", "proftpd": "ProFTPD", "rabbitmq": "RabbitMQ",
 }
 
-# Interim mitigation keyed by CWE — the control that genuinely reduces exposure
+# Interim mitigation keyed by CWE, the control that genuinely reduces exposure
 # for that weakness class while the upgrade is scheduled. Grouped so several
 # related CWEs share one accurate control.
 _CWE_INTERIM: dict[str, str] = {
@@ -4555,7 +4830,7 @@ def component_remediation(finding: dict) -> str:
            or ev.get("cve") or ev.get("cve_id") or "").strip()
     is_component = vt in _COMPONENT_KEYS or _ALIASES.get(vt) == "vulnerable_component"
 
-    # Only specialise when this is a component finding tied to a real CVE — that's
+    # Only specialise when this is a component finding tied to a real CVE, that's
     # exactly the case that otherwise collapses to the generic three-liner.
     if not (is_component and _is_real_cve(cve)):
         return ""
@@ -4568,7 +4843,7 @@ def component_remediation(finding: dict) -> str:
                    or finding.get("in_kev") or ev.get("in_kev"))
 
     prod = _product_display(product)
-    # Step 1 — the specific upgrade action, leading with product + version + CVE
+    # Step 1, the specific upgrade action, leading with product + version + CVE
     # so it stays informative even when a UI clamps it to a line or two.
     running = f" {version}" if version and version.lower() not in ("unknown", "") else ""
     fix = (f"Upgrade {prod}{running} to the vendor's latest patched release that "
@@ -4578,10 +4853,10 @@ def component_remediation(finding: dict) -> str:
     fix += "."
     steps = [f"1. {fix}"]
 
-    # Step 2 — interim mitigation matched to the weakness class.
+    # Step 2, interim mitigation matched to the weakness class.
     steps.append(f"2. Interim control: {_cwe_interim(cwe)}.")
 
-    # Step 3 — durable hygiene (SBOM + advisory monitoring), still relevant.
+    # Step 3, durable hygiene (SBOM + advisory monitoring), still relevant.
     steps.append("3. Track this component in an SBOM and subscribe to the vendor's "
                  "security advisories so future CVEs are caught early.")
 
@@ -4610,7 +4885,7 @@ def remediation_text(finding: dict) -> str:
     if target:
         lines.append(f"_Affected target: {target}_")
     if not entry:
-        # Unknown class: still better than a bare string — give the standard drill.
+        # Unknown class: still better than a bare string, give the standard drill.
         sev = (finding.get("severity") or "medium").lower()
         lines += [
             "",
@@ -4670,7 +4945,7 @@ def _backfill_published_cvss(out: dict, ev: dict) -> None:
 
 def canonical_finding(finding: dict) -> dict:
     """The finding reconciled to its one authoritative severity band AND a CVSS
-    base consistent with that band — the single source both the stored severity
+    base consistent with that band, the single source both the stored severity
     label and the stored CVSS base should come from, so every surface (findings
     list, detail, dashboard tally, report, and the SARIF/JSON/CSV exports) shows
     the same band and the same number.
@@ -4680,7 +4955,7 @@ def canonical_finding(finding: dict) -> dict:
     indicator has BOTH its label and its effective base capped to its low band
     (so a Low badge never ships a 7.5 ``security-severity`` that a consumer like
     GitHub code-scanning would re-bucket as High); a finding with no resolvable
-    score is left untouched. Pure — it never mutates the caller's dict or its
+    score is left untouched. Pure, it never mutates the caller's dict or its
     evidence.
     """
     from heaven.utils.cvss import reconcile_severity
@@ -4694,14 +4969,14 @@ def canonical_finding(finding: dict) -> dict:
 
 def canonical_severity(finding: dict) -> str:
     """The one authoritative severity band for a finding, shared by every surface
-    (findings list, detail, dashboard tally, report) so they can never disagree —
+    (findings list, detail, dashboard tally, report) so they can never disagree,
     the drift that let the list show "Critical" while the detail page showed
     "High" for the same CVSS 8.1 finding.
 
     It is the detector's qualitative band reconciled against the finding's real
     resolved CVSS base: a published CVE score drives the label up or down, an
     unconfirmed / low-confidence indicator is capped to its low band, and a
-    finding with no resolvable score keeps its label untouched. Pure — it copies
+    finding with no resolvable score keeps its label untouched. Pure, it copies
     the finding and never mutates the caller's dict. Returns "" only when the
     finding carries no severity at all.
     """
@@ -4762,7 +5037,7 @@ def enrich_finding(finding: dict) -> dict:
         out["title"] = title
 
     # Dynamic fallback: a real finding whose exact class isn't curated still gets
-    # the standard taxonomy for its class, derived from its type/title keywords —
+    # the standard taxonomy for its class, derived from its type/title keywords,
     # so the report is never blank. Only applied when the KB had NO entry at all;
     # a curated entry with an intentionally-blank field (informational / positive
     # posture) is left exactly as authored. Skipped for IoT/OT findings: those
@@ -4779,19 +5054,19 @@ def enrich_finding(finding: dict) -> dict:
                 out["mitre_technique"] = dyn["mitre"]
 
     # A representative CVSS vector for the class so the report's "CVSS vector"
-    # column is populated for every known class — and, for an uncurated class, a
+    # column is populated for every known class, and, for an uncurated class, a
     # conservative severity-based vector rather than a blank cell.
     if not out.get("cvss_vector"):
         vec = cvss_vector_for(finding.get("vuln_type", ""))
         if not vec:
             # No curated class vector (an uncurated class, or a curated entry that
-            # intentionally carries none) — fall back to a severity-band generic
+            # intentionally carries none), fall back to a severity-band generic
             # so the v3.1 vector cell is never blank for any finding.
             vec = _generic_cvss_for_severity(_resolve_severity_band(out, ev))
         if vec:
             out["cvss_vector"] = vec
 
-    # Mirror the taxonomy into evidence too — the web FindingDetail falls back to
+    # Mirror the taxonomy into evidence too, the web FindingDetail falls back to
     # evidence.cwe / evidence.owasp / evidence.mitre, so keep both in sync.
     for src, dst in (("cwe", "cwe"), ("owasp", "owasp"), ("mitre_technique", "mitre")):
         if out.get(src) and not ev.get(dst):
@@ -4799,7 +5074,7 @@ def enrich_finding(finding: dict) -> dict:
     if out.get("cvss_vector"):
         ev.setdefault("cvss_vector", out["cvss_vector"])
 
-    # CVSS v4.0 companion — the current standard, shown next to the v3.1 score.
+    # CVSS v4.0 companion, the current standard, shown next to the v3.1 score.
     # For an external CVE already carrying a published v4.0 vector that IS the
     # primary; otherwise use the class's v4.0 vector (or a severity-band generic
     # for an uncurated class). ``cvss_version`` records which standard the

@@ -51,7 +51,7 @@ def test_report_hides_api_matrix_when_no_api_findings():
 
 
 def test_web_matrix_excludes_api_iot_ot():
-    """The web OWASP-2021 matrix must count only the SQLi — API/IoT/OT findings
+    """The web OWASP-2021 matrix must count only the SQLi, API/IoT/OT findings
     are scored in their own matrices, never double-counted here."""
     web = {cid: 0 for cid, _ in _GEN.OWASP_2025}
     for f in _MIXED:
@@ -100,7 +100,7 @@ def test_coverage_grader_scores_domain_frameworks():
     api = {c["code"]: c["findings"] for c in rep["owasp_api_top10"] if c["findings"]}
     iot = {c["code"]: c["findings"] for c in rep["owasp_iot"] if c["findings"]}
     ot = {c["code"]: c["findings"] for c in rep["ot_ics"] if c["findings"]}
-    # web matrix must exclude API/IoT/OT — only the SQLi remains
+    # web matrix must exclude API/IoT/OT, only the SQLi remains
     assert web == {"A05_2025": 1}
     assert api == {"API1": 1, "API9": 1}
     assert iot == {"I1": 1}

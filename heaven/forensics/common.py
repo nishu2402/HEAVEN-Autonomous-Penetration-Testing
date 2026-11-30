@@ -1,4 +1,4 @@
-"""HEAVEN — shared per-artifact enrichment applied to *every* uploaded file.
+"""HEAVEN: shared per-artifact enrichment applied to *every* uploaded file.
 
 Whatever the artifact type, an analyst wants the same baseline for it: the
 cryptographic hashes (to pivot on threat-intel), a coarse similarity
@@ -40,7 +40,7 @@ def safe_zip_read(zf: zipfile.ZipFile, member: Any, cap: int,
     ``member`` may be a name or a ``ZipInfo``. A member whose declared
     uncompressed:compressed ratio is already implausible (a bomb signature) is
     skipped outright; otherwise the entry is opened and only ``cap`` bytes are
-    inflated. Never raises — an unreadable/encrypted member yields ``b""``.
+    inflated. Never raises, an unreadable/encrypted member yields ``b""``.
     """
     try:
         info = member if isinstance(member, zipfile.ZipInfo) else zf.getinfo(member)
@@ -55,7 +55,7 @@ def safe_zip_read(zf: zipfile.ZipFile, member: Any, cap: int,
     try:
         with zf.open(info) as fh:               # bounded, incremental inflate
             data = fh.read(cap + 1)
-    except Exception:                            # noqa: BLE001 — bad/encrypted member
+    except Exception:                            # noqa: BLE001 - bad/encrypted member
         logger.debug("could not read zip entry", exc_info=True)
         return b""
     return data[:cap]
@@ -73,7 +73,7 @@ def safe_inflate(blob: bytes, wbits: int, *, max_output: int) -> bytes:
         return b""
     try:
         return zlib.decompressobj(wbits).decompress(blob, max_output)
-    except Exception:                            # noqa: BLE001 — not a flate stream
+    except Exception:                            # noqa: BLE001 - not a flate stream
         return b""
 
 
@@ -145,7 +145,7 @@ def _piecewise_fingerprint(data: bytes) -> str:
 
     The file is split into ~64 blocks; each block is reduced to one base-36
     character from an FNV-1a hash. Two files that share large runs of identical
-    content share a recognizable prefix/segment — useful for clustering related
+    content share a recognizable prefix/segment, useful for clustering related
     artifacts within HEAVEN. It is a heuristic aid, not a cryptographic hash.
     """
     if not data:

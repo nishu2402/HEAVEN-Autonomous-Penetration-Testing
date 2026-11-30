@@ -1,7 +1,7 @@
-"""HEAVEN — `heaven analyze` (offline authorized-artifact analysis).
+"""HEAVEN: `heaven analyze` (offline authorized-artifact analysis).
 
-Analyzes a file the operator is authorized to examine — a packet capture,
-firmware image, binary, APK, image (steganography), or hash file — and reports
+Analyzes a file the operator is authorized to examine, a packet capture,
+firmware image, binary, APK, image (steganography), or hash file, and reports
 real findings. Closes the sniffing / DDoS-analysis / firmware / mobile /
 offline-crypto / binary domains without any live target.
 """

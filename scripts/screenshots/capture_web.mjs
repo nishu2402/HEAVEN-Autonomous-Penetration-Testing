@@ -14,7 +14,7 @@ const CANDIDATES = [
   "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
 ].filter(Boolean);
 const CHROME = CANDIDATES.find((p) => { try { return fs.existsSync(p); } catch { return false; } });
-if (!CHROME) { console.error("No Chrome found — set CHROME=<path>"); process.exit(1); }
+if (!CHROME) { console.error("No Chrome found, set CHROME=<path>"); process.exit(1); }
 
 const BASE = process.env.BASE || "http://127.0.0.1:8443";
 const PASS = process.env.PASS || "";
@@ -66,7 +66,7 @@ try {
   await page.evaluate(() => document.querySelector("form.login-card").requestSubmit());
 
   await page.waitForSelector('a[href="/findings"]', { timeout: 20000 });
-  console.error("logged in — app shell present");
+  console.error("logged in, app shell present");
   await sleep(1500);
 
   for (const p of PAGES) {

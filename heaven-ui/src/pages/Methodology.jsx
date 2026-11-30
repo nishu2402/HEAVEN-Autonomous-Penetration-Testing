@@ -1,7 +1,7 @@
-// HEAVEN — Methodology coverage (live).
+// HEAVEN: Methodology coverage (live).
 //
 // Renders the OWASP WSTG / NIST SP 800-115 / PTES mapping as a structured,
-// interactive coverage matrix — NOT a static Markdown dump. Summary counts are
+// interactive coverage matrix, NOT a static Markdown dump. Summary counts are
 // computed server-side from the mapping rows, and every row is overlaid with
 // the ACTIVE ENGAGEMENT's real findings: a row is flagged "exercised" when the
 // detector it names actually produced a finding in this engagement. So the page
@@ -43,8 +43,8 @@ function SevChip({ sev }) {
   );
 }
 
-// The aligned findings that exercised one methodology test — each links straight
-// to its finding detail (BrowserRouter — never hash-nav).
+// The aligned findings that exercised one methodology test, each links straight
+// to its finding detail (BrowserRouter, never hash-nav).
 function AlignedFindings({ row }) {
   const refs = row.findings || [];
   const more = (row.exercised_count || 0) - refs.length;

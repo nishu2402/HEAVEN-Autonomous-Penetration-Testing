@@ -1,19 +1,19 @@
 """OWASP Benchmark (Java) SAST scorer for HEAVEN.
 
-This runs HEAVEN's own Semgrep-based SAST engine — the *shipped* builtin rule
-pack in ``heaven/vulnscan/sast_rules/`` (which now includes a real Java pack) —
+This runs HEAVEN's own Semgrep-based SAST engine, the *shipped* builtin rule
+pack in ``heaven/vulnscan/sast_rules/`` (which now includes a real Java pack),
 against the OWASP Benchmark v1.2 Java corpus, and computes the standard OWASP
 Benchmark scorecard:
 
   * per-category and pooled TP / FN / FP / TN,
   * the true-positive rate (recall) and false-positive rate,
-  * the Youden index ``J = TPR - FPR`` — the Benchmark's headline score, which
+  * the Youden index ``J = TPR - FPR``, the Benchmark's headline score, which
     is 0.0 for a tool that flags everything and 1.0 for a perfect tool.
 
 The corpus is deliberately **not vendored**. The OWASP Benchmark is licensed
 GPLv2 and HEAVEN is MIT, so copying its 2 740 Java files into this tree would be
 a licence conflict. Instead the operator (or CI) supplies a checkout and the
-ground truth (``expectedresults-1.2.csv``) is read straight from it — never
+ground truth (``expectedresults-1.2.csv``) is read straight from it, never
 copied here. See :func:`locate_corpus` and :func:`clone_pinned`.
 
 Nothing in this module is Benchmark-aware in the detection path: HEAVEN's Java
@@ -368,7 +368,7 @@ class Scorecard:
 
     @property
     def youden(self) -> float:
-        """Pooled Youden index — the Benchmark's headline score."""
+        """Pooled Youden index, the Benchmark's headline score."""
         return self.recall - self.fpr
 
     @property

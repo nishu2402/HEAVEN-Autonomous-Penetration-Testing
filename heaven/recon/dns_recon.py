@@ -1,5 +1,5 @@
 """
-HEAVEN — DNS Reconnaissance Module
+HEAVEN: DNS Reconnaissance Module
 Zone transfer (AXFR/IXFR), DNSSEC validation, subdomain takeover detection,
 PTR record enumeration, SOA analysis, DNS cache snooping, wildcard detection,
 CNAME chain analysis, and DNS-over-HTTPS (DoH) fallback.
@@ -127,9 +127,9 @@ def _host_is_nxdomain(name: str, timeout: float = 5.0) -> bool:
 
     This is the precise condition for a *registerable* dangling reference: an
     attacker can claim a name that returns NXDOMAIN. A host that exists but has
-    no A record (``NoAnswer`` — e.g. it is reachable only over IPv6/AAAA, or via
+    no A record (``NoAnswer``, e.g. it is reachable only over IPv6/AAAA, or via
     other record types), and a transient ``SERVFAIL``/timeout, are deliberately
-    NOT treated as dangling — flagging either was a false positive (and the old
+    NOT treated as dangling, flagging either was a false positive (and the old
     A-only ``_resolve`` check even claimed "no A/AAAA record" while never looking
     at AAAA). Without a real resolver we cannot prove non-existence, so return
     False (no finding) rather than guess.
@@ -219,7 +219,7 @@ def _check_dnssec(domain: str) -> dict:
         return {"enabled": False, "error": "dnspython not installed"}
 
     try:
-        # Check for DS record (delegation signer — indicates DNSSEC at registrar)
+        # Check for DS record (delegation signer, indicates DNSSEC at registrar)
         ds_records = _resolve(domain, "DS")
         # Check for DNSKEY record
         dnskey_records = _resolve(domain, "DNSKEY")
@@ -254,12 +254,12 @@ async def _check_subdomain_takeover(subdomain: str) -> Optional[dict]:
     for service, patterns in _TAKEOVER_FINGERPRINTS.items():
         if service in final_cname:
             # Fetch the subdomain and look for the unclaimed-resource fingerprint.
-            # Try HTTP first, then HTTPS. Only use the actual response body —
+            # Try HTTP first, then HTTPS. Only use the actual response body,
             # never use str(exception) as the body because error messages may
             # contain the service name and trigger false positives.
             #
             # urllib is blocking, and this coroutine is gathered across up to 50
-            # subdomains — calling urlopen() inline would freeze the whole event
+            # subdomains, calling urlopen() inline would freeze the whole event
             # loop (up to 16s per host, serialised), stalling every other scan
             # task. Run the fetch in a thread so the gather is genuinely
             # concurrent and the loop stays responsive.
@@ -348,7 +348,7 @@ async def _scan_email_security(domain: str) -> list[dict]:
         ))
     elif "?all" in spf:
         # '?all' is the NEUTRAL qualifier: receivers must treat the result as if
-        # no SPF assertion was made, so it provides no sender enforcement at all —
+        # no SPF assertion was made, so it provides no sender enforcement at all,
         # weaker than softfail (which at least marks mail suspicious). Previously
         # unhandled, so a '?all' record (e.g. a Bluehost default) was silently
         # treated as fine. It is a real spoofing-enabler, especially with no
@@ -435,7 +435,7 @@ async def _scan_email_security(domain: str) -> list[dict]:
         for sel, record in dkim_found:
             # The "<1024 bits = factorizable" heuristic only holds for RSA keys.
             # A k=ed25519 key (RFC 8463) is 256 bits by design and is an elliptic
-            # curve, not an RSA modulus, so it is not factorizable — sizing it
+            # curve, not an RSA modulus, so it is not factorizable, sizing it
             # against the RSA threshold flags a modern, correct key as weak (a
             # false positive). Anchor the k= tag to a tag boundary so base64 in the
             # p= value cannot be mistaken for it, and default to RSA when absent.
@@ -489,7 +489,7 @@ async def _enumerate_ptr(cidr: str, max_hosts: int = 256) -> list[dict]:
     await asyncio.gather(*[_lookup(str(ip)) for ip in ips])
 
     if hosts_found:
-        # Not a vulnerability per se — but valuable recon data
+        # Not a vulnerability per se, but valuable recon data
         findings.append(_finding(
             cidr, "ptr_records_discovered", "info",
             f"PTR Records Discovered ({len(hosts_found)} hosts in {cidr})",
@@ -559,7 +559,7 @@ def _analyze_mx(domain: str) -> list[dict]:
             continue
 
         # Flag a dangling MX only when the host PROVABLY does not exist
-        # (NXDOMAIN) — the one state an attacker can register to hijack mail. A
+        # (NXDOMAIN), the one state an attacker can register to hijack mail. A
         # host that resolves only over IPv6 (AAAA, no A), or a transient
         # SERVFAIL/timeout, is not dangling; the old A-only check mis-reported
         # both as HIGH while its text wrongly claimed it had checked AAAA.
@@ -568,7 +568,7 @@ def _analyze_mx(domain: str) -> list[dict]:
                 domain, "mx_dangling", "high",
                 f"Dangling MX Record: {mx_host} Does Not Resolve",
                 f"MX record points to '{mx_host}', which does not exist in DNS "
-                f"(NXDOMAIN — no A/AAAA and the name itself is unregistered). "
+                f"(NXDOMAIN, no A/AAAA and the name itself is unregistered). "
                 f"If an attacker registers '{mx_host}', they receive all email for {domain}.",
                 confidence=0.92,
                 evidence={"mx": mx, "unresolvable_host": mx_host, "dns_state": "NXDOMAIN"},
@@ -720,7 +720,7 @@ async def dns_recon(domain: str, enumerate_subdomains: bool = False,
 
 # ── DNS Enumeration (records + subdomains) ─────────────────────────────────────
 # A curated brute-force wordlist for genuine subdomain discovery. Only labels that
-# actually resolve are reported — nothing is invented. Kept deliberately focused
+# actually resolve are reported, nothing is invented. Kept deliberately focused
 # (common infra / mail / dev / admin surfaces) so a full scan stays bounded.
 _SUBDOMAIN_WORDLIST: tuple[str, ...] = (
     "www", "www2", "web", "mail", "email", "webmail", "smtp", "smtp2", "pop",
@@ -753,7 +753,7 @@ async def enumerate_dns(domain: str, *, subdomains: bool = True,
                         wordlist: Optional[list[str]] = None,
                         max_subdomains: Optional[int] = None,
                         timeout: float = 5.0) -> dict:
-    """Enumerate a domain's DNS surface — records + resolvable subdomains.
+    """Enumerate a domain's DNS surface, records + resolvable subdomains.
 
     Returns a structured, deduplicated record view (distinct from
     :func:`dns_recon`, which returns *security findings*). This is the raw
@@ -769,7 +769,7 @@ async def enumerate_dns(domain: str, *, subdomains: bool = True,
 
     Returns:
         ``{domain, records, a, aaaa, cname, txt, soa, nameservers, mail_servers,
-           subdomains, dnssec, wildcard, resolver, record_count}`` — empty
+           subdomains, dnssec, wildcard, resolver, record_count}``, empty
         ``records``/``subdomains`` when nothing resolves (e.g. offline), never an
         exception. All resolution is best-effort and read-only.
     """
@@ -852,7 +852,7 @@ def _wants_subdomains(subdomains: "bool | set[str] | frozenset[str]",
                       domain: str) -> bool:
     """Resolve the per-domain subdomain-brute decision.
 
-    ``subdomains`` is either a plain bool (applies to every domain — the default,
+    ``subdomains`` is either a plain bool (applies to every domain, the default,
     and what the CLI / direct callers pass) or a *set of domains* for which the
     brute-force is authorised (the scan pipeline passes this so that subdomain
     discovery is confined to the operator's authorised subdomain scope).

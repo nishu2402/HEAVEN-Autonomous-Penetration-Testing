@@ -1,5 +1,5 @@
 """
-HEAVEN — Core Async Orchestrator
+HEAVEN: Core Async Orchestrator
 Manages the complete scan lifecycle with dependency-aware task scheduling,
 concurrency control, and real-time progress reporting.
 """
@@ -33,8 +33,8 @@ _INJECTION_TIMEOUT_S = 600
 # task so a fan-out scanner can soft-cap itself well below the orchestrator's
 # hard cancel and RETURN partial findings instead of losing them all (the
 # orchestrator harvests findings only from COMPLETED tasks). `_run_task` sets it
-# inside each task's own contextvars context — which asyncio.wait_for copies into
-# the scanner coroutine — so it never leaks between concurrently running tasks.
+# inside each task's own contextvars context, which asyncio.wait_for copies into
+# the scanner coroutine, so it never leaks between concurrently running tasks.
 _CURRENT_EFF_TIMEOUT: contextvars.ContextVar[Optional[float]] = contextvars.ContextVar(
     "heaven_task_eff_timeout", default=None)
 
@@ -53,11 +53,11 @@ def _build_coverage_notes(results: "dict[str, TaskResult]",
     """Honest coverage caveats from the task results of a finished scan.
 
     Two silent-miss cases, both rendered by the CLI and the report:
-      * a fan-out scanner that COMPLETED but hit its soft time budget — it
+      * a fan-out scanner that COMPLETED but hit its soft time budget, it
         salvaged the findings it gathered in time, yet its coverage is PARTIAL
         (it signals this with ``budget_exhausted`` + ``urls_audited`` /
         ``urls_requested`` in its result data);
-      * a task that FAILED or timed out — it contributed ZERO findings, so its
+      * a task that FAILED or timed out, it contributed ZERO findings, so its
         whole surface is absent from the report.
 
     When the operator cancelled the scan, the per-task failure notes are skipped
@@ -116,13 +116,13 @@ def _build_coverage_notes(results: "dict[str, TaskResult]",
 def _scan_domains(targets: dict) -> list[str]:
     """Registered domain names to run domain-level DNS checks against.
 
-    Domain-level lookups — DNS enumeration (records/subdomains), SPF/DMARC/DKIM,
-    DNSSEC, tenant recon — only make sense against a real domain name. The CLI and
+    Domain-level lookups, DNS enumeration (records/subdomains), SPF/DMARC/DKIM,
+    DNSSEC, tenant recon, only make sense against a real domain name. The CLI and
     API both drop plain hostnames into the ``ips`` bucket (it carries "IPs,
     hostnames, or CIDRs"), so a scan of ``--target example.com`` used to reach the
     DNS task with an empty domain list and enumerate nothing. This gathers domains
-    from every source that can carry a hostname — the explicit ``domains`` bucket,
-    URL hosts, and hostnames living in ``ips`` — collapsing each to its registered
+    from every source that can carry a hostname, the explicit ``domains`` bucket,
+    URL hosts, and hostnames living in ``ips``, collapsing each to its registered
     domain (eTLD+1). IP literals, ``localhost`` and single-label hosts are dropped
     by :func:`_registered_domain`, so we never fire DNS record lookups at them.
     """
@@ -139,7 +139,7 @@ def _scan_domains(targets: dict) -> list[str]:
     for d in targets.get("domains", []) or []:
         _add(str(d).strip().rstrip(".").lower())
     # URL hosts and hostnames in the ips bucket collapse to their registered
-    # domain — that is where MX/NS/SOA/TXT records and the subdomain space live.
+    # domain, that is where MX/NS/SOA/TXT records and the subdomain space live.
     for u in targets.get("urls", []) or []:
         reg = _registered_domain(urlparse(str(u)).hostname or "")
         if reg:
@@ -211,7 +211,7 @@ class ScanProgress:
     # the bar jumping only when whole tasks finish.
     running: dict = field(default_factory=dict)
     # Weighted-progress accounting. Every task is weighted by its expected cost
-    # (a clamp of its timeout) so the bar tracks *work done*, not task count —
+    # (a clamp of its timeout) so the bar tracks *work done*, not task count,
     # otherwise the many cheap recon tasks race the bar to ~50% and the few
     # heavy scan tasks then crawl it 50→100 ("fast then slow"). These are
     # populated by the orchestrator; when they are zero (e.g. a ScanProgress
@@ -224,7 +224,7 @@ class ScanProgress:
     def task_weight(timeout: Optional[float]) -> float:
         """Expected-cost weight for a task, from its timeout.
 
-        Heavier tasks (bigger timeouts — deep scans, fuzzers) weigh more than
+        Heavier tasks (bigger timeouts, deep scans, fuzzers) weigh more than
         trivial checks, so the bar advances in proportion to real work. Clamped
         to ``[20, 600]`` so a single very-long task can't dominate and a tiny
         check still registers.
@@ -243,7 +243,7 @@ class ScanProgress:
             # elapsed seconds (capped at 95% of its weight, so the last sliver
             # lands only on real completion); a finished task contributes its
             # full weight. Because credit and weight are both in ~seconds, this
-            # tracks the fraction of expected work-time completed — smooth and
+            # tracks the fraction of expected work-time completed, smooth and
             # honest, never a fabricated animation.
             running_credit = 0.0
             for started_at, timeout in self.running.values():
@@ -261,7 +261,7 @@ class ScanProgress:
             expected = max(10.0, min(float(timeout) if timeout else 60.0, 60.0))
             running_frac += min(0.9, max(0.0, (now - started_at) / expected))
         pct = (self.completed_tasks + running_frac) / self.total_tasks * 100.0
-        # Never show a premature 100 — the final 100 is set once run() returns.
+        # Never show a premature 100, the final 100 is set once run() returns.
         return max(0.0, min(99.0, pct))
 
     @property
@@ -275,7 +275,7 @@ class ScanProgress:
         A straight linear extrapolation from observed progress: at fraction
         ``f`` after ``elapsed`` seconds, the whole run is projected at
         ``elapsed / f`` and the remainder is the difference. Honest and
-        self-correcting — it tightens as the scan proceeds. Suppressed for the
+        self-correcting, it tightens as the scan proceeds. Suppressed for the
         first few percent / seconds where the estimate is meaningless.
         """
         pct = self.progress_pct
@@ -358,7 +358,7 @@ class ScanOrchestrator:
         # without busy-polling.
         self._task_done_events: dict[str, asyncio.Event] = {}
 
-        # Checkpoint store — if set, each task's terminal state is persisted.
+        # Checkpoint store, if set, each task's terminal state is persisted.
         # On resume, completed tasks are skipped.
         self._prioritiser = BayesianPrioritiser()
         self.priority_targets: list[str] = []
@@ -381,8 +381,8 @@ class ScanOrchestrator:
         # SSRF/XXE/cmdi task and the injection task's DNS-exfil blind-SQLi probe
         # use the SAME listener, so there is a single DNS bind (two separate
         # listeners would collide on the DNS port and one would silently degrade
-        # to HTTP-only). Started lazily on first use — building an orchestrator
-        # must bind no socket, since the test suite builds many — and stopped in
+        # to HTTP-only). Started lazily on first use, building an orchestrator
+        # must bind no socket, since the test suite builds many, and stopped in
         # run()'s teardown. The bug-bounty routable profile is what makes the
         # operator export HEAVEN_OAST_DNS_ZONE / HEAVEN_OAST_PUBLIC_IP, which
         # from_env() reads to activate the DNS channel.
@@ -398,12 +398,12 @@ class ScanOrchestrator:
         # Per-phase hard ceiling = slowest effective task timeout * factor + margin.
         # This is the backstop that guarantees a scan can never hang forever, even
         # when a task's own cancellation stalls (e.g. aiohttp/TLS teardown against
-        # an unresponsive target). Generous by design — it force-finalises stuck
+        # an unresponsive target). Generous by design, it force-finalises stuck
         # work, it does not curtail healthy work. Tunable so tests can drive it fast.
         self._phase_deadline_factor: float = 1.5
         self._phase_deadline_margin: float = 180.0
         # Optional overall wall-clock budget for the ENTIRE scan, in seconds
-        # (0.0 = unlimited, the default — normal scans are never truncated). When
+        # (0.0 = unlimited, the default, normal scans are never truncated). When
         # positive, run() stops launching new phases once the budget is spent and
         # _execute_phase caps each phase to the time remaining, so the scan always
         # FINALISES with the findings it has already collected instead of being
@@ -442,7 +442,7 @@ class ScanOrchestrator:
         Returns ``None`` when a collaborator cannot be started (no socket). The
         DNS channel activates only when ``HEAVEN_OAST_DNS_ZONE`` is set; the
         listener binds loopback by default, which already covers localhost/lab
-        targets. Safe to call from several tasks concurrently — the first caller
+        targets. Safe to call from several tasks concurrently, the first caller
         starts the listener under the lock, the rest get the same instance.
         """
         async with self._oast_lock:
@@ -454,7 +454,7 @@ class ScanOrchestrator:
                 self._oast = OASTListener.from_env().start()
                 if getattr(self._oast, "dns_enabled", False):
                     logger.info(
-                        "OAST DNS channel active (zone %s) — blind DNS-exfil "
+                        "OAST DNS channel active (zone %s), blind DNS-exfil "
                         "SSRF/RCE/SQLi provable", self._oast.dns_zone)
             except OSError as e:
                 logger.debug("shared OAST collaborator unavailable (%s)", e)
@@ -466,7 +466,7 @@ class ScanOrchestrator:
         if self._oast is not None:
             try:
                 self._oast.stop()
-            except Exception:  # noqa: BLE001 — teardown must never fail a scan
+            except Exception:  # noqa: BLE001 - teardown must never fail a scan
                 logger.debug("suppressed OAST stop error", exc_info=True)
             self._oast = None
 
@@ -488,7 +488,7 @@ class ScanOrchestrator:
         ``modes`` is the set of scan modes this task belongs to; ``None`` means
         "every mode". In FULL mode every task registers. In a focused mode a
         task whose ``modes`` set excludes the active mode is skipped, so callers
-        that store the returned id may get ``None`` — that is expected and is
+        that store the returned id may get ``None``, that is expected and is
         filtered out of any ``depends_on`` list automatically.
         """
         if (
@@ -555,7 +555,7 @@ class ScanOrchestrator:
     async def _progress_heartbeat(self, interval: float = 2.0) -> None:
         """Emit a progress snapshot on a fixed cadence while tasks are running,
         so the bar keeps advancing during a single long task (e.g. an nmap
-        sweep) instead of freezing between completions. Read-only and honest —
+        sweep) instead of freezing between completions. Read-only and honest,
         it just re-reads the elapsed-time-based estimate."""
         try:
             while True:
@@ -613,7 +613,7 @@ class ScanOrchestrator:
             task.state = TaskState.RUNNING
             self.progress.current_task = task.name
             start = time.time()
-            # Effective (scope/stealth-scaled) deadline — the same value the phase
+            # Effective (scope/stealth-scaled) deadline, the same value the phase
             # ceiling uses, so a scaled task never outruns its phase.
             eff_timeout = self._effective_timeout(task)
             # Publish this task's effective deadline so a fan-out scanner can
@@ -656,7 +656,7 @@ class ScanOrchestrator:
                     retry_count += 1
 
             duration = (time.time() - start) * 1000
-            # No longer in flight — its credit converts to a full completed unit.
+            # No longer in flight, its credit converts to a full completed unit.
             self.progress.running.pop(task.id, None)
 
             if last_error is None:
@@ -725,7 +725,7 @@ class ScanOrchestrator:
         if not self._checkpoint_store:
             return
         try:
-            # Only persist serializable result data — raw objects might not encode
+            # Only persist serializable result data, raw objects might not encode
             persistable = result.data
             if persistable is not None and not isinstance(persistable, (dict, list, str, int, float, bool)):
                 persistable = None
@@ -849,10 +849,10 @@ class ScanOrchestrator:
                         # Canonical slug is ``database_exposed`` (NOT the reversed
                         # ``exposed_database``) so this collapses with the richer,
                         # public-host-scoped emitter in ``network_exposure.py`` under
-                        # one identity — otherwise the SAME exposed DB is reported
+                        # one identity, otherwise the SAME exposed DB is reported
                         # twice under two spellings (one of them evidence-less). Carry
-                        # evidence so that on an INTERNAL host — where network_exposure
-                        # deliberately stays silent — this is still an evidence-backed
+                        # evidence so that on an INTERNAL host, where network_exposure
+                        # deliberately stays silent, this is still an evidence-backed
                         # finding rather than a bare title.
                         return {
                             "findings": [{
@@ -872,7 +872,7 @@ class ScanOrchestrator:
                     # A bare SMTP box (open port 25, no mail domain to MX-resolve)
                     # still gets the non-intrusive relay / STARTTLS / VRFY probe,
                     # so an open relay on an internal host is caught. The probe
-                    # sends RSET before DATA — no mail is ever relayed.
+                    # sends RSET before DATA, no mail is ever relayed.
                     async def _smtp_relay(ip=ip, port=port, **kw):
                         try:
                             from heaven.recon.email_scanner import scan_smtp_endpoint
@@ -904,7 +904,7 @@ class ScanOrchestrator:
                 # Scope gate: only bridge a *derived* origin when the host was
                 # submitted as a bare IP / hostname / CIDR (the ``ips`` bucket).
                 # A host reached only via an explicit ``scheme://host:port`` URL
-                # is scanned at exactly that origin — its *other* open ports are
+                # is scanned at exactly that origin, its *other* open ports are
                 # out of the operator's declared scope, so authorising
                 # ``https://app.example.com`` never drags in a different service
                 # on ``app.example.com:8080`` (which may be a separate app/team),
@@ -926,13 +926,13 @@ class ScanOrchestrator:
 
     # Ports treated as web when nmap didn't label the service "http" (e.g. an
     # unknown banner on 8080). Kept tight so a random high port never becomes a
-    # bogus URL — the service-name check catches "http"/"https"/"http-proxy"/…
+    # bogus URL, the service-name check catches "http"/"https"/"http-proxy"/…
     _HTTP_PORTS = frozenset({80, 8080, 8000, 8008, 8081, 8090, 5000, 3000, 8888})
     _TLS_PORTS = frozenset({443, 8443, 4443, 9443, 4433})
 
     def _web_url_for(self, host: str, port: int, service: str) -> Optional[str]:
         """Return a scannable URL for an open web port, or ``None`` if it isn't
-        web. This only decides "should the web scanners look at this origin?" —
+        web. This only decides "should the web scanners look at this origin?",
         it never fabricates a finding; the scanners confirm any vuln themselves."""
         host = (host or "").strip()
         if not host or not port:
@@ -949,7 +949,7 @@ class ScanOrchestrator:
     def _port_expansion_scope(self) -> tuple[set[str], list, set[str]]:
         """The operator's *port-expansion* scope: hosts submitted as a bare IP,
         hostname, or CIDR (the ``ips`` bucket). Only these hosts have their
-        *other* discovered ports bridged into web scanning — a host reached only
+        *other* discovered ports bridged into web scanning, a host reached only
         via an explicit ``scheme://host:port`` URL is scanned at exactly that
         origin. Cached; returns ``(exact_hosts, ip_networks, domains)``. The
         network-scanner preserves the operator's original target string as each
@@ -985,7 +985,7 @@ class ScanOrchestrator:
     def _is_port_expansion_host(self, host: str) -> bool:
         """True if ``host`` is inside the operator's bare-host/IP/CIDR scope and
         may therefore have its *other* discovered ports bridged into web
-        scanning. False for a host reached only via an explicit URL — a
+        scanning. False for a host reached only via an explicit URL, a
         scope-safety guarantee (an out-of-scope service on another port is never
         scanned), not merely noise reduction."""
         import ipaddress
@@ -1002,7 +1002,7 @@ class ScanOrchestrator:
                     if probe.subnet_of(net):  # type: ignore[arg-type]
                         return True
                 except TypeError:
-                    continue  # mixed IPv4/IPv6 — not comparable
+                    continue  # mixed IPv4/IPv6, not comparable
         except ValueError:
             for dom in domains:
                 if host == dom or host.endswith("." + dom):
@@ -1050,7 +1050,7 @@ class ScanOrchestrator:
                 from heaven.recon.web_crawler import crawl_targets
                 return await crawl_targets(
                     urls=_urls, stealth_level=stealth, auth_config=auth_cfg)
-            except Exception:  # noqa: BLE001 — best-effort crawl, never fail the scan
+            except Exception:  # noqa: BLE001 - best-effort crawl, never fail the scan
                 logger.debug("derived-URL crawl failed", exc_info=True)
                 return {}
 
@@ -1071,7 +1071,7 @@ class ScanOrchestrator:
 
         * **URL leads** (JS-bundle-derived endpoints, crawler links, finding
           targets) are appended to the shared ``targets['urls']`` list so any
-          web scanner in a *still-pending* phase picks them up in-phase — no new
+          web scanner in a *still-pending* phase picks them up in-phase, no new
           task needed.
         * **HOST leads** (a new in-scope host named by loot / a redirect / a
           finding) each get a self-contained ``_scan_new_host`` follow-on task
@@ -1094,7 +1094,7 @@ class ScanOrchestrator:
 
         # 1. URL leads → shared targets list (dedup by CANONICAL URL, not exact
         # string). A crawler emits the root as ``http://h:5001/`` while the
-        # operator supplied ``http://h:5001`` — an exact-string dedup treats those
+        # operator supplied ``http://h:5001``, an exact-string dedup treats those
         # as different and re-adds the root, so every web/api scanner runs twice on
         # the same origin and every finding duplicates (``:5001`` vs ``:5001/``).
         # Canonicalising (case + redundant slashes) collapses the variant while a
@@ -1142,7 +1142,7 @@ class ScanOrchestrator:
 
     async def _scan_new_host(self, host: str) -> dict[str, Any]:
         """Self-contained follow-on assessment of a host the run itself
-        surfaced: quick network recon, then — for any open web port — a crawl
+        surfaced: quick network recon, then, for any open web port, a crawl
         plus an injection pass. Returns findings/hosts/endpoints in the standard
         keys the aggregator harvests, so a dynamically-found host is assessed and
         reported exactly like a seed target. Read-only; scope was checked before
@@ -1157,7 +1157,7 @@ class ScanOrchestrator:
             net = await scan_network([host], port_range="1-10000",
                                      stealth_level=stealth, time_budget=90,
                                      evade=evade)
-        except Exception as e:  # noqa: BLE001 — best-effort follow-on
+        except Exception as e:  # noqa: BLE001 - best-effort follow-on
             logger.debug(f"follow-up recon failed for {host}: {e}")
             net = {}
         hosts = net.get("hosts", []) if isinstance(net, dict) else []
@@ -1255,7 +1255,7 @@ class ScanOrchestrator:
         phase_deadline = slowest * self._phase_deadline_factor + self._phase_deadline_margin
         # Honour the overall scan budget (opt-in): never let a single phase run
         # past the time remaining in the budget, so the SUM of phases cannot
-        # overshoot it — the fixed per-phase margin above otherwise could. At or
+        # overshoot it, the fixed per-phase margin above otherwise could. At or
         # past budget the phase still gets a small grace window to finalise its
         # in-flight work rather than being cut to zero.
         if self._scan_budget_s:
@@ -1286,7 +1286,7 @@ class ScanOrchestrator:
             )
             for f in pending:
                 t = futures[f]
-                # Request cancellation but DO NOT await it — a task hung in
+                # Request cancellation but DO NOT await it, a task hung in
                 # aiohttp/TLS teardown can stall its own cancellation, and awaiting
                 # would reintroduce the very freeze we are fixing. Swallow the
                 # eventual outcome so asyncio does not warn about an unretrieved
@@ -1328,13 +1328,13 @@ class ScanOrchestrator:
 
         # Install a scan-scoped HTTP proof store so every web detector's request/
         # response is captured for its findings' evidence (Proof of issue). Set
-        # here — before any task is created — so each task inherits the same store
+        # here, before any task is created, so each task inherits the same store
         # via contextvars. Isolated per run(): concurrent scans never share it.
         from heaven.vulnscan import proof_capture as _proof_capture
         _proof_capture.begin()
 
         # ── Egress preflight (kill-switch) ──────────────────────────────────
-        # Only when an anonymity egress is armed — a direct scan does no network
+        # Only when an anonymity egress is armed, a direct scan does no network
         # check here. Confirms the tunnel/proxy is actually carrying traffic
         # BEFORE any packet leaves; with the kill-switch on, a mis-set or dropped
         # egress aborts the scan cleanly instead of leaking the operator's real
@@ -1362,7 +1362,7 @@ class ScanOrchestrator:
                         "critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0,
                         "results": {},
                     }
-        except Exception:  # noqa: BLE001 — egress must never break a direct scan
+        except Exception:  # noqa: BLE001 - egress must never break a direct scan
             logger.debug("egress preflight skipped", exc_info=True)
 
         phase_order = [
@@ -1399,7 +1399,7 @@ class ScanOrchestrator:
             # Overall wall-clock budget (opt-in; 0 = unlimited). Once the scan has
             # spent its budget, stop launching new phases and fall through to
             # finalisation so the findings already collected are aggregated,
-            # returned and persisted — a graceful early stop instead of an outer
+            # returned and persisted, a graceful early stop instead of an outer
             # hard-timeout SIGKILL that would lose everything. Findings from every
             # phase that already ran are captured in the aggregation below,
             # regardless of where the pipeline stops.
@@ -1428,7 +1428,7 @@ class ScanOrchestrator:
                     self.priority_targets = []
 
             # Closed-loop: after each main scan phase, feed newly-surfaced hosts /
-            # endpoints / creds back into the run. Ends at CONTAINER_SCAN — the
+            # endpoints / creds back into the run. Ends at CONTAINER_SCAN, the
             # last point before DYNAMIC_FOLLOWUP where a host follow-up task can
             # still be scheduled to execute.
             if phase in (ScanPhase.RECON, ScanPhase.AI_PARSE, ScanPhase.AD_RECON,
@@ -1440,7 +1440,7 @@ class ScanOrchestrator:
         heartbeat.cancel()
         try:
             await heartbeat
-        except (asyncio.CancelledError, Exception):  # noqa: BLE001 — cleanup only
+        except (asyncio.CancelledError, Exception):  # noqa: BLE001 - cleanup only
             logger.debug("progress heartbeat cleanup", exc_info=True)
 
         self.progress.phase = ScanPhase.DONE
@@ -1450,7 +1450,7 @@ class ScanOrchestrator:
         # Honest coverage notes (e.g. a SPA crawled without a headless browser, so
         # DOM-rendered routes may be under-reported). The crawler emits these but
         # nothing used to consume them, so the operator never learned coverage was
-        # reduced — a silent under-report on JS-heavy apps. Surface them here.
+        # reduced, a silent under-report on JS-heavy apps. Surface them here.
         all_coverage_notes: list[dict] = []
         sev_counts = {"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0}
         # CVE id -> {in_kev, epss} from the NVD CPE catalog sweep (Vulnerability
@@ -1467,13 +1467,13 @@ class ScanOrchestrator:
             all_vulns.extend(data.get("findings", []))
             all_vulns.extend(data.get("candidates", []))
             all_vulns.extend(data.get("validated_findings", []))
-            # Adjudicated false positives — carried in only so dedup_findings can
+            # Adjudicated false positives, carried in only so dedup_findings can
             # purge the raw candidate sharing their identity (they are dropped,
             # never shown). See safe_validator's suppressed_findings.
             all_vulns.extend(data.get("suppressed_findings", []))
             all_assets.extend(data.get("hosts", []))
             all_assets.extend(data.get("endpoints", []))
-            # DNS enumeration records (from the DNS recon task) — persisted into
+            # DNS enumeration records (from the DNS recon task), persisted into
             # the summary so the Assets view and the report's DNS section render
             # the attack surface's naming layer, not just host/port inventory.
             all_dns.extend(data.get("dns_records", []))
@@ -1488,13 +1488,13 @@ class ScanOrchestrator:
 
         # Fold each web detector's captured request/response into the findings
         # that lack one, so "Proof of issue" shows the real transaction instead
-        # of a fabricated "HTTP 0 (0 bytes) — no response captured". Only fills
+        # of a fabricated "HTTP 0 (0 bytes), no response captured". Only fills
         # gaps; never overwrites evidence a detector already stored. Best-effort.
         try:
             enriched = _proof_capture.attach_all(all_vulns)
             if enriched:
                 logger.debug(f"proof_capture: attached responses to {enriched} findings")
-        except Exception:  # noqa: BLE001 — evidence enrichment must never break a scan
+        except Exception:  # noqa: BLE001 - evidence enrichment must never break a scan
             logger.debug("proof_capture attach failed", exc_info=True)
 
         # One vuln flows through the pipeline as candidate -> validated ->
@@ -1523,7 +1523,7 @@ class ScanOrchestrator:
                 if ti["epss"] and not f.get("epss") and not f.get("epss_score"):
                     f["epss_score"] = ti["epss"]
         # Reconcile each finding to the authoritative, CVSS-aligned severity band
-        # AND a CVSS base consistent with it — the SAME reconciliation
+        # AND a CVSS base consistent with it, the SAME reconciliation
         # upsert_finding persists and the findings list / report render. Without
         # this the JSON summary and the live tally kept the raw detector label, so
         # a weak-signal finding could read High in the scan JSON yet Medium
@@ -1534,10 +1534,10 @@ class ScanOrchestrator:
         # to Low that kept its raw 7.5 base would show "Low" badge next to a 7.5
         # CVSS column (and a 7.5 security-severity GitHub buckets as High). Mutate
         # both here so the summary is self-consistent. The KB is optional, so a
-        # failure must never block a scan — keep the raw label/base.
+        # failure must never block a scan, keep the raw label/base.
         try:
             from heaven.devsecops.vuln_kb import canonical_finding
-        except Exception:  # noqa: BLE001 — KB optional
+        except Exception:  # noqa: BLE001 - KB optional
             canonical_finding = None  # type: ignore[assignment]
         for f in all_vulns:
             if canonical_finding is not None:
@@ -1555,7 +1555,7 @@ class ScanOrchestrator:
                             ev = {}
                             f["evidence"] = ev
                         ev["cvss_base"] = round(float(rb), 1)
-                except Exception:  # noqa: BLE001 — never block on one finding
+                except Exception:  # noqa: BLE001 - never block on one finding
                     logger.debug("canonical reconciliation failed for a finding", exc_info=True)
             sev = (f.get("severity") or "info").lower()
             if sev in sev_counts:
@@ -1566,13 +1566,13 @@ class ScanOrchestrator:
         # (risk lifted by KEV/exploit/EPSS, divided by effort) and a quick-win
         # flag (high impact + low effort). This lets the report lead with the
         # cheap high-value fixes instead of a flat severity list. Additive
-        # metadata — never block a scan on it.
+        # metadata, never block a scan on it.
         try:
             from heaven.devsecops.remediation_economics import annotate as _annotate_econ
             annotated = _annotate_econ(all_vulns)
             if annotated:
                 logger.debug(f"remediation economics: annotated {annotated} finding(s)")
-        except Exception:  # noqa: BLE001 — economics is additive, never fatal
+        except Exception:  # noqa: BLE001 - economics is additive, never fatal
             logger.debug("remediation economics annotation failed", exc_info=True)
 
         # Chain of custody: stamp each finalised finding with a SHA-256 digest of
@@ -1581,18 +1581,18 @@ class ScanOrchestrator:
         # integrity (an auditor/insurer/legal reviewer can confirm nothing was
         # altered after capture). Done here, after dedup + severity reconciliation,
         # so the digest covers the final proof. One shared collection time for the
-        # run. Best-effort — integrity stamping must never fail a scan.
+        # run. Best-effort, integrity stamping must never fail a scan.
         try:
             from heaven.devsecops.chain_of_custody import stamp_all as _stamp_custody
             stamped = _stamp_custody(all_vulns)
             if stamped:
                 logger.debug(f"chain-of-custody: stamped {stamped} finding(s)")
-        except Exception:  # noqa: BLE001 — evidence integrity must never break a scan
+        except Exception:  # noqa: BLE001 - evidence integrity must never break a scan
             logger.debug("chain-of-custody stamping failed", exc_info=True)
 
         # Disclose where coverage was partial or missing: a scanner that hit its
         # soft budget (COMPLETED with partial findings) or that failed / timed out
-        # (ZERO findings — the harvest loop above skips non-COMPLETED tasks). Both
+        # (ZERO findings, the harvest loop above skips non-COMPLETED tasks). Both
         # are the "silent miss" this effort exists to prevent.
         all_coverage_notes.extend(
             _build_coverage_notes(self.results, cancelled=self._cancelled))
@@ -1633,7 +1633,7 @@ class ScanOrchestrator:
         # Populate the cross-engagement knowledge graph from this scan's real
         # outcomes so it learns which techniques work against which target
         # profiles (previously nothing wrote to it, so it stayed permanently
-        # empty). Best-effort — never let learning capture fail a scan.
+        # empty). Best-effort, never let learning capture fail a scan.
         try:
             from heaven.ai.knowledge_graph import record_findings_to_knowledge
             eng_name = ""
@@ -1660,7 +1660,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
 
     In ``ScanMode.FULL`` every module runs. In a focused mode (WEB, NETWORK,
     API, CLOUD, CONTAINER, IOT, OT, AD, EMAIL) only the tasks tagged for that
-    mode are registered, so each mode is a genuine, targeted assessment — plus
+    mode are registered, so each mode is a genuine, targeted assessment, plus
     the shared enrichment tail (validation, FP-suppression, ML scoring, MITRE
     mapping, reporting) which every mode runs on whatever it discovered.
 
@@ -1679,12 +1679,12 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     stealth = targets.get("stealth_level", "normal")
     # Firewall/IDS-evasion opt-in (CLI --evade / web launcher toggle). When off,
     # the network scanner still AUTO-detects a filtering perimeter and runs a
-    # bounded evasion re-probe on the affected hosts — this flag applies evasion
+    # bounded evasion re-probe on the affected hosts, this flag applies evasion
     # to every host from the first packet.
     evade = bool(targets.get("evade", False))
     # UDP service scanning opt-in (CLI --udp / web launcher protocol control).
     # Off by default because a UDP sweep is slow (silent ports cost a full
-    # timeout each) — but when on, real UDP services (DNS/NTP/SNMP/NetBIOS/IKE/
+    # timeout each), but when on, real UDP services (DNS/NTP/SNMP/NetBIOS/IKE/
     # SIP/…) that the TCP sweep can never see are probed and reported.
     scan_udp = bool(targets.get("scan_udp", False))
     udp_ports = targets.get("udp_ports") or None
@@ -1694,7 +1694,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # (the add_task default) means "every mode". FULL always registers all.
     M = ScanMode
     # Network reconnaissance (open ports / service versions / OS) is foundational
-    # recon for every host-based assessment, so it runs for WEB and API too — not
+    # recon for every host-based assessment, so it runs for WEB and API too, not
     # just NETWORK. That is what populates the Host & Service Inventory; without
     # WEB/API here, a web/api scan produced an empty inventory. CLOUD and EMAIL
     # (no network host to port-scan) and the code-analysis modes are excluded.
@@ -1717,7 +1717,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         if _sess and (_sess.cookies or _sess.headers):
             _auth_cfg = {"cookies": dict(_sess.cookies), "headers": dict(_sess.headers)}
             logger.info(f"Authenticated crawl enabled ({len(_sess.cookies)} cookie(s))")
-    except Exception as e:  # noqa: BLE001 — auth is optional, never block the scan
+    except Exception as e:  # noqa: BLE001 - auth is optional, never block the scan
         logger.debug(f"no active auth session for crawl: {e}")
 
     # Give the orchestrator the SAME targets dict + auth session so that, after
@@ -1725,7 +1725,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # (see _bridge_derived_web_urls) into the very list the web scanners read.
     orch.scan_targets = targets
     orch._auth_cfg = _auth_cfg
-    # Closed-loop feedback engine, scoped to exactly the operator's targets — it
+    # Closed-loop feedback engine, scoped to exactly the operator's targets, it
     # can only ever action a host already inside the authorised scope.
     orch.feedback = FeedbackEngine(targets)
 
@@ -1746,7 +1746,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         logger.info(f"Overall scan budget: {_budget:.0f}s (graceful finalise on expiry)")
 
     # ═══ Phase: RECON (parallel multi-vector) ═══
-    # Network recon must scan every target host — whether the operator entered a
+    # Network recon must scan every target host, whether the operator entered a
     # bare IP, a hostname, or a full URL. Previously it only received `ips`, so a
     # URL target (e.g. https://app.example.com) never reached nmap and the Host &
     # Service Inventory came back empty. Derive the host from each URL and merge.
@@ -1758,7 +1758,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
             return ""
         if "://" in v:
             return (_urlparse(v).hostname or "").strip()
-        # bare host[:port][/path] — strip path then a trailing :port
+        # bare host[:port][/path], strip path then a trailing :port
         v = v.split("/", 1)[0]
         if v.count(":") == 1:
             v = v.split(":", 1)[0]
@@ -1796,7 +1796,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # Scale the deadline to the PORT BREADTH as well as the host count. A full
     # 1-65535 `-sV -sC` sweep of a single reachable host legitimately takes many
     # minutes; the old host-only budget (≈225s for one host) truncated it
-    # mid-scan and returned only the handful of ports that had answered so far —
+    # mid-scan and returned only the handful of ports that had answered so far,
     # the "it only scans a few ports vs nmap" symptom. Budget linearly with
     # breadth: a common (≤1k) range stays ~5 min, a full 65k sweep gets ~13 min,
     # everything still capped at 30 min and bounded per-host by nmap's
@@ -1825,7 +1825,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
 
     # When the operator explicitly asks for the FULL 65 535-port range, a slow or
     # heavily-filtered real-world host legitimately needs longer than a common-port
-    # sweep — and a full scan is precisely where a truncated deadline produced the
+    # sweep, and a full scan is precisely where a truncated deadline produced the
     # "toggled full but only got a few ports" symptom (the deep scan was cancelled
     # and only the curated preflight ports survived). A full scan is a deliberate
     # "take the time you need" choice, so give it real head-room: mark it so the
@@ -1834,8 +1834,8 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
 
     # Right-size the WEB/VULN task timeouts to the same scope + stealth reality.
     # The old fixed caps (300-900s) were set for one fast host; against a slow or
-    # rate-limiting real-world target — or a wide/UDP scan, or a quiet profile
-    # that sends fewer req/s by design — they fired mid-scan and the task's
+    # rate-limiting real-world target, or a wide/UDP scan, or a quiet profile
+    # that sends fewer req/s by design, they fired mid-scan and the task's
     # partial work was discarded ("timeout too fast"). A quieter profile needs
     # proportionally longer; a full-range or UDP sweep covers more surface per
     # task. Aggressive/loud on a common range keep the original caps (factor 1.0).
@@ -1853,7 +1853,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # fewer packets/sec by design (paranoid -T1, stealth -T2), so the very same
     # host+port sweep legitimately takes several times longer. Without this a
     # stealth/paranoid scan was cancelled mid-run and returned a truncated (often
-    # empty) port set — so the SAME target produced DIFFERENT results at different
+    # empty) port set, so the SAME target produced DIFFERENT results at different
     # stealth levels. Give the slow profiles proportionally more wall-clock (and a
     # higher ceiling) so they converge on the same inventory as a normal scan,
     # just slower. Fast profiles finish sooner, so they get a little less.
@@ -1861,11 +1861,11 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         "paranoid": 4.0, "stealth": 2.0, "normal": 1.0,
         "aggressive": 0.8, "loud": 0.7,
     }.get(str(stealth).strip().lower(), 1.0)
-    # Slow profiles may exceed the standard 30-min cap on a wide range — the
+    # Slow profiles may exceed the standard 30-min cap on a wide range, the
     # operator explicitly chose "very slow", so allow up to 60 min for them. An
     # explicit full-range scan (and any UDP scan, which is inherently slow) is
     # likewise a "take the time you need" choice, so it gets the 60-min ceiling too
-    # — this is what lets a full sweep of a slow real host actually FINISH instead
+    #this is what lets a full sweep of a slow real host actually FINISH instead
     # of being cut short and reporting only a handful of ports.
     _net_cap = 3600.0 if (_stealth_factor > 1.0 or _is_full_range or scan_udp) else 1800.0
     _net_timeout = float(min(
@@ -1873,7 +1873,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # Leave generous headroom below the hard task timeout for the deep scan's
     # cleanup PLUS the passive-OSINT enrichment pass (which self-bounds well under
     # a minute). Undersizing this let a firewalled host's enrichment tip the whole
-    # network task over its hard timeout — cancelling it and discarding the active
+    # network task over its hard timeout, cancelling it and discarding the active
     # results too. 75s keeps the ~55s enrichment backstop comfortably inside.
     _net_budget = max(60.0, _net_timeout - 75)
 
@@ -1905,7 +1905,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # Discover *unlinked* GET parameters (?debug= / ?redirect= / ?file= …) that
     # the crawler can't see because nothing links to them. Each confirmed
     # parameter is emitted as an ``input_vector`` so the injection/anomaly
-    # scanners fuzz it and actively confirm any vuln — discovery alone never
+    # scanners fuzz it and actively confirm any vuln, discovery alone never
     # raises a finding. Runs in RECON so its output is present before the
     # VULN_SCAN injection task gathers endpoints.
     async def _param_mine(**kw):
@@ -1933,7 +1933,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     )
 
     # ═══ Phase: JS BUNDLE ENDPOINT MINING ═══
-    # SPAs expose their real attack surface only in their JavaScript bundles —
+    # SPAs expose their real attack surface only in their JavaScript bundles,
     # /api/* routes the crawler never sees a link to. Fetch every discovered .js
     # file, extract + resolve the endpoints to absolute same-origin URLs, and
     # feed them into the shared targets list so the injection / API / fuzz
@@ -1987,7 +1987,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         providers=targets.get("cloud_providers", []),
     )
 
-    # Opt-in only (fires external requests to AWS/GCS/Azure) — off unless the
+    # Opt-in only (fires external requests to AWS/GCS/Azure), off unless the
     # operator passes --cloud-buckets. Guesses bucket names from the target
     # hostnames and proves public exposure from each provider's own response.
     async def _cloud_bucket_scan(**kw):
@@ -2021,8 +2021,8 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
 
     # Credential-free Azure AD / Microsoft 365 tenant recon via Microsoft's own
     # public discovery endpoints (getuserrealm + OpenID metadata). Maps the cloud
-    # *identity* surface — tenant existence, managed-vs-federated auth, tenant
-    # GUID — that the bucket/metadata checks don't touch. Read-only; CLOUD mode.
+    # *identity* surface, tenant existence, managed-vs-federated auth, tenant
+    # GUID, that the bucket/metadata checks don't touch. Read-only; CLOUD mode.
     async def _azure_tenant_recon(**kw):
         from heaven.recon.azure_tenant import recon_azure_tenants
         domains: list[str] = _scan_domains(targets)
@@ -2036,7 +2036,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         modes=frozenset({M.CLOUD}),
     )
 
-    # Authenticated AWS IAM privilege audit — the "keys supplied" counterpart to
+    # Authenticated AWS IAM privilege audit, the "keys supplied" counterpart to
     # the credential-free identity recon above. Runs only when valid AWS
     # credentials are present (standard AWS credential chain); read-only (STS
     # GetCallerIdentity + IAM List*/Get*). No-ops gracefully with no key, so a
@@ -2055,7 +2055,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         modes=frozenset({M.CLOUD}),
     )
 
-    # GCP + Azure IAM/RBAC parity — same "keys supplied" audit for the other two
+    # GCP + Azure IAM/RBAC parity, same "keys supplied" audit for the other two
     # major clouds. Each no-ops gracefully when its SDK or credentials are absent,
     # so a scan with only AWS creds (or none) is unaffected.
     async def _gcp_iam_audit(**kw):
@@ -2118,7 +2118,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
             results = {"subdomains": [], "js_secrets": [], "endpoints": [],
                        "vhosts": []}
             # Subdomain enumeration (CT-log + DNS brute) maps a domain's whole
-            # subdomain tree — appropriate only when the operator authorised
+            # subdomain tree, appropriate only when the operator authorised
             # subdomain-wide scope. For a bare single-host / URL target
             # (exact-host scope) it is skipped, so a one-host engagement never
             # discovers, counts, logs or feeds back ~hundreds of out-of-scope
@@ -2250,10 +2250,10 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         modes=WEBAPI_MODES,
     )
 
-    # ═══ Phase: AI_PARSE (Layer B — agentic recon parser) ═══
+    # ═══ Phase: AI_PARSE (Layer B, agentic recon parser) ═══
     # Feeds raw recon output through an LLM with tool use to produce
     # structured AssetProfile records. No-op when LLM gateway is
-    # unavailable — the deterministic adaptive_intel.py stays the
+    # unavailable, the deterministic adaptive_intel.py stays the
     # primary path.
     async def _ai_parse_recon(**kw):
         try:
@@ -2316,7 +2316,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                         cpes.append(f"cpe:2.3:a:{tech.lower()}:{tech.lower()}:*:*:*:*:*:*:*")
             result = await lookup_vulnerabilities(scan_id=orch.scan_id, cpes=list(set(cpes)))
             # This NVD CPE sweep returns a broad CVE *catalog* keyed by CPE, not
-            # host-anchored findings — the entries carry no vuln_type / target /
+            # host-anchored findings, the entries carry no vuln_type / target /
             # confidence, so emitting them as "vulnerabilities" floods the live
             # view with hundreds of blank conf=0.00 lines, inflates the running
             # findings counter, and then every one is dropped by dedup (no stable
@@ -2337,7 +2337,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         depends_on=[net_id, web_id, cloud_id, hp_id],
     )
 
-    # ═══ Phase: ANOMALY PROBE (behavioural fuzzing — not 0-day discovery) ═══
+    # ═══ Phase: ANOMALY PROBE (behavioural fuzzing, not 0-day discovery) ═══
     async def _anomaly_probe(**kw):
         try:
             from heaven.vulnscan.anomaly_probe import WebAnomalyProbe
@@ -2348,22 +2348,25 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
             candidates = []
             # The anomaly probe fires the MOST requests of any web task (payloads ×
             # params × URLs). When a target starts throttling / dropping our
-            # connections mid-scan — a real defensive response to a heavy scan —
+            # connections mid-scan, a real defensive response to a heavy scan,
             # every one of those requests stalls to its connect timeout, and the
             # task would otherwise burn its entire 600 s budget for ZERO extra
             # findings (a throttled target answers nothing new), dominating the
             # scan wall-clock and starving nothing but the clock. Two guards keep
             # it bounded and honest: a short per-request connect timeout so a
             # dropped SYN fails fast, and a monotonic wall-budget that stops the
-            # sweep once the probe alone has run too long — the point at which the
+            # sweep once the probe alone has run too long, the point at which the
             # target is plainly not answering, so continuing only delays the report.
             _budget_s = 180.0
             _started = time.monotonic()
             _stalls = 0
+            _budget_hit = False
+            _audited = 0
             async with _egress_cs(
                             timeout=aiohttp.ClientTimeout(total=15, connect=5)) as session:
                 for url in targets.get("urls", []):
                     if time.monotonic() - _started > _budget_s:
+                        _budget_hit = True
                         logger.warning(
                             "Anomaly Probe: %.0fs wall-budget reached (target likely "
                             "throttling): stopping the sweep early with %d candidate(s) "
@@ -2373,17 +2376,18 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                     # A parameter-less static document (.md/.pdf/.png …) has no
                     # server-side surface for the anomaly payloads (cmdi/SSTI/
                     # traversal all need a param), so skip it rather than spend
-                    # the per-URL battery — several payloads are time-based — on a
+                    # the per-URL battery, several payloads are time-based, on a
                     # URL that categorically cannot yield a candidate.
                     if not has_injectable_surface(url):
                         continue
+                    _audited += 1
                     try:
                         # Hand the probe the SAME wall-budget so it can stop
                         # mid-URL: several per-param tests are time-based, so one
                         # slow/throttling URL battery could otherwise overrun the
                         # between-URL budget check below and run to the hard task
                         # cap (the 562s symptom). Preempting only ends the sweep
-                        # sooner — it never fabricates a candidate.
+                        # sooner, it never fabricates a candidate.
                         found = await scanner.scan_endpoint(
                             session, url, ["id", "q", "page", "file", "url"],
                             deadline=_started + _budget_s)
@@ -2393,6 +2397,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                         # row (nothing more to learn, only time to lose).
                         _stalls += 1
                         if _stalls >= 3:
+                            _budget_hit = True
                             logger.warning(
                                 "Anomaly Probe: %d consecutive unanswered targets: "
                                 "target appears to be dropping our connections; "
@@ -2412,7 +2417,14 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                         "remediation": c.remediation,
                         "technique": c.technique,
                     } for c in found])
-            return {"candidates": candidates, "total": len(candidates)}
+            result = {"candidates": candidates, "total": len(candidates)}
+            if _budget_hit:
+                # Time-starved sweep: flag PARTIAL coverage so the report does
+                # not read a thin result as a clean target.
+                result["budget_exhausted"] = True
+                result["urls_requested"] = len(targets.get("urls", []))
+                result["urls_audited"] = _audited
+            return result
         except ImportError:
             return {}
 
@@ -2480,14 +2492,17 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
             # origin-level smuggling probe once per origin (it stalls to its
             # timeout on a normal server, so paying that per-path dominated the
             # scan). A monotonic wall-budget is the final backstop so one slow
-            # sweep can never run away — the phase deadline still bounds it above.
+            # sweep can never run away, the phase deadline still bounds it above.
             _budget_s = 180.0
             _started = time.monotonic()
             _seen_origins: set[str] = set()
+            _budget_hit = False
+            _audited = 0
             async with _egress_cs(
                             timeout=aiohttp.ClientTimeout(total=25, connect=10)) as session:
                 for url in targets.get("urls", []):
                     if time.monotonic() - _started > _budget_s:
+                        _budget_hit = True
                         logger.warning(
                             "Advanced Exploitation: %.0fs wall-budget reached; "
                             "stopping the sweep early with %d finding(s).",
@@ -2498,6 +2513,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                     origin = origin_of(url)
                     first_for_origin = origin not in _seen_origins
                     _seen_origins.add(origin)
+                    _audited += 1
                     found = await run_advanced_tests(
                         session, url, scan_data=scan_data,
                         include_smuggling=first_for_origin)
@@ -2506,7 +2522,14 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                         "severity": f.severity, "title": f.title,
                         "confidence": f.confidence,
                     } for f in found])
-            return {"findings": findings, "total": len(findings)}
+            result = {"findings": findings, "total": len(findings)}
+            if _budget_hit:
+                # Time-starved sweep: flag PARTIAL coverage so the report does
+                # not read a thin result as a clean target.
+                result["budget_exhausted"] = True
+                result["urls_requested"] = len(targets.get("urls", []))
+                result["urls_audited"] = _audited
+            return result
         except ImportError:
             return {}
 
@@ -2517,11 +2540,11 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         timeout=600,
     )
 
-    # ═══ Phase: SCA — exposed dependency manifests → OSV.dev ═══
+    # ═══ Phase: SCA, exposed dependency manifests → OSV.dev ═══
     async def _sca_probe(**kw):
         """Audit any dependency manifest the app exposes (requirements.txt,
         package-lock.json, composer.lock, go.sum, …) against OSV.dev. This
-        catches known-vulnerable *dependencies* — the class NVD's CPE search
+        catches known-vulnerable *dependencies*, the class NVD's CPE search
         and HEAVEN's inline CVE table cannot cover."""
         try:
             import aiohttp
@@ -2628,7 +2651,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
             return {}
         urls = list(targets.get("urls", []))
         stealth = targets.get("stealth_level", "normal")
-        # Enrich with crawler-discovered endpoints — BEST EFFORT. A malformed
+        # Enrich with crawler-discovered endpoints, BEST EFFORT. A malformed
         # task result (non-dict endpoints, missing keys, a result whose `.data`
         # is a string) must never raise and fail the whole Nuclei task; that's
         # what caused "Nuclei Scanner failed: 'str'". Guard every access.
@@ -2643,7 +2666,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                         u = ep.get("url") if isinstance(ep, dict) else None
                         if u and u not in urls:
                             urls.append(u)
-        except Exception as e:  # noqa: BLE001 — enrichment is optional
+        except Exception as e:  # noqa: BLE001 - enrichment is optional
             logger.debug(f"nuclei URL enrichment skipped: {e}")
         # Nuclei self-salvages on its own timeout (it kills the process and parses
         # the partial JSONL), so set that internal timeout at the task budget: it
@@ -2663,7 +2686,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         try:
             from heaven.vulnscan.ssl_scanner import scan_ssl_targets
             from urllib.parse import urlparse
-            # Build "host:port" string list — scan_ssl_targets accepts list[str]
+            # Build "host:port" string list, scan_ssl_targets accepts list[str]
             ssl_targets: list[str] = []
 
             def _add_ssl_target(tgt: str) -> None:
@@ -2675,7 +2698,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                 host = parsed.hostname or ""
                 # Only audit URLs actually served over TLS. A plain http:// URL was
                 # fetched in cleartext, so its port (usually :80) has no TLS to
-                # audit — scanning it yields nothing and, when a crawl produces many
+                # audit, scanning it yields nothing and, when a crawl produces many
                 # same-host http URLs, floods this phase with duplicate :80 probes
                 # that can exhaust its timeout. Real TLS ports found by the network
                 # scan are added separately below.
@@ -2741,7 +2764,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # resolver, SSDP, memcached, CLDAP, chargen, QOTD, RIPv1, NetBIOS) with a
     # measured amplification factor, plus a single-connection slow-HTTP
     # (Slowloris) susceptibility check on discovered web endpoints. Every probe
-    # is ONE benign, read-only packet/connection — never a flood. Answers the
+    # is ONE benign, read-only packet/connection, never a flood. Answers the
     # CEH/CPENT "Denial-of-Service" domain honestly (susceptibility, not attack).
     async def _dos_scan(**kw):
         try:
@@ -2767,7 +2790,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # Name-poisoning attack surface for an internal engagement: NBT-NS (137),
     # LLMNR (5355) and mDNS (5353) responders that Responder/Inveigh abuse to
     # capture NetNTLM hashes, plus a mitm6 (dual-stack IPv6) posture flag. Each
-    # check is ONE benign name-resolution query — nothing is poisoned or relayed.
+    # check is ONE benign name-resolution query, nothing is poisoned or relayed.
     async def _mitm_scan(**kw):
         try:
             from heaven.recon.mitm_probe import scan_mitm_targets
@@ -2792,7 +2815,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # known backdoor/RAT listener ports (Ingreslock, NetBus, Back Orifice…),
     # unauthenticated shell banners, trojaned service versions (vsftpd 2.3.4,
     # UnrealIRCd 3.2.8.1, ProFTPD 1.3.3c), and a webshell signature sweep on web
-    # targets. Read-only banner reads + GETs — no payload is run, no command is
+    # targets. Read-only banner reads + GETs, no payload is run, no command is
     # sent to a discovered shell.
     async def _malware_scan(**kw):
         try:
@@ -2816,7 +2839,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
 
     # ═══ Phase: UNSUPPORTED / END-OF-LIFE SOFTWARE ═══
     # Turn the discovered product/version/OS inventory into CWE-1104 findings for
-    # software past its vendor end-of-life date. Deterministic and version-gated —
+    # software past its vendor end-of-life date. Deterministic and version-gated,
     # a finding fires only on a confirmed EOL match, with the vendor date attached.
     async def _eol_scan(**kw):
         try:
@@ -2943,7 +2966,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
             urls = [u for u in urls if has_injectable_surface(u)]
             if not urls:
                 return {"skipped": True, "reason": "no URLs to fuzz"}
-            # Pass the stealth level through — fuzz_targets derives concurrency,
+            # Pass the stealth level through, fuzz_targets derives concurrency,
             # inter-request delay AND the parameter-discovery toggle from it, so
             # all four levels behave distinctly (not just a stealthy/loud binary).
             # fuzz_targets returns {"findings": [...], "vulnerabilities": [...], "total": int}
@@ -3164,7 +3187,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # ═══ Phase: CMS (WordPress) HARDENING ═══
     # WordPress-specific hardening failures that generic web detectors miss:
     # exposed admin panel, XML-RPC + pingback, version disclosure, username
-    # enumeration. Read-only and fingerprint-gated — it no-ops on non-WordPress
+    # enumeration. Read-only and fingerprint-gated, it no-ops on non-WordPress
     # sites, so it is safe to run for any web target.
     async def _cms_scan(**kw):
         try:
@@ -3303,7 +3326,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
             from heaven.vulnscan.dir_fuzzer import fuzz_directories
             from urllib.parse import urlparse
             urls = list(targets.get("urls", []))
-            # Strip query strings — we fuzz paths, not params
+            # Strip query strings, we fuzz paths, not params
             base_urls: list[str] = []
             seen_bases: set[str] = set()
             for url in urls:
@@ -3338,7 +3361,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
 
     # ═══ Phase: EXPOSED FILE & SECRET DISCOVERY ═══
     # Content-verified disclosure checks (.git / .env / .htpasswd / source maps /
-    # backup copies). Cheap, high-accuracy, and complementary to dir fuzzing —
+    # backup copies). Cheap, high-accuracy, and complementary to dir fuzzing,
     # every hit is confirmed against a strict artefact signature, so a soft-404
     # server can't produce a false positive.
     async def _exposure_scan(**kw):
@@ -3408,7 +3431,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # ═══ Phase: ACCESS-CONTROL AUDIT (multi-role, OWASP A01) ═══
     # Replays privileged-session URLs as anonymous (and, if the operator loaded a
     # second --low-priv session, as that lower role) and raises a finding only on
-    # a PROVEN differential — the app protects a resource yet a lower identity
+    # a PROVEN differential, the app protects a resource yet a lower identity
     # still retrieves it. No privileged session ⇒ the task self-skips (nothing to
     # diff against). Crawler ran authenticated, so its endpoints are the
     # privileged-visible surface.
@@ -3441,7 +3464,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     async def _dns_recon(**kw):
         try:
             from heaven.recon.dns_recon import dns_recon_targets
-            # Domains from every target source that can carry a hostname —
+            # Domains from every target source that can carry a hostname,
             # crucially including the ips bucket, where the CLI/API place plain
             # hostname targets (so `--target example.com` actually enumerates DNS).
             domains: list[str] = _scan_domains(targets)
@@ -3457,10 +3480,10 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                         domains.append(d)
             if not domains:
                 return {"skipped": True, "reason": "no domains for DNS recon"}
-            # DNS *records* (A/MX/NS/TXT/SOA — the target's own naming & mail
+            # DNS *records* (A/MX/NS/TXT/SOA, the target's own naming & mail
             # infra) are enumerated for every in-scope domain. The subdomain
             # brute-force, which discovers *other* hosts, runs only where the
-            # operator authorised subdomain-wide scope — so an exact-host
+            # operator authorised subdomain-wide scope, so an exact-host
             # engagement's DNS section lists records but no adjacent subdomains,
             # keeping "Subdomains discovered" consistent with the scan's scope.
             if orch.feedback is not None:
@@ -3535,7 +3558,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     # --autonomous). Version-banner CVE matches are labelled Potential (the
     # backport problem). For a curated set of well-known CVEs, a SAFE read-only
     # behavioural probe (Apache path-traversal file read, Shellshock canary echo)
-    # promotes the finding to Confirmed in place — a negative/absent probe never
+    # promotes the finding to Confirmed in place, a negative/absent probe never
     # deletes or downgrades a real finding. Mutates the shared finding dicts so
     # the promotion survives aggregation + dedup.
     async def _active_verify(**kw):
@@ -3562,7 +3585,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         timeout=600,
     )
 
-    # ═══ Phase: AI_TRIAGE (Layer E — LLM borderline FP review) ═══
+    # ═══ Phase: AI_TRIAGE (Layer E, LLM borderline FP review) ═══
     # Reviews findings whose confidence sits in the 0.4-0.7 band.
     # No-op when LLM gateway is unavailable.
     async def _ai_triage(**kw):
@@ -3592,7 +3615,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         timeout=300,
     )
 
-    # ═══ Phase: AI_PLAN (Layer D — LLM attack-chain planner) ═══
+    # ═══ Phase: AI_PLAN (Layer D, LLM attack-chain planner) ═══
     # Uses the AssetProfile records from AI_PARSE + confirmed findings
     # post-triage to propose chains. Wires through plan_to_killchain_findings
     # so the kill-chain analyzer can score the planner's output.
@@ -3637,7 +3660,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
             "findings": kill_chain_findings,
         }
 
-    # ai_plan_id intentionally unbound — no downstream task depends on it,
+    # ai_plan_id intentionally unbound, no downstream task depends on it,
     # but the registration is what schedules the AI_PLAN phase.
     orch.add_task(
         "AI Attack-Chain Planning", _ai_plan,
@@ -3673,7 +3696,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         timeout=600,
     )
 
-    # ═══ Phase: EXPLOIT PROOF (Gap 4 — auto-confirm high-confidence findings) ═══
+    # ═══ Phase: EXPLOIT PROOF (Gap 4, auto-confirm high-confidence findings) ═══
     # Gated by targets["auto_prove"] flag (set by `heaven scan --auto-prove` or
     # implied by `--autonomous`). For each finding with confidence >= 0.8 and a
     # provable category (sqli / cmdi / ssrf / xss), automatically run the matching
@@ -3723,14 +3746,14 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         timeout=900,
     )
 
-    # ═══ Phase: ACTIVE EXPLOITATION (gated — `-m exploit` or `--exploit`) ═══
+    # ═══ Phase: ACTIVE EXPLOITATION (gated, `-m exploit` or `--exploit`) ═══
     # Turns the discovered service inventory into CONFIRMED remote-compromise
     # findings by driving the real exploit path (heaven.vulnscan.exploit_engine)
     # against each host and capturing live command output from a benign proof
     # command (`id; uname -a`). Doubly gated so it NEVER fires implicitly under
     # FULL: the task body runs only when the operator picked the EXPLOIT mode or
     # passed --exploit (targets["active_exploit"]), and the engine itself requires
-    # authorized=True. Safe by default — read-only proof, no persistence.
+    # authorized=True. Safe by default, read-only proof, no persistence.
     async def _active_exploit(**kw):
         if not (targets.get("active_exploit")
                 or orch.active_mode is ScanMode.EXPLOIT):
@@ -3750,12 +3773,12 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
             return {"skipped": True, "reason": "no hosts from network recon"}
 
         proof_cmd = str(targets.get("exploit_proof_command") or "id; uname -a")
-        # HTTP ports the WEB layer already knows about — operator-supplied URLs
+        # HTTP ports the WEB layer already knows about, operator-supplied URLs
         # plus any origins bridged from discovered open HTTP ports. Network recon
         # can fail to fingerprint a minimal/embedded HTTP server on a non-standard
         # port (busybox httpd shows up as service 'unknown' with no banner), so a
         # web exploit like Shellshock would never be attempted against it. Marking
-        # these ports as HTTP here restores that — the exploit's own marker/callback
+        # these ports as HTTP here restores that, the exploit's own marker/callback
         # gate keeps it false-positive-free regardless.
         from urllib.parse import urlparse as _urlparse_x
         http_ports_by_host: dict[str, set[int]] = {}
@@ -3768,7 +3791,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                     http_ports_by_host.setdefault(_h, set()).add(int(_pt))
             except (ValueError, TypeError):
                 # A malformed URL (bad port, unparseable authority) just yields no
-                # hint — skip it. Narrow on purpose: an unexpected error must still
+                # hint, skip it. Narrow on purpose: an unexpected error must still
                 # surface rather than be silently swallowed.
                 continue
 
@@ -3824,7 +3847,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         concurrency_group="network", timeout=1200,
     )
 
-    # ═══ Phase: POST-EXPLOITATION CHAIN (Gap 5 — auto-chain after initial access) ═══
+    # ═══ Phase: POST-EXPLOITATION CHAIN (Gap 5, auto-chain after initial access) ═══
     # Gated by targets["autonomous"]. Walks completed findings looking for:
     #   - Discovered credentials → fan out cred_validator across known hosts
     #   - SSH access (proved) → run linpeas to enumerate privesc vectors
@@ -3838,12 +3861,12 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         discovered_creds: list[tuple[str, str]] = []
         ssh_targets: list[dict] = []
         # (host, port, service) reuse targets built from the OPEN ports actually
-        # found — so a Windows host gets SMB/WinRM cred-reuse, a Linux host SSH.
+        # found, so a Windows host gets SMB/WinRM cred-reuse, a Linux host SSH.
         svc_targets: list[tuple[str, int, str]] = []
         # LDAP/LDAPS simple-bind proves a discovered credential against a
         # directory (e.g. an AD DC). Kerberos (88) is deliberately excluded from
         # the automatic path: it needs the realm, which discovered creds rarely
-        # carry — it stays available to explicit callers via service="kerberos".
+        # carry, it stays available to explicit callers via service="kerberos".
         _PORT_SVC = {22: "ssh", 445: "smb", 5985: "winrm", 5986: "winrm",
                      389: "ldap", 636: "ldaps"}
 
@@ -3907,7 +3930,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         # 2. Full post-exploitation playbook on every host where we now have
         #    valid SSH creds: self-contained privesc enumeration + loot harvest +
         #    (LLM) prioritisation. Harvested credentials are fed back into a
-        #    second cred-reuse round — the lateral-movement loop.
+        #    second cred-reuse round, the lateral-movement loop.
         summary["postex_hosts"] = []
         summary["findings"] = []
         looted_creds: list[tuple[str, str]] = []
@@ -3944,7 +3967,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                         summary["findings"].extend(rep.findings)
                         # Reusable SSH creds feed the next lateral hop. These come
                         # from the in-memory `reusable_credentials` field, which is
-                        # never serialised — plaintext stays out of the DB/report.
+                        # never serialised, plaintext stays out of the DB/report.
                         for pair in rep.reusable_credentials:
                             if pair not in looted_creds and pair not in discovered_creds:
                                 looted_creds.append(pair)
@@ -4080,10 +4103,10 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         timeout=600,
     )
 
-    # ═══ Phase: OT/ICS SCAN (operational technology — industrial protocols) ═══
+    # ═══ Phase: OT/ICS SCAN (operational technology, industrial protocols) ═══
     # Distinct from the consumer/IoT sweep: focuses on ICS/SCADA protocols
     # (Modbus, S7comm, EtherNet/IP, DNP3, IEC-104, OPC-UA, BACnet) using
-    # READ-ONLY handshakes — never writes to a PLC.
+    # READ-ONLY handshakes, never writes to a PLC.
     async def _ot_scan(**kw):
         try:
             from heaven.recon.iot_scanner import scan_ot_targets
@@ -4129,7 +4152,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
     )
 
     # ═══ Phase: WIRELESS POSTURE (network-reachable config review) ═══
-    # NOT RF scanning (needs local radio hardware) — reviews the exposed
+    # NOT RF scanning (needs local radio hardware), reviews the exposed
     # management plane of wireless infrastructure (AP/router/WLAN-controller
     # web admin panels) using READ-ONLY GETs.
     async def _wireless_scan(**kw):
@@ -4170,7 +4193,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
                 elif host:
                     host_targets.append(host)
             for t in targets.get("ips", []) or []:
-                if not t or "/" in t:  # skip CIDRs — never a single mail host
+                if not t or "/" in t:  # skip CIDRs, never a single mail host
                     continue
                 dom = _registered_domain(t)
                 if dom:
@@ -4187,7 +4210,7 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
 
             # De-duplicate and bound the direct-SMTP fan-out so a host list can
             # never blow up the probe budget; each probe fails fast on a closed
-            # port and is non-intrusive (RSET before DATA — no mail is relayed).
+            # port and is non-intrusive (RSET before DATA, no mail is relayed).
             seen: set[str] = set()
             probe_hosts = [h for h in host_targets
                            if not (h in seen or seen.add(h))][:256]

@@ -98,7 +98,7 @@ vulnerabilities:
     detection_required: true
     notes: "POST /graphql processes a 100-query batch with no limit."
 
-  # ── GraphQL: no query cost/depth limit (API4) — supporting, not required ──
+  # ── GraphQL: no query cost/depth limit (API4), supporting, not required ──
   # The deep-query detector is confidence 0.55 / needs-verification by design, so
   # it is a genuine supporting finding (counts for precision) rather than a floor
   # the recall bar depends on. The server does process the deep query with no cost

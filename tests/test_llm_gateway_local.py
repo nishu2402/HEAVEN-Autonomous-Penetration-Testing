@@ -1,7 +1,7 @@
 """Regression tests for the local-LLM providers (ollama / local) + streaming +
 hybrid fallback added to heaven/ai/llm_gateway.py.
 
-All mocked — no real Ollama server or network call. Pins:
+All mocked, no real Ollama server or network call. Pins:
   * ollama/local providers select, resolve their base URL, and are keyless-available;
   * _call_local parses the OpenAI-compatible shape and raises a distinct
     'unreachable' error when the endpoint is down (so complete() fails fast);
@@ -174,6 +174,15 @@ def _cloud_primary(monkeypatch, *, models, allow=True, auto="1"):
     probe stubbed. ``models`` is what `local_llm.list_models` returns."""
     from heaven.ai import local_llm
     monkeypatch.setattr(local_llm, "list_models", lambda timeout=2.0: list(models))
+    # Keep this path hermetic: the fallback starts a down Ollama daemon only when
+    # one is installed, so default both probes to "not installed / never spawn".
+    # A test that wants the auto-start branch overrides these itself.
+    monkeypatch.setattr(local_llm, "is_ollama_installed", lambda: False)
+
+    def _no_serve(wait_s: float = 8.0) -> bool:
+        raise AssertionError("start_ollama_server must not run in this path")
+
+    monkeypatch.setattr(local_llm, "start_ollama_server", _no_serve)
     monkeypatch.setenv("HEAVEN_LLM_AUTO_FALLBACK", auto)
     monkeypatch.delenv("HEAVEN_LLM_FALLBACK_PROVIDER", raising=False)
     gw = LLMGateway.__new__(LLMGateway)
@@ -222,6 +231,77 @@ def test_auto_local_fallback_disabled_by_env(monkeypatch):
     assert gw.has_usable_fallback() is False
 
 
+def _cloud_primary_bare(monkeypatch):
+    """A keyed cloud primary built for the auto-start cases: the caller stubs the
+    local_llm probes itself, so this only wires the gateway fields."""
+    monkeypatch.setenv("HEAVEN_LLM_AUTO_FALLBACK", "1")
+    monkeypatch.delenv("HEAVEN_LLM_FALLBACK_PROVIDER", raising=False)
+    gw = LLMGateway.__new__(LLMGateway)
+    gw.provider, gw.model, gw._is_local, gw._client = "gemini", "g", False, object()
+    gw._allow_fallback = True
+    gw.fallback_provider = ""
+    gw._fallback_gw = None
+    gw._auto_fallback_resolved = False
+    gw._auto_fallback_provider = ""
+    gw._auto_fallback_model = ""
+    return gw
+
+
+def test_auto_local_fallback_starts_installed_but_down_ollama(monkeypatch):
+    """Zero-headache: Ollama is installed with a model pulled but its daemon is
+    down. The fallback must start the server once and then adopt the local model,
+    instead of degrading to the non-LLM path with a capable model sitting idle."""
+    from heaven.ai import local_llm
+    state = {"up": False}
+    calls = {"start": 0, "probes": 0}
+
+    def _list_models(timeout=2.0):
+        calls["probes"] += 1
+        return ["qwen2.5:7b"] if state["up"] else []
+
+    def _start(wait_s=8.0):
+        calls["start"] += 1
+        state["up"] = True            # the daemon comes up and now serves models
+        return True
+
+    monkeypatch.setattr(local_llm, "list_models", _list_models)
+    monkeypatch.setattr(local_llm, "is_ollama_installed", lambda: True)
+    monkeypatch.setattr(local_llm, "start_ollama_server", _start)
+
+    gw = _cloud_primary_bare(monkeypatch)
+    assert gw._auto_local_fallback() == "ollama"
+    assert gw._auto_fallback_model == "qwen2.5:7b"
+    assert calls["start"] == 1          # started exactly once
+    assert calls["probes"] == 2         # one probe, then re-probe after start
+
+
+def test_auto_local_fallback_graceful_when_server_wont_start(monkeypatch):
+    """If the down daemon cannot be started, the fallback degrades cleanly to no
+    local provider rather than raising or hanging."""
+    from heaven.ai import local_llm
+    monkeypatch.setattr(local_llm, "list_models", lambda timeout=2.0: [])
+    monkeypatch.setattr(local_llm, "is_ollama_installed", lambda: True)
+    monkeypatch.setattr(local_llm, "start_ollama_server", lambda wait_s=8.0: False)
+
+    gw = _cloud_primary_bare(monkeypatch)
+    assert gw._auto_local_fallback() == ""
+
+
+def test_auto_local_fallback_no_start_when_ollama_absent(monkeypatch):
+    """When Ollama is not installed, the fallback never attempts to spawn a
+    server; it degrades exactly as before."""
+    from heaven.ai import local_llm
+    monkeypatch.setattr(local_llm, "list_models", lambda timeout=2.0: [])
+    monkeypatch.setattr(local_llm, "is_ollama_installed", lambda: False)
+
+    def _no_serve(wait_s=8.0):
+        raise AssertionError("must not start a server when ollama is not installed")
+
+    monkeypatch.setattr(local_llm, "start_ollama_server", _no_serve)
+    gw = _cloud_primary_bare(monkeypatch)
+    assert gw._auto_local_fallback() == ""
+
+
 def test_auto_fallback_enabled_accepts_catalog_values(monkeypatch):
     """The on/off choices surfaced in the Settings catalog map to the parser."""
     from heaven.ai.llm_gateway import _auto_fallback_enabled
@@ -266,7 +346,7 @@ def test_auto_local_fallback_not_for_local_primary(monkeypatch):
 
 def test_auto_local_fallback_pins_installed_model(monkeypatch):
     """The fallback pins a model that is actually installed, not the hard-coded
-    default (which may not be pulled) — the live 404 this prevents."""
+    default (which may not be pulled), the live 404 this prevents."""
     gw = _cloud_primary(monkeypatch, models=["llama3:latest"])  # default qwen2.5:7b absent
     assert gw._auto_local_fallback() == "ollama"
     assert gw._auto_fallback_model == "llama3:latest"
@@ -329,6 +409,73 @@ def test_auto_local_fallback_probe_cached(monkeypatch):
     assert calls["n"] == 1
 
 
+# ── multi-provider cloud failover (free tier exhausted → another keyed provider) ──
+def test_cloud_sibling_failover_when_primary_rate_limited(monkeypatch):
+    """A keyed cloud primary with no local hop fails over to another cloud provider
+    the operator has a key for, so a rate-limited free tier keeps answering."""
+    gw = _cloud_primary(monkeypatch, models=[])                 # no local fallback
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-not-real")  # a second available provider
+    sib = LLMGateway.__new__(LLMGateway)
+    sib.provider, sib.model, sib._client = "openai", "gpt-4o", object()
+    sib.complete = lambda req: LLMResponse(text="openai answer", provider="openai", model="gpt-4o")
+    monkeypatch.setattr(gw, "_cloud_fallback_gateways", lambda: [sib])
+    assert gw._cloud_fallback_providers() == ["openai"]
+    assert gw.has_usable_fallback() is True
+    r = gw.complete(LLMRequest(prompt="x"))
+    assert r.ok() and r.provider == "openai" and r.text == "openai answer"
+
+
+def test_cloud_sibling_tries_each_until_one_answers(monkeypatch):
+    """Each keyed cloud provider is tried in order until one returns a usable answer."""
+    gw = _cloud_primary(monkeypatch, models=[])
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-not-real")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-anthropic-not-real")
+    busy = LLMGateway.__new__(LLMGateway)
+    busy.provider, busy.model, busy._client = "openai", "gpt-4o", object()
+    busy.complete = lambda req: LLMResponse(
+        text="", provider="openai", model="gpt-4o", error="exhausted retries: 429 quota")
+    good = LLMGateway.__new__(LLMGateway)
+    good.provider, good.model, good._client = "anthropic", "claude-sonnet-5", object()
+    good.complete = lambda req: LLMResponse(
+        text="claude answer", provider="anthropic", model="claude-sonnet-5")
+    monkeypatch.setattr(gw, "_cloud_fallback_gateways", lambda: [busy, good])
+    r = gw.complete(LLMRequest(prompt="x"))
+    assert r.ok() and r.provider == "anthropic" and r.text == "claude answer"
+
+
+def test_cloud_sibling_failover_disabled_by_env(monkeypatch):
+    """HEAVEN_LLM_AUTO_FALLBACK=0 governs the cloud failover too, not just the local
+    hop, so the gateway stays strictly single-provider when switched off."""
+    gw = _cloud_primary(monkeypatch, models=[], auto="0")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-not-real")
+    assert gw._cloud_fallback_providers() == []
+    assert gw.has_usable_fallback() is False
+    r = gw.complete(LLMRequest(prompt="x"))
+    assert not r.ok()
+
+
+def test_cloud_sibling_excludes_primary_and_first_hop(monkeypatch):
+    """The sibling list never repeats the primary or the explicit first hop."""
+    gw = _cloud_primary(monkeypatch, models=[])
+    gw.fallback_provider = "openai"                             # explicit first hop
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-openai-not-real")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-anthropic-not-real")
+    monkeypatch.setenv("GEMINI_API_KEY", "sk-gemini-not-real")  # == primary, must be skipped
+    assert gw._cloud_fallback_providers() == ["anthropic"]
+
+
+def test_cloud_sibling_pins_own_default_model(monkeypatch):
+    """A built sibling uses its provider default, never inheriting HEAVEN_LLM_MODEL
+    (which holds a model id for the wrong provider)."""
+    monkeypatch.setenv("HEAVEN_LLM_MODEL", "gemini-flash-latest")  # the primary's model
+    gw = _cloud_primary(monkeypatch, models=[])
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-deepseek-not-real")  # SDK-free httpx path
+    gw._cloud_fallback_gws = None
+    gws = gw._cloud_fallback_gateways()
+    assert [g.provider for g in gws] == ["deepseek"]
+    assert gws[0].model == "deepseek-chat"
+
+
 # ── streaming ───────────────────────────────────────────────────────────────
 def test_stream_falls_back_to_single_chunk_on_native_error():
     gw = LLMGateway.__new__(LLMGateway)
@@ -366,7 +513,7 @@ class _CapClient:
         self._status = list(status_sequence or [])
 
     def post(self, url, json=None):
-        # snapshot the payload — _call_local mutates it in place on retry
+        # snapshot the payload, _call_local mutates it in place on retry
         self.payloads.append(dict(json) if json is not None else json)
         if self._status:
             code = self._status.pop(0)
@@ -471,7 +618,7 @@ def test_stream_local_parses_sse_deltas():
 @pytest.mark.skipif(not _HAS_PYD, reason="pydantic not installed")
 def test_structured_repair_retry_recovers_on_second_reply():
     """A first prose-only reply triggers exactly ONE nudged re-dispatch that
-    returns clean JSON — the verdict is recovered instead of lost."""
+    returns clean JSON, the verdict is recovered instead of lost."""
     gw = _bare()
     calls = {"n": 0, "prompts": []}
 

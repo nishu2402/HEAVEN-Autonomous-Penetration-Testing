@@ -1,4 +1,4 @@
-"""Phase 1 — the standalone ``heaven oast`` operator command.
+"""Phase 1, the standalone ``heaven oast`` operator command.
 
 The scanner starts a loopback collaborator on its own for localhost / lab
 targets. For an internet-facing program the callback has to reach a box the

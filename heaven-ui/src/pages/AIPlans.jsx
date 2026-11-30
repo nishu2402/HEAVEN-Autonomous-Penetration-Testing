@@ -1,4 +1,4 @@
-// HEAVEN — AI Attack-Chain Planner page.
+// HEAVEN: AI Attack-Chain Planner page.
 //
 // Lets the operator paste a list of findings (or use the active engagement
 // store) and ask the LLM-backed planner to propose attack chains.

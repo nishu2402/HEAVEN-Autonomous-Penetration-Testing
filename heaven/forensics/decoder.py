@@ -1,4 +1,4 @@
-"""HEAVEN — smart multi-scheme string decoder.
+"""HEAVEN: smart multi-scheme string decoder.
 
 A single string can be encoded, compressed, or wrapped in several layers. This
 module decodes across every common scheme, recurses through nested layers,
@@ -7,12 +7,12 @@ output is accurate rather than a wall of plausible-looking garbage.
 
 Schemes covered:
 
-* **Base families** — base64, base64url, base32, base16/hex, Ascii85, base85.
-* **Web** — percent/URL-encoding, HTML entities, quoted-printable.
-* **Ciphers** — ROT13, ROT47, Atbash, single-byte XOR (bounded brute force).
-* **Compression** — gzip, zlib, bzip2 (magic-gated).
-* **Numeric** — decimal, hex, octal and binary byte sequences, Morse code.
-* **Structured** — JWT (header/payload/alg), with a finding when ``alg`` is
+* **Base families**, base64, base64url, base32, base16/hex, Ascii85, base85.
+* **Web**, percent/URL-encoding, HTML entities, quoted-printable.
+* **Ciphers**, ROT13, ROT47, Atbash, single-byte XOR (bounded brute force).
+* **Compression**, gzip, zlib, bzip2 (magic-gated).
+* **Numeric**, decimal, hex, octal and binary byte sequences, Morse code.
+* **Structured**, JWT (header/payload/alg), with a finding when ``alg`` is
   ``none`` or a weak/guessable HMAC is likely.
 
 Every candidate carries a confidence score. A decoding is only surfaced when the
@@ -40,7 +40,7 @@ logger = get_logger("forensics.decoder")
 
 _MAX_DEPTH = 6
 _MAX_INPUT = 1_000_000
-_MAX_DECOMPRESS = 16 * 1024 * 1024   # output cap — defeats decompression bombs
+_MAX_DECOMPRESS = 16 * 1024 * 1024   # output cap, defeats decompression bombs
 
 
 def _bounded_zlib(data: bytes, wbits: int) -> Optional[bytes]:
@@ -153,7 +153,7 @@ def _score(raw: bytes, scheme: str) -> float:
     # Reward schemes that only match structured input.
     if scheme in ("gzip", "zlib", "bzip2", "url", "html-entity"):
         base = min(1.0, base + 0.05)
-    # Classical ciphers are guesses, not decodings — never let them out-rank a
+    # Classical ciphers are guesses, not decodings, never let them out-rank a
     # real structural decode.
     if scheme in _CIPHER:
         base = min(base, 0.45 if scheme in ("reverse", "atbash") else 0.5)
@@ -458,7 +458,7 @@ def smart_decode(text: str) -> dict[str, Any]:
     findings: list[dict] = []
     decodings = _decode_one_layer(text)
 
-    # When a strong structural decode exists, drop the classical-cipher guesses —
+    # When a strong structural decode exists, drop the classical-cipher guesses,
     # offering rot13 of a string that clearly base64-decodes is just noise.
     if any(d["scheme"] in _STRUCTURAL and d["confidence"] >= 0.7 for d in decodings):
         decodings = [d for d in decodings if d["scheme"] not in _CIPHER]
@@ -489,7 +489,7 @@ def smart_decode(text: str) -> dict[str, Any]:
                 d["chain"] = chain
 
     # JWT structured decode. When the input is a JWT the dedicated view carries
-    # the result, so the cipher-guess decodings are just noise — drop them.
+    # the result, so the cipher-guess decodings are just noise, drop them.
     jwt = _decode_jwt(text)
     if jwt:
         decodings = [d for d in decodings if d["scheme"] in _STRUCTURAL]

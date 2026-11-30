@@ -1,8 +1,8 @@
 """Container scanner precision: a 200 on a k8s/docker/etcd path is only a
 finding when the body is genuinely that service.
 
-The remote probes used to raise a *critical* on ``status == 200`` alone — the
-``/api/v1/secrets`` check did not even parse the body — so a non-Kubernetes host
+The remote probes used to raise a *critical* on ``status == 200`` alone, the
+``/api/v1/secrets`` check did not even parse the body, so a non-Kubernetes host
 answering 200 on the probed path manufactured a bogus "Cluster Secrets
 Accessible". The kube-apiserver and kubelet always stamp ``kind`` on a list
 response, and Docker/etcd ``/version`` always carry their signature field, so the

@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven lateral` (SSH key reuse / SMB PsExec / pass-the-hash)."""
+"""HEAVEN: `heaven lateral` (SSH key reuse / SMB PsExec / pass-the-hash)."""
 
 from __future__ import annotations
 

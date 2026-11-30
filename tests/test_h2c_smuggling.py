@@ -1,11 +1,11 @@
-"""h2c-smuggling detector — offline, deterministic, no socket binding.
+"""h2c-smuggling detector, offline, deterministic, no socket binding.
 
 A fake in-memory transport models the vulnerable chain: a reverse proxy that
 answers each guarded path over HTTP/1.1 (with its access-control status) but, on
 an ``Upgrade: h2c`` (or a prior-knowledge preface), tunnels to an h2c backend
 that serves the path with its *backend* status. The detector drives a real h2c
 handshake and real HTTP/2 framing (hpack + hyperframe) against it, so the
-confirmation path — proxy-denied-but-tunnel-reachable, with a catch-all control —
+confirmation path, proxy-denied-but-tunnel-reachable, with a catch-all control,
 is exercised end to end without binding a socket (which the sandbox forbids).
 """
 from __future__ import annotations
@@ -162,7 +162,7 @@ class FakeH2cTarget:
     """Configurable fake proxy+h2c-backend chain.
 
     ``routes`` maps a path to ``(proxy_http1_status, backend_h2_status)``. Unknown
-    paths use ``default`` — importantly the random control path the detector
+    paths use ``default``, importantly the random control path the detector
     tunnels, whose backend status decides the catch-all guard.
     """
 

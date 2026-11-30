@@ -1,15 +1,15 @@
-"""P1 — Dynamic closed-loop tests.
+"""P1, Dynamic closed-loop tests.
 
 Covers the feedback engine that turns HEAVEN from a one-shot pipeline into a
 scan that reacts to its own discoveries:
 
-* :class:`ScopeGuard` — a derived host is actioned only when it is already
+* :class:`ScopeGuard`, a derived host is actioned only when it is already
   inside the operator's authorised scope (never widened);
-* :class:`FeedbackEngine` — lead extraction from task results / findings, dedup,
+* :class:`FeedbackEngine`, lead extraction from task results / findings, dedup,
   the fan-out caps, and drain idempotency;
-* ``resolve_js_endpoint`` — JS-bundle strings resolve to absolute, same-origin
+* ``resolve_js_endpoint``, JS-bundle strings resolve to absolute, same-origin
   URLs and third-party / noise matches are dropped;
-* the orchestrator wiring — a feedback cycle appends JS URLs into the shared
+* the orchestrator wiring, a feedback cycle appends JS URLs into the shared
   targets list and queues a follow-up scan task for a newly-discovered in-scope
   host, while an out-of-scope host is silently ignored.
 """
@@ -138,7 +138,7 @@ def test_engine_finding_host_and_token():
 
 def test_engine_never_requeues_a_seed_host():
     """A seed target is echoed back as every finding's ``target`` and in the
-    network result's ``hosts`` — it must NOT become a follow-up HOST lead (it was
+    network result's ``hosts``, it must NOT become a follow-up HOST lead (it was
     already scanned). This is the regression guard for the DYNAMIC_FOLLOWUP phase
     redundantly re-scanning the seed host across thousands of ports (the "scan
     stuck at ~44%, nothing new" symptom)."""
@@ -155,12 +155,12 @@ def test_engine_never_requeues_a_seed_host():
 
 def test_engine_still_follows_genuinely_new_in_scope_host():
     """A host that was NOT a seed (discovered inside an in-scope CIDR) must still
-    be followed up — the seed-exclusion must not suppress real new hosts."""
+    be followed up, the seed-exclusion must not suppress real new hosts."""
     eng = FeedbackEngine({"ips": ["10.0.0.0/24"]})
     eng.ingest_result({"hosts": [{"ip": "10.0.0.7", "open_ports": [{"port": 22}]}]})
     new_hosts = [lead.value for lead in eng.drain() if lead.kind == HOST]
     assert new_hosts == ["10.0.0.7"]
-    # …but only once — a later reference to it is not re-queued.
+    # …but only once, a later reference to it is not re-queued.
     eng.ingest_finding({"vuln_type": "y", "target": "10.0.0.7"})
     assert [lead for lead in eng.drain() if lead.kind == HOST] == []
 

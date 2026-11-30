@@ -1,4 +1,4 @@
-name: Benchmark — HEAVEN vs. DVWA
+name: Benchmark, HEAVEN vs. DVWA
 
 # Benchmarks pull Docker images and take minutes. Run weekly and on-demand,
 # not on every push.
@@ -50,7 +50,7 @@ jobs:
         env:
           HEAVEN_RUN_BENCHMARKS: "1"
           # The weekly scheduled run aggregates a single scan (schedule passes no
-          # input, so this falls back to 1) — that keeps the job fast and removes
+          # input, so this falls back to 1), that keeps the job fast and removes
           # the multi-scan amplification that made it flaky on a shared 2-CPU
           # runner. An on-demand dispatch can still request more runs for a deeper
           # mean +/- stddev.
@@ -62,7 +62,7 @@ jobs:
           # nothing on disk. Kept 300s below HEAVEN_BENCH_SCAN_TIMEOUT so the
           # graceful stop always wins the race.
           HEAVEN_SCAN_DEADLINE: "900"
-          # Hard subprocess backstop, 300s above the internal budget — only ever
+          # Hard subprocess backstop, 300s above the internal budget, only ever
           # reached if the graceful finalise itself were to stall.
           HEAVEN_BENCH_SCAN_TIMEOUT: "1200"
         run: |
@@ -83,7 +83,7 @@ jobs:
         if: always()
         run: |
           if [ -f tests/benchmarks/reports/dvwa_aggregated.md ]; then
-            echo "## DVWA benchmark — aggregated" >> "$GITHUB_STEP_SUMMARY"
+            echo "## DVWA benchmark, aggregated" >> "$GITHUB_STEP_SUMMARY"
             cat tests/benchmarks/reports/dvwa_aggregated.md >> "$GITHUB_STEP_SUMMARY"
           else
             echo "No aggregated report produced. See artifact for raw logs." >> "$GITHUB_STEP_SUMMARY"

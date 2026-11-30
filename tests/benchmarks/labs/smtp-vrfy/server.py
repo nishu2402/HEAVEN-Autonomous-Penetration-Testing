@@ -1,11 +1,11 @@
 """A real SMTP server (aiosmtpd) that leaks valid users via VRFY.
 
-Like the Modbus lab uses pymodbus, this uses aiosmtpd — a real, independent SMTP
-stack — so HEAVEN talks to a genuine SMTP server, not a hand-rolled responder
+Like the Modbus lab uses pymodbus, this uses aiosmtpd, a real, independent SMTP
+stack, so HEAVEN talks to a genuine SMTP server, not a hand-rolled responder
 tuned to pass. VRFY is left ENABLED and answers against a REAL local-user set:
 250 for a user that exists, 550 for one that does not. That is the classic
 sendmail-style user-enumeration misconfiguration (RFC 821 VRFY exposing the
-account list). The differential is driven purely by real user existence — the
+account list). The differential is driven purely by real user existence, the
 server never inspects whether the probe is HEAVEN's.
 """
 import asyncio

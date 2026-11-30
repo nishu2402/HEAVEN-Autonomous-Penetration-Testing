@@ -1,8 +1,8 @@
 """
-HEAVEN — AI namespace
+HEAVEN: AI namespace
 Provider-agnostic LLM gateway and higher-level AI workflows.
 
-The classical-ML risk model (NVD_model.pkl) lives in heaven.ml — that's
+The classical-ML risk model (NVD_model.pkl) lives in heaven.ml, that's
 supervised regression. This namespace is for generative / agentic AI:
 LLM gateway, recon parsing, attack-chain planning, FP triage.
 """

@@ -1,5 +1,5 @@
 """
-HEAVEN — Dynamic feedback engine (closed-loop scanning).
+HEAVEN: Dynamic feedback engine (closed-loop scanning).
 
 A linear scan pipeline throws away its own best leads. Later phases keep
 surfacing artefacts that are *themselves* fresh attack surface:
@@ -11,12 +11,12 @@ surfacing artefacts that are *themselves* fresh attack surface:
 
 The :class:`FeedbackEngine` watches every finding and task result as it lands,
 distils each into typed *leads*, and hands the orchestrator the ones it has not
-seen before so the discovery is acted on **in the same run** — new hosts get
+seen before so the discovery is acted on **in the same run**, new hosts get
 recon + web-derived, JS endpoints get injection/API-tested, credentials feed the
 reuse chain. That is the "make it dynamic" behaviour: the scan reacts to what it
 finds instead of only to what the operator typed.
 
-The engine is deliberately *pure* — extraction, scoping, dedup and fan-out caps
+The engine is deliberately *pure*, extraction, scoping, dedup and fan-out caps
 only. It never touches the network and never registers tasks itself; the
 orchestrator owns that. This keeps it fully unit-testable without a live scan.
 
@@ -46,13 +46,13 @@ logger = get_logger("feedback")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Scope guard — authorisation derived from the operator's own targets dict.
+# Scope guard, authorisation derived from the operator's own targets dict.
 # ─────────────────────────────────────────────────────────────────────────────
 
 class ScopeGuard:
     """Decide whether a *newly discovered* host is already in the operator's
     authorised scope. Built from the same ``targets`` dict that seeded the scan
-    (``ips`` / ``urls`` / ``domains``), so it can only ever *contain* — it never
+    (``ips`` / ``urls`` / ``domains``), so it can only ever *contain*, it never
     authorises a host broader than what the operator explicitly entered.
 
     A candidate passes when it is:
@@ -61,12 +61,12 @@ class ScopeGuard:
       * a subdomain of an in-scope **domain**.
 
     Crucially, subdomain-wide scope is granted *only* when the operator named a
-    domain deliberately — a target in the ``domains`` bucket, or a wildcard/dotted
+    domain deliberately, a target in the ``domains`` bucket, or a wildcard/dotted
     target such as ``*.example.com`` / ``.example.com``. A single host or URL
     target (``https://example.com`` / a bare ``example.com`` in the ``ips`` /
     ``urls`` buckets) authorises **exactly that host**, never its whole subdomain
     tree. This stops a one-host engagement from silently expanding into an active
-    scan of every discovered subdomain — many of which resolve to third-party
+    scan of every discovered subdomain, many of which resolve to third-party
     infrastructure (a mail provider, a CDN, a SaaS) the operator never authorised.
     """
 
@@ -102,7 +102,7 @@ class ScopeGuard:
             except ValueError:
                 # A hostname, not an IP/CIDR. It widens scope to its whole
                 # subdomain tree ONLY when the operator named it as a domain
-                # (the ``domains`` bucket) or with explicit wildcard syntax —
+                # (the ``domains`` bucket) or with explicit wildcard syntax,
                 # never merely because a single URL/host target was entered.
                 if wildcard:
                     self._domains.add(raw)
@@ -148,11 +148,11 @@ class ScopeGuard:
         """True when *arbitrary* subdomains of ``domain`` are in authorised scope.
 
         This is granted only when the operator deliberately requested
-        subdomain-wide scope — a target in the ``domains`` bucket, or an explicit
-        ``*.example.com`` / ``.example.com`` — so a bare host / URL target
+        subdomain-wide scope, a target in the ``domains`` bucket, or an explicit
+        ``*.example.com`` / ``.example.com``, so a bare host / URL target
         (exact-host scope) returns ``False``. Subdomain *discovery* (CT-log +
         DNS brute-force) is gated on this so a one-host engagement never
-        enumerates, counts, logs or feeds back its whole subdomain tree — most of
+        enumerates, counts, logs or feeds back its whole subdomain tree, most of
         which is out-of-scope third-party infrastructure the operator never named.
         """
         domain = (domain or "").strip().lower()
@@ -189,7 +189,7 @@ class ScopeGuard:
                     if probe.subnet_of(net):  # type: ignore[arg-type]
                         return True
                 except TypeError:
-                    continue  # mixed IPv4/IPv6 — not comparable
+                    continue  # mixed IPv4/IPv6, not comparable
             return False
         except ValueError:
             pass
@@ -259,7 +259,7 @@ class FeedbackEngine:
         self._host_count = 0
         self._emitted = 0
         self._max_generations = max_generations
-        # Hosts already assessed this run — the operator's seed targets plus any
+        # Hosts already assessed this run, the operator's seed targets plus any
         # host we've since emitted a follow-up for. A host in here is NEVER
         # re-emitted as a lead: it was already deep-scanned, so re-scanning it is
         # pure waste. This is what stops the DYNAMIC_FOLLOWUP phase from queuing a
@@ -281,8 +281,8 @@ class FeedbackEngine:
 
     @staticmethod
     def _norm_host(raw: str) -> str:
-        """Normalise a host reference to a bare lowercase hostname/IP — drop the
-        scheme, any ``:port`` and IPv6 brackets — so seed / already-scanned
+        """Normalise a host reference to a bare lowercase hostname/IP, drop the
+        scheme, any ``:port`` and IPv6 brackets, so seed / already-scanned
         comparisons match regardless of the form a lead arrived in
         (``http://h:80`` and ``h`` must compare equal)."""
         raw = (raw or "").strip().lower()
@@ -293,7 +293,7 @@ class FeedbackEngine:
     @classmethod
     def _collect_seed_hosts(cls, targets: dict[str, Any]) -> set[str]:
         """The operator's seed hosts (from ``ips`` / ``urls`` / ``domains``),
-        normalised — these were named explicitly and are scanned by the main
+        normalised, these were named explicitly and are scanned by the main
         pipeline, so the feedback loop must never re-queue them."""
         known: set[str] = set()
         for key in ("ips", "urls", "domains"):
@@ -324,7 +324,7 @@ class FeedbackEngine:
                 return None
             if host in self._known_hosts:
                 # Already scanned this run (a seed target, or a host we've already
-                # followed up) — skip it so we never re-scan an already-assessed
+                # followed up), skip it so we never re-scan an already-assessed
                 # host. Without this the seed host, echoed back as every finding's
                 # ``target`` and in the network result's ``hosts``, was re-queued
                 # for a full DYNAMIC_FOLLOWUP re-scan (the ~90s "stuck at 44%,
@@ -486,8 +486,8 @@ def resolve_js_endpoint(raw: str, source_js_url: str) -> Optional[str]:
     if raw.startswith(("http://", "https://")):
         target = urlparse(raw)
         if target.netloc.lower() != origin.netloc.lower():
-            return None  # third-party endpoint — out of scope
+            return None  # third-party endpoint, out of scope
         return raw.split("#", 1)[0]
     if raw.startswith("/"):
         return urljoin(f"{origin.scheme}://{origin.netloc}", raw).split("#", 1)[0]
-    return None  # bare word (event name, variable) — not an endpoint
+    return None  # bare word (event name, variable), not an endpoint

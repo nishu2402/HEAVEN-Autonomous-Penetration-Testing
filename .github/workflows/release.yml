@@ -1,4 +1,4 @@
-name: Release — build + GitHub Release
+name: Release, build + GitHub Release
 
 # Trigger:
 #   - Push a tag matching v* (e.g. v1.0.1, v2.0.0-rc1)
@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Build only — skip the GitHub Release"
+        description: "Build only, skip the GitHub Release"
         required: false
         default: "true"
         type: choice
@@ -97,7 +97,7 @@ jobs:
             "${{ github.repository }}" > /tmp/release-notes.md
           head -60 /tmp/release-notes.md
 
-      # NOTE: NVD_model.pkl is gitignored, so CI does not have it — the glob
+      # NOTE: NVD_model.pkl is gitignored, so CI does not have it, the glob
       # below is skipped automatically (fail_on_unmatched_files defaults false).
       # ONE-TIME per release, the maintainer uploads data/models/NVD_model.pkl to
       # the created GitHub Release (drag-drop in the UI, or `gh release upload

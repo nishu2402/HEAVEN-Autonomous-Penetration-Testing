@@ -1,5 +1,5 @@
 """
-HEAVEN — MITRE ATT&CK TAXII 2.1 Client
+HEAVEN: MITRE ATT&CK TAXII 2.1 Client
 Live connection to attack-taxii.mitre.org for latest threat intelligence.
 STIX 2.1 object parsing with local caching and offline fallback.
 

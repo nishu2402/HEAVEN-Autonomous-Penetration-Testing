@@ -1,4 +1,4 @@
-# HEAVEN — PHP injection rules
+# HEAVEN: PHP injection rules
 # PHP superglobals ($_GET / $_POST / $_REQUEST / $_COOKIE) are direct,
 # attacker-controlled sources, so a superglobal reaching a dangerous sink is a
 # high-confidence finding. Patterns are pinned to the specific superglobals

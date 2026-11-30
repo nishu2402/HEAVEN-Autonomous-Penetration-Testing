@@ -1,7 +1,7 @@
 """Guard: no committed compose file may publish a host port on 0.0.0.0.
 
-This locks in the Docker-exposure fix (the DVWA benchmark target — a
-deliberately-vulnerable RCE app — was published on 0.0.0.0:8080). Every host
+This locks in the Docker-exposure fix (the DVWA benchmark target, a
+deliberately-vulnerable RCE app, was published on 0.0.0.0:8080). Every host
 port in a committed compose file must bind to loopback (127.0.0.1 / ::1); an
 operator who genuinely wants public exposure does it via a reverse proxy or an
 explicit local override, never the tracked compose. Because CI runs pytest,

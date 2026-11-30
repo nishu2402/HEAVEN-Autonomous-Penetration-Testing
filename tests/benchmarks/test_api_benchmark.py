@@ -1,18 +1,18 @@
 """Scored, Docker-free functional benchmark for HEAVEN's API scanner.
 
 This is the API-tier analogue of ``test_native_benchmark.py``. It drives the REAL
-API scanner (``heaven/vulnscan/api_scanner.py`` — ``scan_api_targets``) against an
+API scanner (``heaven/vulnscan/api_scanner.py``, ``scan_api_targets``) against an
 in-process, OWASP-API-Top-10-vulnerable target and scores the run with the SAME
 metrics layer the web and network benchmarks use (precision / recall / F1 vs. a
 labelled ground truth). It is fast (~1 s), deterministic, always-on in CI, and
-needs no Docker and no network egress — so the API tier's headline number is
+needs no Docker and no network egress, so the API tier's headline number is
 reproducible by anyone with ``pip install -e .[dev]``.
 
 The run lives in ``tests/benchmarks/native/api_runner.py`` (``run_api_benchmark``)
 so the CLI (``heaven benchmark --tier api``) and the web Benchmark page score the
 API target by exactly the same code path this test enforces the floor on.
 
-Controlled functional benchmark on a known, labelled surface — NOT a claim of
+Controlled functional benchmark on a known, labelled surface, NOT a claim of
 performance against any live third-party API.
 """
 
@@ -52,8 +52,8 @@ def test_api_benchmark_scores() -> None:
     #    ground truth (every finding the real scanner emits against it is labelled),
     #    so the honest bar is a perfect score: every required OWASP-API class found
     #    AND zero unmatched findings. Any unmatched finding is a genuine regression
-    #    — either a real false positive to fix or a real finding to add to the
-    #    ground truth — and must fail the benchmark. ──
+    #either a real false positive to fix or a real finding to add to the
+    #    ground truth, and must fail the benchmark. ──
     assert result.recall == 1.0, (
         f"missed required GT: detected {sorted(result.detected_required_ids)} "
         f"of {result.total_required}"

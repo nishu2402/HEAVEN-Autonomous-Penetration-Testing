@@ -1,5 +1,5 @@
 """
-HEAVEN — Self-grading coverage assessor
+HEAVEN: Self-grading coverage assessor
 
 The bug fixed here: a senior pen-tester always asks "what did I NOT
 test?" before signing off. HEAVEN historically just shipped whatever
@@ -93,7 +93,7 @@ class CoverageReport:
 
     owasp_top10: list[CategoryStatus] = field(default_factory=list)
     owasp_api_top10: list[CategoryStatus] = field(default_factory=list)
-    # Domain-specific frameworks — populated only when the engagement produced
+    # Domain-specific frameworks, populated only when the engagement produced
     # IoT / OT findings, so a web-only assessment isn't graded against them.
     owasp_iot: list[CategoryStatus] = field(default_factory=list)
     ot_ics: list[CategoryStatus] = field(default_factory=list)
@@ -120,7 +120,7 @@ class CoverageReport:
 
     @property
     def grade(self) -> str:
-        """One-letter A/B/C/D/F grade. Conservative — F is the default."""
+        """One-letter A/B/C/D/F grade. Conservative, F is the default."""
         score = 0
         if self.scope_coverage_pct >= 90:
             score += 25
@@ -204,7 +204,7 @@ def _norm_owasp_code(raw: str) -> Optional[str]:
 
 
 def _owasp_map() -> dict[str, tuple[str, str]]:
-    """The canonical vuln_type→OWASP substring map — imported from the report
+    """The canonical vuln_type→OWASP substring map, imported from the report
     generator so there is exactly ONE mapping across the CLI, the Coverage page
     and the HTML/PDF report (see the note above the removed local dict)."""
     from heaven.devsecops.compliance_report import ComplianceReportGenerator
@@ -214,7 +214,7 @@ def _owasp_map() -> dict[str, tuple[str, str]]:
 def _classify(vuln_type: str) -> Optional[str]:
     """Map a vuln_type to its OWASP-2025 code (e.g. ``A05_2025``), or ``None``.
 
-    Substring match against the canonical report map — so ``sqli_boolean``,
+    Substring match against the canonical report map, so ``sqli_boolean``,
     ``vulnerable_service``, ``ssl_weak_cipher`` and friends all classify. The
     previous exact-token lookup silently dropped anything not spelled exactly
     like a dict key, which zeroed OWASP coverage on CVE-derived findings.
@@ -232,11 +232,11 @@ def _classify_finding(f: Any) -> Optional[str]:
     """OWASP-2025 code for one stored ``Finding``.
 
     Prefers an enriched ``owasp`` field (persisted onto the finding's evidence by
-    ``vuln_kb``), then a keyword match over ``vuln_type + title`` — the same
+    ``vuln_kb``), then a keyword match over ``vuln_type + title``, the same
     precedence the report's ``_owasp_category_id`` uses, so the Coverage matrix
     never disagrees with the HTML/PDF report.
     """
-    # API / IoT / OT findings are scored against their own frameworks below —
+    # API / IoT / OT findings are scored against their own frameworks below,
     # keep them out of the web OWASP-2021 matrix exactly as the report does, so
     # the self-grade and the HTML/PDF report never disagree.
     tags = _finding_tags(f)
@@ -274,7 +274,7 @@ def _target_host(target: str) -> str:
       - host:port (`10.0.0.5:22`)            → 10.0.0.5
       - bare host or IP                      → unchanged
 
-    Note: deliberately does NOT use `.split(":")[0]` naively — that breaks
+    Note: deliberately does NOT use `.split(":")[0]` naively, that breaks
     on URLs because the scheme ends with `://`.
     """
     from urllib.parse import urlparse
@@ -287,7 +287,7 @@ def _target_host(target: str) -> str:
             return (parsed.hostname or "").lower()
         except ValueError:
             return s.lower()
-    # host:port — strip last colon-delimited token IF it's numeric
+    # host:port, strip last colon-delimited token IF it's numeric
     if ":" in s:
         head, _, tail = s.rpartition(":")
         if tail.isdigit():
@@ -356,7 +356,7 @@ def grade_engagement_rule_based(engagement_store) -> CoverageReport:
         if any(ot_counts.values()) else []
     )
 
-    # Scope coverage — a target counts as "scanned" if any finding's target's
+    # Scope coverage, a target counts as "scanned" if any finding's target's
     # hostname matches the scope entry. The previous version did
     # `f.target.split(":")[0]`, which catastrophically collapsed every
     # URL to "http"/"https" because "://" contains a colon. Use urlparse

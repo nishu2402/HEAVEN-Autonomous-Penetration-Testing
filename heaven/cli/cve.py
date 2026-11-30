@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven cve` dynamic live CVE lookup.
+"""HEAVEN: `heaven cve` dynamic live CVE lookup.
 
     heaven cve <product> [version] [--vendor V] [--cpe CPE] [--json]
                [--engagement NAME]

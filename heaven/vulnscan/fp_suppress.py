@@ -1,5 +1,5 @@
 """
-HEAVEN — False-Positive Suppression Layer.
+HEAVEN: False-Positive Suppression Layer.
 
 A real pen-tester double-checks every "finding" before putting it in a report.
 This module does the same: every candidate finding goes through second-stage
@@ -12,8 +12,8 @@ have actual meaning:
     0.95+    Strong: at least two independent signals confirmed it
     0.80-95  High: one signal confirmed and was reproducible
     0.60-80  Medium: one signal seen, not reproducible
-    0.40-60  Low: probable false positive — present but heavily caveated
-    < 0.40   Discarded — never makes it into a report
+    0.40-60  Low: probable false positive, present but heavily caveated
+    < 0.40   Discarded, never makes it into a report
 
 This file does NOT execute exploits. It re-runs the same probe types as the
 primary validator and looks for noise patterns: dynamic content, network
@@ -92,7 +92,7 @@ async def _measure_baseline(session, method: str, url: str, param: str,
                 sizes.append(len(body))
                 statuses.append(resp.status)
         except Exception:
-            # Network error — record a sentinel
+            # Network error, record a sentinel
             timings_ms.append(timeout * 1000)
             sizes.append(0)
             statuses.append(0)
@@ -119,7 +119,7 @@ async def suppress_sqli_fp(session, finding: dict, url: str, param: str,
     Re-test a SQLi candidate against baseline noise.
 
     A SQLi candidate from the primary validator includes a `technique` field
-    in evidence — different techniques get different second-stage checks.
+    in evidence, different techniques get different second-stage checks.
     """
     technique = finding.get("evidence", {}).get("technique", "")
     initial_conf = float(finding.get("confidence", 0.0))
@@ -207,7 +207,7 @@ async def suppress_sqli_fp(session, finding: dict, url: str, param: str,
 
     # Error-based: error pattern in body is high-signal but check for "always errors"
     if technique == "error_based":
-        # Re-probe with benign payload — if we still see SQL error keywords on
+        # Re-probe with benign payload, if we still see SQL error keywords on
         # benign input, the page just dumps errors (low signal, not a vuln signal).
         try:
             kwargs2: dict[str, Any] = {
@@ -240,7 +240,7 @@ async def suppress_sqli_fp(session, finding: dict, url: str, param: str,
             evidence={"benign_body_has_sql_errors": benign_has_errors},
         )
 
-    # Unknown technique — just pass through with mild confidence cut
+    # Unknown technique, just pass through with mild confidence cut
     return SuppressionVerdict(
         keep=True, final_confidence=max(0.50, initial_conf - 0.10),
         bucket=_bucket_for(max(0.50, initial_conf - 0.10)),
@@ -318,13 +318,13 @@ async def suppress_xss_fp(session, finding: dict, url: str, param: str,
 
 async def suppress_ssrf_fp(session, finding: dict, url: str, param: str,
                            method: str = "GET") -> SuppressionVerdict:
-    """SSRF FP suppression — needs OOB callback or response oracle."""
+    """SSRF FP suppression, needs OOB callback or response oracle."""
     initial_conf = float(finding.get("confidence", 0.0))
     has_oob = finding.get("evidence", {}).get("oob_callback_received", False)
     has_metadata = finding.get("evidence", {}).get("cloud_metadata_in_response", False)
 
     if has_oob:
-        # OOB callback is hard to fake — high confidence
+        # OOB callback is hard to fake, high confidence
         return SuppressionVerdict(
             keep=True, final_confidence=min(0.98, initial_conf + 0.10),
             bucket="strong", reasons=["oob_callback_received"],
@@ -335,7 +335,7 @@ async def suppress_ssrf_fp(session, finding: dict, url: str, param: str,
             bucket=_bucket_for(min(0.96, initial_conf + 0.05)),
             reasons=["cloud_metadata_leaked_in_response"],
         )
-    # Neither — heavy confidence cut
+    # Neither, heavy confidence cut
     return SuppressionVerdict(
         keep=initial_conf >= 0.50,
         final_confidence=max(0.30, initial_conf - 0.30),
@@ -395,7 +395,7 @@ _STRONG_MIN = 0.95
 # A definitive, effectively-uncoincidable proof may stand alone as "strong".
 _DEFINITIVE_MARKERS = ("oob_callback", "cloud_metadata", "metadata_in_response")
 # Confirmation words that indicate *some* substantiation exists (used only for
-# the proof-artifact floor, not for counting independent signals — reproducing
+# the proof-artifact floor, not for counting independent signals, reproducing
 # the same oracle is not a second signal).
 _CONFIRM_MARKERS = (
     "reproducible", "error_only_on_payload", "unescaped",
@@ -407,7 +407,7 @@ _CONFIRM_MARKERS = (
 def _independent_signal_count(finding: dict, verdict: SuppressionVerdict) -> int:
     """Number of *distinct* independent oracles a detector recorded.
 
-    Only ``evidence.signals`` counts — that is where a detector lists the
+    Only ``evidence.signals`` counts, that is where a detector lists the
     genuinely independent confirmations it obtained. Reproducing one oracle
     (``*_reproduced``) or a suppressor re-validating it does not add a signal,
     so those are normalised away before counting.

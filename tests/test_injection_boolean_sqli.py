@@ -6,7 +6,7 @@ the old length-only heuristic flagged `sqli` on reflective / echoing endpoints
 any SQL result. The pure decision function `_boolean_sqli_confirmed` must:
 
   * still confirm a genuine boolean-blind oracle (row appears on TRUE, vanishes
-    on FALSE) — even when the differing content is tiny relative to page size, and
+    on FALSE), even when the differing content is tiny relative to page size, and
   * reject pages that merely reflect the injected payload.
 
 All fixtures are synthetic (no network / no DVWA) so the contract is fast and
@@ -57,7 +57,7 @@ def test_confirms_even_when_signal_is_tiny_relative_to_page():
 
 def test_rejects_reflected_xss_page():
     # xss_r echoes the `name` param. TRUE/FALSE differ ONLY by the reflected
-    # payload text — not by any SQL result.
+    # payload text, not by any SQL result.
     baseline = _page("<p>Hello 1</p>")
     body_true = _page(f"<p>Hello {TRUE_PL}</p>")
     body_false = _page(f"<p>Hello {FALSE_PL}</p>")
@@ -78,7 +78,7 @@ def test_rejects_html_escaped_reflected_payload():
 
 
 def test_rejects_file_inclusion_warning_that_echoes_payload():
-    # fi names the missing "file" (the payload) in its warning — reflection.
+    # fi names the missing "file" (the payload) in its warning, reflection.
     baseline = _page("<p>Warning: include(1): failed to open stream</p>")
     body_true = _page(f"<p>Warning: include({TRUE_PL}): failed to open stream</p>")
     body_false = _page(f"<p>Warning: include({FALSE_PL}): failed to open stream</p>")

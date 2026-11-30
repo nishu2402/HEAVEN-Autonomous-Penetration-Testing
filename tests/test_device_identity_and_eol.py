@@ -1,7 +1,7 @@
-"""HEAVEN — device-identity enrichment + end-of-life OS precision.
+"""HEAVEN: device-identity enrichment + end-of-life OS precision.
 
 Locks in the fixes for two reported gaps:
-  * Assets never showed a MAC and had no auto/ manual device type — the discovery
+  * Assets never showed a MAC and had no auto/ manual device type, the discovery
     ARP MAC was discarded, no service-based device-type heuristic existed, and
     there was no operator override.
   * An end-of-life OS (e.g. Windows 10) was not flagged because the detected OS
@@ -41,7 +41,7 @@ def test_eol_flags_precise_windows10_but_not_generic():
     f = _os_finding("192.168.2.50", "Windows 10 Pro 19041")
     assert f and f["vuln_type"] == "unsupported_software"
     assert f["evidence"]["cwe"] == "CWE-1104"
-    # A version-less "Windows" must NOT be flagged — that would be a guess.
+    # A version-less "Windows" must NOT be flagged, that would be a guess.
     assert _os_finding("10.0.0.5", "Windows") is None
 
 
@@ -62,7 +62,7 @@ def test_device_type_from_services():
     assert _device_type_from_services([1883]) == "IoT device"
     # EtherNet/IP is keyed on 44818 (explicit messaging). Port 2222 alone is
     # overwhelmingly SSH-alt / cPanel SSH, NOT EtherNet/IP implicit messaging, so
-    # it must not infer an industrial controller — a live scan of
+    # it must not infer an industrial controller, a live scan of
     # www.certifiedhacker.com (a cPanel/Bluehost web host with 2222 open) was
     # mislabelled "industrial control system" by the old {44818, 2222} rule.
     assert _device_type_from_services([44818]) == "industrial control system"
@@ -156,7 +156,7 @@ def test_inventory_labels_and_manual_override():
 
 def test_cli_asset_path_overlays_operator_labels():
     """The CLI inventory/report path (`heaven assets`, `heaven report`) applies a
-    manually-set device name/type too — not only the web report. This is the
+    manually-set device name/type too, not only the web report. This is the
     single point where the CLI reads raw host assets, so a label set via the
     Assets ✎ Edit control must show up here as well."""
     from heaven.cli._helpers import _engagement_db_path
@@ -193,7 +193,7 @@ def test_cli_asset_path_overlays_operator_labels():
 def test_apache_httpd_eol_excludes_tomcat_and_ajp():
     """Regression: the Apache-httpd EOL rule matched a bare "apache", so
     Metasploitable's Tomcat (:8180, Coyote/1.1) and AJP (:8009, Jserv v1.3) were
-    flagged "Apache httpd 2.2" EOL off their PROTOCOL version (1.1/1.3 < 2.4) —
+    flagged "Apache httpd 2.2" EOL off their PROTOCOL version (1.1/1.3 < 2.4),
     two false positives with a garbled doubled-version title. The rule now
     requires an httpd context; only the real Apache HTTP Server fires, cleanly."""
     from heaven.vulnscan.eol_scanner import _product_findings
@@ -204,7 +204,7 @@ def test_apache_httpd_eol_excludes_tomcat_and_ajp():
 
     # Tomcat / AJP / Coyote must NOT be flagged as Apache *httpd* off a protocol
     # version (the old doubled-version FP). Coyote raises nothing at all; the AJP
-    # connector now raises its OWN exposure finding (never the httpd one) — a
+    # connector now raises its OWN exposure finding (never the httpd one), a
     # network-reachable AJP port is a real, version-independent finding.
     coyote = _product_findings("h:x", "Apache Tomcat/Coyote JSP engine", "1.1",
                                "Apache-Coyote/1.1")
@@ -225,7 +225,7 @@ def test_apache_httpd_eol_excludes_non_apache_httpd_servers():
     """Regression (live Windows-7 finding): the Apache-httpd EOL rule matched a
     bare `httpd`, so a non-Apache server nmap fingerprints as "<vendor> httpd" was
     mislabeled EOL Apache. The live trigger was a hardened Windows box answering on
-    5357/wsdapi as "Microsoft HTTPAPI httpd 2.0" — flagged HIGH "Apache HTTP Server
+    5357/wsdapi as "Microsoft HTTPAPI httpd 2.0", flagged HIGH "Apache HTTP Server
     2.0 EOL", a pure false positive (Windows runs no Apache). busybox httpd hit the
     same trap. The rule now requires an explicit "apache" token."""
     from heaven.vulnscan.eol_scanner import _product_findings
@@ -247,7 +247,7 @@ def test_apache_httpd_eol_excludes_non_apache_httpd_servers():
 def test_scan_eol_covers_full_metasploitable2_set():
     """Honest 80%->100% proof for the NETWORK `eol_software` category without the
     external MSF2 VM: the five EOL services Metasploitable-2 exposes (MySQL 5.0,
-    PostgreSQL 8.3, ISC BIND 9.4, Apache httpd 2.2, and the AJP/Jserv connector —
+    PostgreSQL 8.3, ISC BIND 9.4, Apache httpd 2.2, and the AJP/Jserv connector,
     the one previously missed) all fire through the real scan_eol_from_net path.
     The benchmark measures the same detector live against the VM; this locks the
     recall at the unit level so it can never silently regress."""
@@ -270,7 +270,7 @@ def test_scan_eol_covers_full_metasploitable2_set():
              "banner": "Apache Jserv (Protocol v1.3)"},
         ],
     }]}
-    # dynamic=False keeps this hermetic — every one of the five is a static hit.
+    # dynamic=False keeps this hermetic, every one of the five is a static hit.
     res = asyncio.run(scan_eol_from_net(net_data, dynamic=False))
     products = {f["evidence"]["product"] for f in res["findings"]}
     assert products == {

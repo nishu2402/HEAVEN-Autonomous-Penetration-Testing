@@ -9,7 +9,7 @@ never reached the EOL scanner or CVE mapper (both read only nmap-derived
 headers and runs them through the *existing* ``scan_eol_from_net`` (CWE-1104) and
 ``map_vulnerabilities``. These tests prove extraction is faithful (version
 required, no fabrication) and that an EOL PHP 5.x header raises real EOL + CVE
-findings — with honest ``http_response_header`` provenance.
+findings, with honest ``http_response_header`` provenance.
 """
 from __future__ import annotations
 
@@ -74,7 +74,7 @@ async def test_eol_php_header_raises_eol_and_cve():
     assert any(f.get("evidence", {}).get("detection_source") == "http_response_header"
                for f in eol)
 
-    # PHP 5.2.4 (2007) predates every curated PHP CVE — they are all 7/8-era —
+    # PHP 5.2.4 (2007) predates every curated PHP CVE, they are all 7/8-era,
     # so the mapper must NOT fabricate a modern-branch CVE against it. The genuine
     # signal for such an ancient install is the EOL finding above, not a
     # version-mismatched Critical. (Asserting a CVE here previously masked exactly
@@ -88,7 +88,7 @@ async def test_eol_php_header_raises_eol_and_cve():
 async def test_header_disclosed_version_maps_a_real_cve():
     """The header→CVE pipeline still fires on a version that GENUINELY matches a
     curated CVE (PHP 8.1.20 is inside CVE-2024-4577's 8.1.x branch window), with
-    honest header provenance stamped — proving the FP fix did not sever the wiring.
+    honest header provenance stamped, proving the FP fix did not sever the wiring.
     """
     async def fake_fetch(url):
         return {"X-Powered-By": "PHP/8.1.20"}
@@ -110,7 +110,7 @@ async def test_inventory_hosts_carry_components_but_no_ports():
     result = await scan_web_tech(["http://10.0.0.5/"], header_fetcher=fake_fetch)
     hosts = result["hosts"]
     assert hosts and hosts[0]["ip"] == "10.0.0.5"
-    # Inventory hosts carry web_components only — NO synthetic port rows (those
+    # Inventory hosts carry web_components only, NO synthetic port rows (those
     # would collide with the real nmap-proven inventory / re-map via _cve_map).
     assert hosts[0].get("web_components")
     assert "open_ports" not in hosts[0]

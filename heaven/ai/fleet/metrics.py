@@ -1,4 +1,4 @@
-"""HEAVEN — Agent Fleet metrics.
+"""HEAVEN: Agent Fleet metrics.
 
 A tiny, dependency-free counter set the scheduler and roles update as a run
 proceeds. It exists so the fleet can PROVE its worth honestly: how many tasks

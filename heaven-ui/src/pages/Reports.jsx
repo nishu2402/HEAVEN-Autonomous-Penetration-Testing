@@ -1,4 +1,4 @@
-// HEAVEN — Reports page
+// HEAVEN: Reports page
 //
 // A first-class home for the deliverable export under the "Reporting" nav group.
 // Previously the download menu was buried on the Findings page, so navigating to
@@ -78,7 +78,7 @@ export default function Reports() {
   }, []);
 
   // Export the SELECTED engagement. We pass the engagement's DB-stem `name`
-  // (from /api/engagements) — never a display name — because the server
+  // (from /api/engagements), never a display name, because the server
   // resolves a name to a DB file, and the stem is the authoritative key.
   function engOpts() {
     return selected ? { engagement: selected } : {};
@@ -175,7 +175,7 @@ export default function Reports() {
   const bySev = isActiveSelected ? (stats.by_severity || {}) : {};
 
   // Only show the "nothing to report" empty state when NO engagement anywhere
-  // has findings — otherwise the operator can pick a populated one below.
+  // has findings, otherwise the operator can pick a populated one below.
   const anyFindings = total > 0 || engList.some((e) => (e.findings || 0) > 0);
   if (!anyFindings) {
     return (
@@ -202,7 +202,7 @@ export default function Reports() {
           live from that engagement's findings, so it always reflects current data.
         </p>
 
-        {/* Engagement picker — always shown so it's explicit WHICH engagement the
+        {/* Engagement picker, always shown so it's explicit WHICH engagement the
             report covers, even when there's only one to choose. */}
         {engList.length > 0 && (
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
@@ -316,7 +316,7 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Compliance-mapped reports — HIPAA / UK+EU GDPR / PCI DSS / ISO 27001 /
+      {/* Compliance-mapped reports, HIPAA / UK+EU GDPR / PCI DSS / ISO 27001 /
           SOC 2 / NIST CSF. Each maps the engagement's findings onto that
           framework's controls (an honest coverage view, not an attestation). */}
       {frameworks.length > 0 && (

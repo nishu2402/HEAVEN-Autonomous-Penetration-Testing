@@ -3,7 +3,7 @@
 Covers the "the box is vulnerable but the scan found nothing because a firewall
 is dropping probes" problem end to end:
 
-* :mod:`heaven.recon.firewall_detector` — the read-only classifier (firewall /
+* :mod:`heaven.recon.firewall_detector`, the read-only classifier (firewall /
   IDS-IPS / tarpit / WAF), its precision (a normal, closed-heavy host is NOT
   flagged), the WAF fingerprinter, and the informational-finding synthesis;
 * the nmap parse now counting ``filtered`` / ``closed`` states (the firewall
@@ -73,7 +73,7 @@ def test_classify_waf_from_http_signature():
                            closed_count=5, total_probed=10, reachable=True,
                            http=(vendor, ind))
     assert v.posture == POSTURE_WAF and v.detected
-    # A WAF is an HTTP-layer control — the port scan already saw past it.
+    # A WAF is an HTTP-layer control, the port scan already saw past it.
     assert v.evasion_recommended is False
 
 
@@ -85,7 +85,7 @@ def test_waf_signature_no_match():
 def test_waf_signature_vendor_name_in_normal_body_is_not_a_waf():
     # A normal 200 page that merely mentions a vendor name (a blog post, docs, a
     # WordPress page referencing Wordfence/ModSecurity) must NOT be fingerprinted
-    # as a WAF in front of the application — only headers/cookies are
+    # as a WAF in front of the application, only headers/cookies are
     # authoritative on a passthrough response.
     for text in ("We proudly use Cloudflare and ModSecurity.",
                  "<!-- powered by Wordfence --> welcome",
@@ -176,7 +176,7 @@ def test_evasion_args_privileged_include_fragmentation_and_decoys():
 
 def test_evasion_args_unprivileged_only_source_port():
     args = ns._nmap_evasion_args(raw_capable=False)
-    # Connect scan can't fragment/decoy (no raw sockets) — only the trusted
+    # Connect scan can't fragment/decoy (no raw sockets), only the trusted
     # source port survives, and nothing that would silently break the scan.
     assert args == ["--source-port", "53"]
     assert "-f" not in args and "-D" not in args
@@ -186,7 +186,7 @@ def test_evasion_args_unprivileged_only_source_port():
 
 def test_scan_network_evasion_reprobe_recovers_filtered_ports(monkeypatch):
     """A host whose ports are all filtered on the first pass triggers a bounded
-    evasion re-probe that recovers a real open port — the core "still get
+    evasion re-probe that recovers a real open port, the core "still get
     findings through a firewall" behaviour."""
     calls = {"initial": 0, "evade": 0}
 
@@ -243,7 +243,7 @@ def test_scan_network_normal_host_no_reprobe(monkeypatch):
 
 def test_store_reconcile_tracks_deduped_survivors_not_raw_candidates(tmp_path):
     """The web live flush upserts the dedup_findings() survivors and prunes the
-    rest each tick, so the count tracks the authoritative set — not the raw
+    rest each tick, so the count tracks the authoritative set, not the raw
     candidate stream that later collapses. This proves the primitives it uses."""
     from heaven.engagement import EngagementStore, dedup_findings
     store = EngagementStore(tmp_path / "e.db")

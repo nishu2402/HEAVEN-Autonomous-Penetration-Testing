@@ -4,8 +4,8 @@
 # DOM XSS lives in the search route: the `q` parameter is rendered into the DOM
 # through Angular's bypassSecurityTrustHtml, so a payload reaches an innerHTML
 # sink and its JavaScript executes in the browser. A server-side (HTTP-only)
-# scanner cannot see this — the markup is assembled client-side after the
-# framework boots — which is exactly why it complements the DVWA web lab:
+# scanner cannot see this, the markup is assembled client-side after the
+# framework boots, which is exactly why it complements the DVWA web lab:
 # DVWA proves server-reflected/stored XSS, Juice Shop proves DOM XSS that only a
 # real headless browser can confirm.
 #
@@ -16,7 +16,7 @@
 # per-run token. A mere reflection cannot fire that dialog, so a patched build
 # could not produce a false positive.
 #
-# SECURITY: binds to loopback (127.0.0.1) only. Deliberately vulnerable — never
+# SECURITY: binds to loopback (127.0.0.1) only. Deliberately vulnerable, never
 # publish on 0.0.0.0.
 services:
   juiceshop:

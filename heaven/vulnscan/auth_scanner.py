@@ -1,5 +1,5 @@
 """
-HEAVEN — Authentication & Session Security Scanner
+HEAVEN: Authentication & Session Security Scanner
 Tests: cookie security flags, CSRF protection, session fixation, HTTP auth brute force,
 form-based login brute force, account lockout, password policy, OAuth 2.0 misconfigs.
 """
@@ -34,7 +34,7 @@ logger = get_logger("auth_scanner")
 
 
 def _dedup(findings: list[dict]) -> list[dict]:
-    """Deduplicate by (target, vuln_type) — one finding per unique combination."""
+    """Deduplicate by (target, vuln_type), one finding per unique combination."""
     seen: set[tuple[str, str]] = set()
     out: list[dict] = []
     for f in findings:
@@ -65,13 +65,13 @@ _COMMON_USERNAMES = [
 _USER_FIELDS  = re.compile(r"user(name)?|email|login|uid|account", re.IGNORECASE)
 _PASS_FIELDS  = re.compile(r"pass(word)?|pwd|secret|credential", re.IGNORECASE)
 # A password input still present in a response body means we are still looking at
-# a login form, not an authenticated page — the decisive "this login did NOT
+# a login form, not an authenticated page, the decisive "this login did NOT
 # succeed" signal that a keyword/length heuristic alone misses.
 _PW_INPUT_RE  = re.compile(r"""type\s*=\s*['"]?password""", re.IGNORECASE)
 _CSRF_FIELDS  = re.compile(r"csrf|_token|authenticity_token|__RequestVerificationToken|nonce",
                             re.IGNORECASE)
 _CSRF_HEADERS = re.compile(r"x-csrf|x-xsrf|x-anti-forgery", re.IGNORECASE)
-# A reset/change password action path — positive evidence that a password-bearing
+# A reset/change password action path, positive evidence that a password-bearing
 # form really changes state, used to tell a genuine reset from a JS login form
 # whose inputs simply carry no `name` attribute.
 _RESET_HINT = re.compile(r"reset|forgot|recover|change[-_/]?pass|password[-_/]?change",
@@ -113,7 +113,7 @@ def _get_form_is_state_changing(fields: list[dict], action: str) -> bool:
         # password inputs (new + confirm), or a reset/change action path. A lone,
         # UNNAMED password input is a JS-driven LOGIN form whose username field
         # simply carries no `name` attribute (names assigned at runtime, action
-        # defaulting to the page) — flagging that as a forgeable state change was
+        # defaulting to the page), flagging that as a forgeable state change was
         # a false positive (a HIGH "CSRF Token Missing in GET Form" on every SPA
         # login page).
         named_pw = any((f.get("type") or "").lower() == "password"
@@ -372,7 +372,7 @@ async def _audit_session_fixation(session: "aiohttp.ClientSession",
             timeout=aiohttp.ClientTimeout(total=10),
         ) as resp:
             new_cookies = {c.key: c.value for c in resp.cookies.values()}
-            # If the server echoed back our fixed session ID — fixation is possible
+            # If the server echoed back our fixed session ID, fixation is possible
             for name, val in new_cookies.items():
                 if val == fake_sid:
                     findings.append(_make_finding(
@@ -417,7 +417,7 @@ async def _brute_http_basic(session: "aiohttp.ClientSession",
                 auth = aiohttp.BasicAuth(user, passwd)
                 async with session.get(url, auth=auth,
                                        timeout=aiohttp.ClientTimeout(total=6)) as r:
-                    # Require 200 only — redirects (3xx) are not confirmed logins
+                    # Require 200 only, redirects (3xx) are not confirmed logins
                     if r.status == 200:
                         found.append((user, passwd))
             except Exception:
@@ -437,7 +437,7 @@ async def _brute_http_basic(session: "aiohttp.ClientSession",
         ))
 
     if not found:
-        # Lockout detection — did we get locked out after attempts?
+        # Lockout detection, did we get locked out after attempts?
         try:
             async with session.get(url, timeout=aiohttp.ClientTimeout(total=6)) as r:
                 if r.status == 429 or "locked" in (await r.text()).lower():
@@ -495,7 +495,7 @@ async def _brute_login_form(session: "aiohttp.ClientSession",
     sem = asyncio.Semaphore(3)
     found: list[tuple[str, str]] = []
     lockout_detected = False
-    errored_attempts = 0  # timeouts / connection drops — often an IP-level block
+    errored_attempts = 0  # timeouts / connection drops, often an IP-level block
     saw_normal_response = False  # any answer that was NOT an auth-challenge/throttle
 
     # Measure baseline response for failed login (length / status)
@@ -523,7 +523,7 @@ async def _brute_login_form(session: "aiohttp.ClientSession",
                 async with session.post(action, data=payload,
                                         timeout=aiohttp.ClientTimeout(total=10)) as r:
                     body = await r.text()
-                    # Broad lockout / anti-automation signals — not just HTTP 429.
+                    # Broad lockout / anti-automation signals, not just HTTP 429.
                     # A site that blocks via 403/423, CAPTCHA, or a lock message
                     # DOES throttle; the old check missed all of these and then
                     # falsely reported "no account lockout".
@@ -543,7 +543,7 @@ async def _brute_login_form(session: "aiohttp.ClientSession",
                     if r.status in (401, 403):
                         return
                     # The endpoint handled the attempt with a normal (non-challenge,
-                    # non-throttle) response — enough to judge throttling further down.
+                    # non-throttle) response, enough to judge throttling further down.
                     saw_normal_response = True
                     # Heuristic: post-login keywords present AND the response
                     # meaningfully differs AND we are no longer sitting on a login
@@ -586,8 +586,8 @@ async def _brute_login_form(session: "aiohttp.ClientSession",
         # Only claim "no lockout" if the endpoint actually PROCESSED login attempts
         # with normal responses. Two cases make it inconclusive instead: many
         # errored requests (IP ban / connection drop), or EVERY attempt answered
-        # with an auth-challenge (401/403) — an HTTP-Basic realm or a control-panel
-        # login (cPanel/WHM) — where the throttling behaviour was never observed, so
+        # with an auth-challenge (401/403), an HTTP-Basic realm or a control-panel
+        # login (cPanel/WHM), where the throttling behaviour was never observed, so
         # asserting its absence is a false positive.
         if errored_attempts > len(pairs) // 3 or not saw_normal_response:
             reason = (
@@ -640,7 +640,7 @@ async def _audit_password_policy(session: "aiohttp.ClientSession",
                 has_pattern   = bool(re.search(r'pattern=|passwordrule|strength', body, re.IGNORECASE))
                 if not has_minlength and not has_pattern:
                     # Client-side attributes being absent does NOT prove the server
-                    # accepts weak passwords — robust apps enforce policy purely
+                    # accepts weak passwords, robust apps enforce policy purely
                     # server-side. Confirming would require actually registering a
                     # weak-password account (intrusive + creates state), so this
                     # stays an unconfirmed *informational* observation rather than a
@@ -707,7 +707,7 @@ async def _audit_oauth(session: "aiohttp.ClientSession", url: str) -> list[dict]
         # NOTE: a "PKCE not enforced" probe was deliberately removed. With a
         # fabricated ``client_id=test`` no real authorization server ever proceeds
         # with the flow, so any 200/301/302 (an SPA's index page, a redirect to
-        # /login) tripped it — a pure false-positive generator with no reachable
+        # /login) tripped it, a pure false-positive generator with no reachable
         # true-positive path. PKCE enforcement can only be judged against a
         # registered client, which is out of scope for an unauthenticated probe.
 
@@ -822,7 +822,7 @@ async def _audit_saml(session: "aiohttp.ClientSession", url: str) -> list[dict]:
             ))
         break  # one metadata document is enough to characterize the integration
 
-    # RelayState open-redirect reflection — conservative, only on a real off-site
+    # RelayState open-redirect reflection, conservative, only on a real off-site
     # redirect (mirrors the OAuth open-redirect discipline).
     evil = "https://evil.attacker.example.com/saml"
     for path in _SAML_SSO_PATHS:
@@ -885,7 +885,7 @@ async def _audit_security_headers(session: "aiohttp.ClientSession",
             # host) means these response headers describe a DIFFERENT server, not
             # the in-scope target. Attributing e.g. "Server: nginx/1.29.8" to the
             # target when the real host runs Apache is a wrong-target false
-            # positive — so if we were redirected off-site, don't emit any
+            # positive, so if we were redirected off-site, don't emit any
             # header-derived findings for this URL.
             final_url = str(resp.url)
             if not _same_site(url, final_url):
@@ -898,7 +898,7 @@ async def _audit_security_headers(session: "aiohttp.ClientSession",
             status = resp.status
             # A 5xx server-error response (often a framework debug/error page,
             # e.g. Werkzeug's) is not a representative view of the app's header
-            # posture — deriving "CSP missing" from a broken 500 page is a weak,
+            # posture, deriving "CSP missing" from a broken 500 page is a weak,
             # misleading finding. Judge headers only on a non-error response (the
             # sibling misconfig header check applies the same rule); the same URL
             # is assessed on its normal response elsewhere in the crawl.
@@ -907,7 +907,7 @@ async def _audit_security_headers(session: "aiohttp.ClientSession",
                     "security headers: %s returned %d: skipping header findings "
                     "(server-error page is unrepresentative)", url, status)
                 return findings
-            # Response headers double as the proof that a header is absent — so
+            # Response headers double as the proof that a header is absent, so
             # carry them (Set-Cookie redacted, we never echo a live token into a
             # report) and the status, so the report shows a real HTTP 200 rather
             # than a fabricated "HTTP 0 (0 bytes)".
@@ -918,7 +918,7 @@ async def _audit_security_headers(session: "aiohttp.ClientSession",
             # A CSP frame-ancestors directive is the modern, equivalent
             # anti-framing control (RFC 7034 deprecated X-Frame-Options in its
             # favour). If it is present the page is NOT framable, so reporting
-            # "X-Frame-Options missing" is a false positive — and it would
+            # "X-Frame-Options missing" is a false positive, and it would
             # disagree with the misconfig clickjacking probe, which already checks
             # both. Skip the XFO finding when frame-ancestors is set.
             frame_ancestors_set = "frame-ancestors" in \
@@ -934,7 +934,7 @@ async def _audit_security_headers(session: "aiohttp.ClientSession",
                                   "response_headers": proof_headers},
                     ))
 
-            # CSP analysis — check for unsafe-inline / unsafe-eval
+            # CSP analysis, check for unsafe-inline / unsafe-eval
             csp = hdrs.get("Content-Security-Policy", "")
             if csp:
                 if "'unsafe-inline'" in csp:
@@ -985,7 +985,7 @@ async def _audit_security_headers(session: "aiohttp.ClientSession",
 # ── Main scanner entry point ────────────────────────────────────────────────────
 
 # ── WSTG identity/auth-channel surrogates (IDNT-02/03, ATHN-08/10) ─────────────
-# Conservative, GET-only observations — no accounts are created and no
+# Conservative, GET-only observations, no accounts are created and no
 # credentials are submitted. Each finding fires only on a real, observed surface.
 _REGISTRATION_PATHS = ("/register", "/signup", "/sign-up", "/registration",
                        "/account/create", "/users/new", "/user/register",
@@ -1034,7 +1034,7 @@ async def _audit_wstg_surrogates(session: "aiohttp.ClientSession",
             logger.debug("surrogate GET %s failed: %s", path, e)
             return 0, "", {}
 
-    # IDNT-02/03 — a reachable self-service registration form (open provisioning).
+    # IDNT-02/03, a reachable self-service registration form (open provisioning).
     for path in _REGISTRATION_PATHS:
         status, body, _ = await _get(path)
         if status == 200 and "<form" in body.lower() and \
@@ -1050,7 +1050,7 @@ async def _audit_wstg_surrogates(session: "aiohttp.ClientSession",
                 0.7, {"endpoint": origin.rstrip('/') + path}))
             break
 
-    # ATHN-08 — a password-reset flow that relies on security questions.
+    # ATHN-08, a password-reset flow that relies on security questions.
     for path in _RESET_PATHS:
         status, body, _ = await _get(path)
         if status == 200 and _SECQ_RE.search(body):
@@ -1063,7 +1063,7 @@ async def _audit_wstg_surrogates(session: "aiohttp.ClientSession",
                 0.7, {"endpoint": origin.rstrip('/') + path}))
             break
 
-    # ATHN-10 — an alternate auth channel (API/mobile) that may enforce weaker
+    # ATHN-10, an alternate auth channel (API/mobile) that may enforce weaker
     # controls than the primary web login. We flag a reachable alternate auth
     # endpoint that answers without any rate-limit signalling.
     for path in _ALT_AUTH_PATHS:
@@ -1165,7 +1165,7 @@ async def scan_auth_targets(urls: list[str], crawl_data: Optional[dict] = None,
       fan-out stops launching (and awaiting) further per-URL audits once the
       budget elapses and RETURNS the findings gathered so far. Without it, a
       slow or throttling host with hundreds of crawled URLs runs until the
-      orchestrator's hard task timeout cancels this coroutine mid-``gather`` —
+      orchestrator's hard task timeout cancels this coroutine mid-``gather``,
       the function never reaches its ``return``, so every finding already
       collected is discarded and the task is recorded with ZERO findings.
       The caller passes ~90% of the task's effective timeout so the sweep drains
@@ -1182,7 +1182,7 @@ async def scan_auth_targets(urls: list[str], crawl_data: Optional[dict] = None,
     # When an authenticated session is shared across the scan, NEVER audit a
     # logout / session-destroy URL. The header/cookie audits fetch each URL with
     # allow_redirects=True, so touching `/logout.php` (or `?action=logout`) ends
-    # the session for every scanner sharing it — silently turning the rest of an
+    # the session for every scanner sharing it, silently turning the rest of an
     # authenticated engagement UNAUTHENTICATED and missing every vuln behind the
     # login (observed live on DVWA: a logout fetch dropped SQLi/XSS recall to 0).
     # The crawler and dir-fuzzer already apply this guard; auth-scan targets can
@@ -1198,7 +1198,7 @@ async def scan_auth_targets(urls: list[str], crawl_data: Optional[dict] = None,
                     "auth scan: skipped %d session-destroying URL(s) to preserve "
                     "the authenticated session", len(urls) - len(kept))
             urls = kept
-    except Exception:  # noqa: BLE001 — guard must never break the scan
+    except Exception:  # noqa: BLE001 - guard must never break the scan
         logger.debug("session-destroying URL filter unavailable", exc_info=True)
 
     async def _one(url: str) -> None:

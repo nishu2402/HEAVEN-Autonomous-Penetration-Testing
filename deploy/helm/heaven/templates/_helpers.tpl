@@ -1,5 +1,5 @@
 {{/*
-Standard Helm helpers — names, labels, selectorLabels, serviceAccountName.
+Standard Helm helpers, names, labels, selectorLabels, serviceAccountName.
 */}}
 
 {{- define "heaven.name" -}}

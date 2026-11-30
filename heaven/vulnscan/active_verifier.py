@@ -1,16 +1,16 @@
 """
-HEAVEN — Active Verification of Potential (version-banner) findings.
+HEAVEN: Active Verification of Potential (version-banner) findings.
 
 A network *version banner* does not prove exploitability. Distributions routinely
 backport security fixes without bumping the advertised version, so an
-unauthenticated banner-to-CVE match is only a *lead* — HEAVEN labels it
+unauthenticated banner-to-CVE match is only a *lead*, HEAVEN labels it
 **Potential** (see ``heaven.utils.cvss.confirmation_status``). This module closes
 the loop for a curated set of well-known CVEs by running a **safe, read-only,
 non-destructive** behavioural probe. When the probe produces an unambiguous
 observable, the finding is promoted **Potential → Confirmed**
 (``validated=True`` + ``evidence.active_verification``). When no probe exists for
 the CVE, or the probe is negative, the finding is **left exactly as it was**
-(still Potential) — a verification result is never fabricated, and a negative
+(still Potential), a verification result is never fabricated, and a negative
 probe never deletes a real finding (the endpoint may simply be disabled).
 
 Safety model
@@ -61,8 +61,8 @@ logger = get_logger("vulnscan.active_verifier")
 class VerifyResult:
     """Outcome of an active-verification probe for a single finding.
 
-    ``probed``  — a probe was actually executed against the target.
-    ``proved``  — the probe produced an unambiguous exploit observable.
+    ``probed``, a probe was actually executed against the target.
+    ``proved``, the probe produced an unambiguous exploit observable.
     """
 
     cve: str
@@ -111,7 +111,7 @@ def _base_urls(finding: dict[str, Any]) -> list[str]:
         elif port_i in (80, 8080, 8000, 8888):
             _add(f"http://{host}:{port_i}")
         elif port_i:
-            # Unknown port — try both schemes, http first (most services).
+            # Unknown port, try both schemes, http first (most services).
             _add(f"http://{host}:{port_i}")
             _add(f"https://{host}:{port_i}")
         else:
@@ -129,7 +129,7 @@ async def _get(session: Any, url: str, *, headers: Optional[dict] = None,
         ) as resp:
             body = await resp.text(errors="replace")
             return resp.status, body
-    except Exception as exc:  # noqa: BLE001 — probe failure is not fatal
+    except Exception as exc:  # noqa: BLE001 - probe failure is not fatal
         logger.debug("verify GET failed for %s: %s", url, exc)
         return 0, ""
 
@@ -145,7 +145,7 @@ async def _post(session: Any, url: str, *, data: Any = None,
         ) as resp:
             body = await resp.text(errors="replace")
             return resp.status, body
-    except Exception as exc:  # noqa: BLE001 — probe failure is not fatal
+    except Exception as exc:  # noqa: BLE001 - probe failure is not fatal
         logger.debug("verify POST failed for %s: %s", url, exc)
         return 0, ""
 
@@ -154,13 +154,13 @@ async def _post(session: Any, url: str, *, data: Any = None,
 # PROBES  (each strictly read-only)
 # ═══════════════════════════════════════════════════════════════════════════
 
-# The unmistakable first line of a Unix passwd file — the canonical, harmless
+# The unmistakable first line of a Unix passwd file, the canonical, harmless
 # observable that a path-traversal / file-read flaw actually returned it.
 _PASSWD_MARKER = "root:x:0:0:"  # nosec B105 # detection marker for /etc/passwd, not a secret
 
 
 async def _probe_apache_traversal(session: Any, base: str) -> Optional[VerifyResult]:
-    """CVE-2021-41773 / CVE-2021-42013 — Apache 2.4.49/2.4.50 path traversal.
+    """CVE-2021-41773 / CVE-2021-42013, Apache 2.4.49/2.4.50 path traversal.
 
     Sends the public path-traversal request for a world-readable file
     (``/etc/passwd``) and confirms only on the unambiguous ``root:x:0:0:``
@@ -196,7 +196,7 @@ async def _probe_apache_traversal(session: Any, base: str) -> Optional[VerifyRes
 
 
 async def _probe_shellshock(session: Any, base: str) -> Optional[VerifyResult]:
-    """CVE-2014-6271 — Bash 'Shellshock' via a CGI environment variable.
+    """CVE-2014-6271, Bash 'Shellshock' via a CGI environment variable.
 
     Injects a crafted ``() { :; };`` header whose trailing command echoes an
     ARITHMETIC-EXPANSION marker, and confirms only when the computed PRODUCT
@@ -204,7 +204,7 @@ async def _probe_shellshock(session: Any, base: str) -> Optional[VerifyResult]:
     header-reflection false positive: a CGI (for example the classic
     ``test-cgi``) or an error page that merely echoes the raw User-Agent back
     shows the LITERAL ``$((a*b))``, whereas a genuinely vulnerable bash runs the
-    echo and prints the product — so matching the product proves execution, not
+    echo and prints the product, so matching the product proves execution, not
     reflection. The payload only echoes; it neither writes nor deletes anything.
     (Same technique as ``exploit_engine.exploit_shellshock``.)
     """
@@ -255,7 +255,7 @@ _PHPUNIT_PATHS = (
 
 
 async def _probe_phpunit_evalstdin(session: Any, base: str) -> Optional[VerifyResult]:
-    """CVE-2017-9841 — PHPUnit ``eval-stdin.php`` evaluates the POST body as PHP.
+    """CVE-2017-9841, PHPUnit ``eval-stdin.php`` evaluates the POST body as PHP.
 
     Posts a BENIGN script that echoes a unique marker concatenated with the
     PRODUCT of two random numbers. A genuinely vulnerable endpoint runs the echo
@@ -289,11 +289,11 @@ async def _probe_phpunit_evalstdin(session: Any, base: str) -> Optional[VerifyRe
 
 
 async def _probe_struts2_ognl(session: Any, base: str) -> Optional[VerifyResult]:
-    """CVE-2017-5638 — Struts2 Jakarta Multipart OGNL in the Content-Type header.
+    """CVE-2017-5638, Struts2 Jakarta Multipart OGNL in the Content-Type header.
 
     Sends a SAFE OGNL expression that prints a unique marker plus an arithmetic
     PRODUCT to the HTTP response writer. It contains no ``Runtime``/``exec``/
-    ``ProcessBuilder`` — it only writes to the response, so it neither runs an OS
+    ``ProcessBuilder``, it only writes to the response, so it neither runs an OS
     command nor changes anything on the target. A vulnerable Struts evaluates the
     OGNL and returns ``<rid><product>``; a server that merely echoes the raw
     Content-Type in an error page shows the literal ``print('<rid>')`` /
@@ -389,7 +389,7 @@ async def verify_finding(finding: dict[str, Any], *, session: Any = None,
                           "reason": f"no safe active-verification probe for {cve or 'this finding'}"})
         return finding
     if is_confirmed_finding(finding):
-        # Already proven by another signal — nothing to gain from re-probing.
+        # Already proven by another signal, nothing to gain from re-probing.
         _record(finding, {"probed": False, "proved": False,
                           "reason": "already Confirmed by an earlier signal"})
         return finding
@@ -449,7 +449,7 @@ async def verify_finding(finding: dict[str, Any], *, session: Any = None,
     _record(finding, record)
 
     if result.proved:
-        # The probe IS ground truth — promote to Confirmed. Set the top-level
+        # The probe IS ground truth, promote to Confirmed. Set the top-level
         # flag (in-memory pipeline) AND stamp the evidence so a finding that is
         # persisted and re-loaded from the store still reads Confirmed via
         # ``is_confirmed_finding`` (which inspects evidence.validation_result).
@@ -469,7 +469,7 @@ async def verify_findings(findings: Optional[list[dict[str, Any]]] = None, *,
 
     Iterates findings that (a) are currently Potential and (b) have a CVE with a
     registered safe probe, promoting the ones a probe proves. Returns a summary
-    plus the mutated findings under ``findings`` (identity-stable — the
+    plus the mutated findings under ``findings`` (identity-stable, the
     orchestrator's dedup collapses these onto the originals).
     """
     findings = findings or []

@@ -1,7 +1,7 @@
 """
-HEAVEN — Professional Penetration-Test Report Generator (PDF)
+HEAVEN: Professional Penetration-Test Report Generator (PDF)
 
-Produces a client-ready PDF deliverable using **reportlab** (pure Python — no
+Produces a client-ready PDF deliverable using **reportlab** (pure Python, no
 system libraries, installs cleanly on macOS/Linux/Windows). The structure mirrors
 the HTML report (:mod:`heaven.devsecops.compliance_report`) exactly, and the two
 share the same severity palette, OWASP mapping and knowledge-base enrichment so a
@@ -46,7 +46,7 @@ from heaven.utils.logger import get_logger
 logger = get_logger("devsecops.pdf")
 
 _SEV_ORDER = {k: v["order"] for k, v in SEVERITY_META.items()}
-_OWASP = ComplianceReportGenerator()  # reuse OWASP_MAP / _owasp_for — keeps reports in sync
+_OWASP = ComplianceReportGenerator()  # reuse OWASP_MAP / _owasp_for, keeps reports in sync
 
 
 def _vkb_cvss4(vuln_type: str) -> str:
@@ -119,7 +119,7 @@ def _sev_of(f: dict) -> str:
 
 
 def _conf_of(f: dict) -> str:
-    """Confirmation status — 'Confirmed' (proven) or 'Potential' (inferred from a
+    """Confirmation status, 'Confirmed' (proven) or 'Potential' (inferred from a
     version banner / heuristic). Single source of truth in heaven.utils.cvss."""
     return "Confirmed" if _is_confirmed(f) else "Potential"
 
@@ -151,7 +151,7 @@ class PDFReportGenerator:
 
         ``strict=True`` (used by the web API, which has already verified reportlab
         is installed) re-raises a genuine build error instead of silently falling
-        back to HTML — so the caller can surface the *real* reason rather than a
+        back to HTML, so the caller can surface the *real* reason rather than a
         misleading "reportlab installed?" message and an empty .pdf.
         """
         os.makedirs(os.path.dirname(os.path.abspath(output_path)) or ".", exist_ok=True)
@@ -213,7 +213,7 @@ class PDFReportGenerator:
     def _combined_risk_section(self, findings, cw, styles, table, pill, heading):
         """Section: Combined Risk & Attack Paths.
 
-        Renders the correlation engine's output — findings that, taken together,
+        Renders the correlation engine's output, findings that, taken together,
         form a materially worse issue than any one alone; the single fixes that
         break the most chains ("break the chain"); and the end-to-end attack
         paths that chain those combinations into a business impact. Returns a
@@ -231,7 +231,7 @@ class PDFReportGenerator:
         try:
             from heaven.vulnscan.correlation import CorrelationEngine
             summary = CorrelationEngine().summary(findings)
-        except Exception:  # noqa: BLE001 — correlation is additive; never abort the report
+        except Exception:  # noqa: BLE001 - correlation is additive; never abort the report
             logger.exception("combined-risk section: correlation failed; omitting")
             return []
         combos = summary.get("combinations") or []
@@ -524,7 +524,7 @@ class PDFReportGenerator:
 
         def pill(sev: str) -> Table:
             m = SEVERITY_META[sev]
-            # 20mm — must stay narrower than its host cell (Severity column is
+            # 20mm, must stay narrower than its host cell (Severity column is
             # 26mm and carries 12pt of left+right padding); a 26mm pill overflowed
             # into the adjacent CVSS column. 20mm leaves clear margin in both the
             # summary (26mm) and key-findings (30mm) tables.
@@ -905,7 +905,7 @@ class PDFReportGenerator:
         # ── 8. Findings summary ──
         story.append(heading("4.", "Findings Summary"))
         if findings:
-            # "CVSS"/"Ctx" columns are widened (was 12mm — too narrow, so the
+            # "CVSS"/"Ctx" columns are widened (was 12mm, too narrow, so the
             # "CVSS" header wrapped to "CVS/S") and given clearer headers.
             fs = [[Paragraph(h, styles["th"]) for h in
                    ("#", "Finding", "Severity", "Confirm", "CVSS", "Ctx", "Target")]]
@@ -941,7 +941,7 @@ class PDFReportGenerator:
             try:
                 story.extend(self._finding_block(i, f, cw, styles, pill))
             except Exception:  # noqa: BLE001
-                # One malformed finding must never abort the whole report — render
+                # One malformed finding must never abort the whole report, render
                 # a minimal safe block for it and carry on. (Logged for triage.)
                 logger.exception("finding block %s failed to render; using fallback", i)
                 story.extend(self._finding_block_fallback(i, f, cw, styles))
@@ -965,7 +965,7 @@ class PDFReportGenerator:
             story.append(PageBreak())
 
         # ── 10b. IoT / OT framework coverage (only when relevant) ──
-        # IoT and industrial findings are scored against their own standards —
+        # IoT and industrial findings are scored against their own standards,
         # the web OWASP Top 10 does not apply to a Modbus PLC or an RTSP camera.
         from heaven.devsecops import frameworks as _fw
         if any(f.get("owasp_iot") for f in findings):
@@ -988,7 +988,7 @@ class PDFReportGenerator:
 
         # ── 10c. Compliance-framework coverage (HIPAA / GDPR / PCI / …) ──
         # Only when the operator requested a specific framework. An honest
-        # control-coverage view — never an attestation of compliance.
+        # control-coverage view, never an attestation of compliance.
         from heaven.devsecops import compliance_frameworks as _cf
         _fw_obj = _cf.get_framework(data.get("compliance_framework") or "")
         if _fw_obj is not None:
@@ -1014,7 +1014,7 @@ class PDFReportGenerator:
         try:
             from heaven.devsecops.remediation_economics import (
                 quick_wins as _quick_wins, remediation_effort as _effort_of)
-        except Exception:  # noqa: BLE001 — economics is additive
+        except Exception:  # noqa: BLE001 - economics is additive
             _quick_wins = None  # type: ignore[assignment]
             _effort_of = None   # type: ignore[assignment]
 
@@ -1040,7 +1040,7 @@ class PDFReportGenerator:
         if findings:
             rr = [[Paragraph(h, styles["th"]) for h in
                    ("#", "Severity", "Finding", "Recommended action", "Effort", "SLA")]]
-            # Every finding earns a row — no severity filter, no top-25 cap. Each
+            # Every finding earns a row, no severity filter, no top-25 cap. Each
             # numbered step renders on its own line (via <br/>), whole sentences,
             # no mid-word ellipsis; the full remediation is in the finding detail.
             for i, f in enumerate(findings, 1):
@@ -1081,7 +1081,7 @@ class PDFReportGenerator:
             try:
                 from heaven.devsecops.chain_of_custody import manifest as _coc_manifest
                 rows = _coc_manifest(findings)
-            except Exception:  # noqa: BLE001 — manifest is additive
+            except Exception:  # noqa: BLE001 - manifest is additive
                 rows = []
             if rows:
                 story.append(Paragraph("Evidence Integrity (Chain of Custody)", styles["h3"]))
@@ -1306,7 +1306,7 @@ class PDFReportGenerator:
         section("DESCRIPTION", ev.get("description") or f.get("description"))
         section("IMPACT", ev.get("impact"))
 
-        # Proof / evidence — EVERY finding gets at least one block (explicit
+        # Proof / evidence, EVERY finding gets at least one block (explicit
         # artefacts verbatim when present, else synthesised honest evidence), via
         # the one shared resolver so HTML and PDF are identical.
         for label, is_code, text in _OWASP._proof_blocks(f):
@@ -1330,7 +1330,7 @@ class PDFReportGenerator:
 
         # Candidate-CVE awareness table (version-undetermined "potential" finding):
         # names every CVE known for the product with its published score and the
-        # affected-version range it REQUIRES — full awareness, none asserted present.
+        # affected-version range it REQUIRES, full awareness, none asserted present.
         cand = ev.get("candidate_details") or []
         if cand:
             head = ["CVE", "CVSS", "Sev", "Affected versions", "Exploit", "Description"]
@@ -1364,7 +1364,7 @@ class PDFReportGenerator:
                 out.append(Paragraph(_esc(hint), styles["body"]))
 
         # Remediation renders each numbered step on its own line, not one run-on
-        # paragraph — reportlab wants <br/>, so translate the shared <br> markup.
+        # paragraph, reportlab wants <br/>, so translate the shared <br> markup.
         rem = ev.get("remediation") or f.get("remediation")
         if rem:
             out.append(Paragraph("REMEDIATION", styles["label"]))
@@ -1436,7 +1436,7 @@ class PDFReportGenerator:
         return table(rows, [28 * mm, cw - 86 * mm, 38 * mm, 20 * mm])
 
     def _framework_table(self, findings, categories, bucket_fn, cw, styles, table):
-        """OWASP IoT Top 10 / IEC 62443 coverage table — same shape as the web
+        """OWASP IoT Top 10 / IEC 62443 coverage table, same shape as the web
         OWASP table but bucketed by the domain-framework id."""
         from reportlab.lib.units import mm
         from reportlab.platypus import Paragraph

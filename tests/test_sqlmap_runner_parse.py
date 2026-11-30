@@ -1,4 +1,4 @@
-"""sqlmap output parsing — precision of the confirmation oracle.
+"""sqlmap output parsing, precision of the confirmation oracle.
 
 sqlmap is run only as the *confirmation* step for a SQLi candidate, so its
 verdict must be read correctly. The previous parser keyed on a bare

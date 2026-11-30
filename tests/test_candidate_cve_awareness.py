@@ -2,10 +2,10 @@
 version-undetermined ``potential_vulnerable_service`` finding.
 
 When a service (e.g. Bluehost's ``Server: Apache``) advertises a product but no
-version, HEAVEN must NOT assert every product CVE as a confirmed Critical — it
+version, HEAVEN must NOT assert every product CVE as a confirmed Critical, it
 collapses them to one honest low finding. This enhancement makes that finding
 *useful*: it now names every candidate CVE with its published score, severity,
-the affected-version range it REQUIRES, CWE, exploit flag, and a reference — full
+the affected-version range it REQUIRES, CWE, exploit flag, and a reference, full
 awareness of what the service *might* be vulnerable to, without asserting any as
 present. These tests lock in that the awareness data is produced and that it
 renders in the Markdown / HTML / PDF report paths and the API/UI evidence package.
@@ -30,7 +30,7 @@ def _potential_finding(product="Apache httpd", banner="Apache", version=""):
 
 def test_candidate_details_are_structured_and_ranked():
     """Each candidate row carries the CVE id, published CVSS, severity, the
-    affected-version range it requires, CWE, exploit flag and a reference — and
+    affected-version range it requires, CWE, exploit flag and a reference, and
     the rows are ordered richest (highest CVSS) first."""
     f = _potential_finding()
     ev = f["evidence"]

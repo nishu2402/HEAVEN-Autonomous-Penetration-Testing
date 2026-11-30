@@ -1,9 +1,9 @@
-"""Runtime-capability probes — the Playwright browser readiness surfaced by
+"""Runtime-capability probes, the Playwright browser readiness surfaced by
 `heaven doctor` and the web System-Health panel.
 
 The probe never launches a browser (it only checks whether Playwright's
 resolved chromium executable exists on disk), and these tests stub that
-resolution so the suite stays fast, offline, and deterministic — no driver is
+resolution so the suite stays fast, offline, and deterministic, no driver is
 ever spawned here.
 """
 from __future__ import annotations
@@ -85,14 +85,14 @@ def test_teardown_filter_drops_only_playwright_noise():
     TargetClosedError) while never masking a genuine asyncio error."""
     f = rc._PlaywrightTeardownFilter()
 
-    # Playwright 'Task was destroyed' — the connection path is in the message.
+    # Playwright 'Task was destroyed', the connection path is in the message.
     pw_task = _log_record(
         "Task was destroyed but it is pending!\n"
         "task: <Task coro=<Connection.run.<locals>.init() running at "
         "/x/playwright/_impl/_connection.py:344>>")
     assert f.filter(pw_task) is False
 
-    # Playwright 'Future exception' — 'playwright' appears only in exc_info.
+    # Playwright 'Future exception', 'playwright' appears only in exc_info.
     class _PWErr(Exception):
         pass
     _PWErr.__module__ = "playwright._impl._errors"
@@ -139,7 +139,7 @@ def test_cache_serves_prior_result(monkeypatch):
 
 # ── ensure_chromium: the in-app arming path for the SPA renderer + XSS proof ──
 # These stub the probe and the installer subprocess so no 150 MB download ever
-# runs — the tests assert the CONTRACT (idempotent, re-verified, never raises).
+# runs, the tests assert the CONTRACT (idempotent, re-verified, never raises).
 
 class _FakePopen:
     """Minimal subprocess.Popen stand-in for the installer."""

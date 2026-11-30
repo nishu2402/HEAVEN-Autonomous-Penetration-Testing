@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven sast` (static application security testing via Semgrep)."""
+"""HEAVEN: `heaven sast` (static application security testing via Semgrep)."""
 
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ logger = get_logger("cli.sast")
 class _DefaultSubcommandGroup(click.Group):
     """A group that falls back to its ``scan`` subcommand.
 
-    So ``heaven sast ./src`` behaves like ``heaven sast scan ./src`` — matching
-    the sibling ``heaven sca ./src`` — while the explicit ``heaven sast scan ...``
+    So ``heaven sast ./src`` behaves like ``heaven sast scan ./src``, matching
+    the sibling ``heaven sca ./src``, while the explicit ``heaven sast scan ...``
     form, ``heaven sast --help`` and ``heaven sast`` (bare) all keep working
     unchanged. The fallback only fires when the first token is a value (not an
     option) that is not already a known subcommand.
@@ -111,7 +111,7 @@ def scan(path: str, engagement: Optional[str],
             timeout_s=timeout,
             fallback_native=True,
         ))
-        # Always layer the native secret scan on top of Semgrep — its default
+        # Always layer the native secret scan on top of Semgrep, its default
         # packs miss most hardcoded credentials.
         if not no_secrets and result.success:
             _merge_native_secrets(result, path)
@@ -144,14 +144,14 @@ def scan(path: str, engagement: Optional[str],
         if not db_path.exists():
             # Auto-create rather than abort, matching `heaven scan`. Aborting
             # here (the old sys.exit(2)) discarded a completed SAST run just
-            # because the engagement name was new — the same "it ran but saved
+            # because the engagement name was new, the same "it ran but saved
             # nothing" trap the scan CLI already fixed.
             db_path.parent.mkdir(parents=True, exist_ok=True)
             _print(f"[cyan]Creating engagement:[/cyan] {engagement}")
         store = EngagementStore(db_path)
         try:
             store.create_engagement(name=engagement)
-        except Exception:  # noqa: BLE001 — already exists / best-effort
+        except Exception:  # noqa: BLE001 - already exists / best-effort
             logger.debug(
                 "engagement create was a no-op / already exists", exc_info=True)
         scan_id = f"sast-{uuid.uuid4().hex[:12]}"

@@ -1,4 +1,4 @@
-"""HEAVEN — Java dataflow refinement for the SAST engine.
+"""HEAVEN: Java dataflow refinement for the SAST engine.
 
 Semgrep's Java taint rules are *syntactic*: they flag a source→sink flow whenever
 the two appear in the same method, but they cannot fold constants, decide which
@@ -20,14 +20,14 @@ findings, using a real Java AST (``javalang``):
     dropped **only** when the interpreter can *prove* that every reachable sink of
     that category receives no tainted value. Every modelling choice
     over-approximates taint (unknown condition → both branches join; unknown call
-    on a tainted value → still tainted), so the pass can never hide a real flow —
+    on a tainted value → still tainted), so the pass can never hide a real flow,
     it removes lookalikes, never vulnerabilities.
 
   * **Config-resolved weak crypto.** Real applications name their hash / cipher
     algorithm in a ``.properties`` file and read it with
     ``props.getProperty(key, default)``. The pass parses the project's real
     ``.properties`` files, resolves such reads to their configured value, and
-    reports a weak-algorithm finding when the *resolved* value is broken — the
+    reports a weak-algorithm finding when the *resolved* value is broken, the
     flow a purely pattern-based rule misses because the literal in the code is the
     (unused) strong default.
 
@@ -37,7 +37,7 @@ weak-algorithm lists and taint sources/sinks/sanitizers mirror
 ``sast_rules/java_security.yml`` so static analysis and this refinement agree.
 
 The pass is defensive: any parse or analysis error on a file falls back to
-Semgrep's original findings for that file (fail-open — never drop a real finding
+Semgrep's original findings for that file (fail-open, never drop a real finding
 because of an analyzer bug). Set ``HEAVEN_JAVA_DATAFLOW=0`` to disable it.
 """
 
@@ -87,7 +87,7 @@ _SOURCE_METHODS = frozenset({
 })
 
 # Category-specific sanitizers (mirrors pattern-sanitizers). A value that passes
-# through one of these is safe *for that category only* — an HTML encoder does
+# through one of these is safe *for that category only*, an HTML encoder does
 # not sanitize a SQL sink, which the OWASP Benchmark deliberately tests.
 _SANITIZERS: dict[str, frozenset[str]] = {
     "xss": frozenset({
@@ -320,7 +320,7 @@ class _Interp:
         self.call_budget = call_budget if call_budget is not None else [400]
         self.depth = depth
         self.return_av: Optional[AV] = None
-        self._budget = 20000                 # node budget — abort huge methods
+        self._budget = 20000                 # node budget, abort huge methods
 
     # ---- entry ----------------------------------------------------------
     def run(self, method, arg_avs: Optional[list[AV]] = None) -> None:
@@ -620,7 +620,7 @@ class _Interp:
             return self._apply_selectors(folded, node, env)
 
         # Interprocedural: a call to a same-file method resolved on `this`
-        # (implicit or explicit — javalang gives an empty-string qualifier for an
+        # (implicit or explicit, javalang gives an empty-string qualifier for an
         # implicit `this`) or a local receiver (e.g. helper.doSomething(...)).
         # Only inlined when it resolves unambiguously; otherwise default
         # propagation keeps the taint.
@@ -630,7 +630,7 @@ class _Interp:
                 return self._apply_selectors(inlined, node, env)
 
         # Default propagation: tainted if the receiver or any argument is
-        # tainted (over-approximation — the safe direction).
+        # tainted (over-approximation, the safe direction).
         tainted = recv_av.tainted or any(a.tainted for a in args)
         san = recv_av.sanitized if recv_av.tainted else frozenset()
         base = AV(tainted=tainted, sanitized=san)
@@ -796,7 +796,7 @@ class _Interp:
         if tt == "MemberReference" and not target.qualifier:
             env[target.member] = val
         elif tt == "MemberReference":
-            pass   # qualified field assignment — untracked
+            pass   # qualified field assignment, untracked
         # array element / other targets: untracked (conservative)
 
 
@@ -1015,7 +1015,7 @@ def _case_label_value(node):
     if t == "Literal":
         return _parse_literal(node.value).const
     if t == "MemberReference":
-        return _NOCONST      # enum/constant label — unknown here
+        return _NOCONST      # enum/constant label, unknown here
     return _NOCONST
 
 
@@ -1166,9 +1166,9 @@ def category_sink_is_reachable_tainted(tree, method, category: str,
     """Run the interpreter for ``category`` over ``method``.
 
     Returns:
-      * True  — at least one reached sink carries taint (keep the finding),
-      * False — sinks were reached and none carried taint (proven safe),
-      * None  — no sink was reached / undecidable (keep the finding).
+      * True, at least one reached sink carries taint (keep the finding),
+      * False, sinks were reached and none carried taint (proven safe),
+      * None, no sink was reached / undecidable (keep the finding).
     """
     interp = _Interp(category, methods=methods if methods is not None
                      else _build_methods(tree))
@@ -1247,7 +1247,7 @@ def load_properties(source_path: str) -> dict[str, str]:
     """Merge every ``*.properties`` file reachable from a project into one map.
 
     Searches the scan path and, when it sits inside a Maven/Gradle layout, the
-    project's resource roots — the real places an application keeps its config.
+    project's resource roots, the real places an application keeps its config.
     """
     root = Path(source_path)
     search_dirs: list[Path] = []

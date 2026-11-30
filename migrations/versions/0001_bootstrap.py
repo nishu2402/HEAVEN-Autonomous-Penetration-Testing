@@ -31,7 +31,7 @@ SCHEMA_FILE = Path(__file__).resolve().parent.parent.parent / "heaven" / "db" / 
 def upgrade() -> None:
     """
     Apply the existing schema.sql as the baseline. We split on `;` carefully
-    so we can execute each statement individually — Alembic's `op.execute`
+    so we can execute each statement individually, Alembic's `op.execute`
     works one statement at a time.
     """
     if not SCHEMA_FILE.exists():

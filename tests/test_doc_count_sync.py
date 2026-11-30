@@ -1,7 +1,7 @@
-"""HEAVEN — the docs count-sync tool keeps the hero poster in step with reality.
+"""HEAVEN: the docs count-sync tool keeps the hero poster in step with reality.
 
 `scripts/sync_test_count.py` rewrites the README's derived counts and, now, the
-hero poster SVGs too (the marketing poster used to silently drift — it shipped a
+hero poster SVGs too (the marketing poster used to silently drift, it shipped a
 stale "1856 tests" long after the suite had grown). This locks in that the poster
 rewrite touches only the three collected counts and leaves the hand-set figures
 (UI pages, scan modes) and the ML R² alone.

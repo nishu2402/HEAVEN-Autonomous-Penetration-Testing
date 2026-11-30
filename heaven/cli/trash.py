@@ -1,4 +1,4 @@
-"""HEAVEN — Recycle Bin CLI group (`heaven trash`).
+"""HEAVEN: Recycle Bin CLI group (`heaven trash`).
 
 Deleting a scan or an engagement moves it to the Recycle Bin (see `heaven engage
 delete` and the web UI). These commands review what is in the Bin and either

@@ -1,4 +1,4 @@
-// HEAVEN — shared UI theme helpers.
+// HEAVEN: shared UI theme helpers.
 //
 // Single source of truth for severity/grade colours so every page renders the
 // same palette (previously each page hand-rolled its own SEV_COLOR map, and the

@@ -1,8 +1,8 @@
-// HEAVEN — reusable scan-activity list
+// HEAVEN: reusable scan-activity list
 //
 // The expandable list of scans (status, mode, targets, duration, findings,
 // replay/remove, and an inline findings panel) used by the Scans page and, with
-// a `kind` filter, by the SAST and SCA sections — so each analysis type shows
+// a `kind` filter, by the SAST and SCA sections, so each analysis type shows
 // its own runs in one consistent, well-managed place instead of everything
 // piling into a single merged list.
 
@@ -16,14 +16,14 @@ import { sevColor } from "../theme";
 const SEV_ORDER = ["critical", "high", "medium", "low", "info"];
 
 const isRunning = (s) => s.status === "running" || s.status === "pending";
-// Interrupted (a scan the app was closed on) or paused — not live, but resumable
+// Interrupted (a scan the app was closed on) or paused, not live, but resumable
 // from its last checkpoints via the Resume action.
 const isResumable = (s) => s.status === "interrupted" || s.status === "paused";
 
 // Smoothly eases the fill toward the real server percentage each time it
 // changes, so a jump like 12% → 35% animates over ~1s instead of teleporting.
-// It only ever moves toward the true value the backend reports — no fabricated
-// progress — turning the coarse steps into continuous motion.
+// It only ever moves toward the true value the backend reports, no fabricated
+// progress, turning the coarse steps into continuous motion.
 function ProgressFill({ target }) {
   const tgt = Math.max(0, Math.min(100, Number(target) || 0));
   const [w, setW] = useState(tgt);
@@ -93,9 +93,9 @@ function statusClass(s) {
 }
 
 /**
- * @param {string}  kind        "pentest" | "sast" | "sca" | "all" — which section to list.
+ * @param {string}  kind        "pentest" | "sast" | "sca" | "all", which section to list.
  * @param {string}  title       Heading for the card.
- * @param {boolean} showReplay  Show the Replay action (pentest scans only — replaying
+ * @param {boolean} showReplay  Show the Replay action (pentest scans only, replaying
  *                              a code-analysis run through the pentest pipeline is wrong).
  * @param {object}  emptyState  { icon, title, hint } shown when there are no scans.
  * @param {number}  refreshKey  Bump to force an immediate reload (e.g. after a new run).
@@ -116,7 +116,7 @@ export default function ScanList({
   const navigate = useNavigate();
   const toast = useToast();
 
-  // True while any scan is running — drives a faster poll so the progress bar
+  // True while any scan is running, drives a faster poll so the progress bar
   // reflects real work closely instead of teleporting between sparse samples.
   const runningRef = useRef(false);
 

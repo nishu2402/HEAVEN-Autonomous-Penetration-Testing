@@ -1,5 +1,5 @@
 """
-HEAVEN — Advanced Exploitation Techniques
+HEAVEN: Advanced Exploitation Techniques
 Expert-level attack modules that real pentesters use daily:
 - JWT attacks (none algorithm, weak secrets, claim tampering)
 - Deserialization attacks (Java, Python, PHP, .NET)
@@ -159,7 +159,7 @@ class JWTAttacker:
         # Test 1: Algorithm None. A bare 200 to the alg=none forgery is NOT
         # proof: the endpoint may be public, or may ignore the token entirely,
         # in which case ANY token (even one whose signature is pure garbage)
-        # also returns 200. Establish a broken-signature baseline first — only
+        # also returns 200. Establish a broken-signature baseline first, only
         # when the server REJECTS a tampered-signature token but ACCEPTS the
         # alg=none forgery has it genuinely trusted the "none" algorithm. This
         # removes the false critical where a public / token-agnostic endpoint
@@ -271,7 +271,7 @@ class RaceConditionDetector:
         """Fire ``n`` copies of ``raw`` with last-byte synchronisation.
 
         Each connection sends the whole request except its final byte, waits on a
-        shared barrier, then all connections release the last byte together — the
+        shared barrier, then all connections release the last byte together, the
         standard single-packet technique that lands the complete requests inside
         the same server tick. Returns (status, body_hash) per response that came
         back. Pure stdlib asyncio; no extra dependency."""
@@ -353,7 +353,7 @@ class RaceConditionDetector:
         while a strictly-sequential control of the same size reproduces that
         exact fresh success at most once (the rest get a different limit/duplicate
         response). That is precisely "the server enforces the limit when requests
-        are serialised, but a single-packet race bypasses it" — the coupon /
+        are serialised, but a single-packet race bypasses it", the coupon /
         balance / vote-reuse class. An endpoint with no limit (sequential also
         succeeds repeatedly) or whose success body merely carries a per-request
         nonce (no two identical successes) never fires."""
@@ -398,7 +398,7 @@ class RaceConditionDetector:
         if fresh_count < 2:
             return None  # successes were all distinct (nonce/timestamp pages)
 
-        # 2. Sequential control — does the SAME fresh success recur when serialised?
+        # 2. Sequential control, does the SAME fresh success recur when serialised?
         control = await cls._sequential_control(parsed, raw, n)
         if not control:
             return None  # could not establish a control → do not guess
@@ -418,7 +418,7 @@ class RaceConditionDetector:
                 f"A single-packet race sent {n} identical {method} requests with "
                 f"last-byte synchronisation and {fresh_count} of them committed the "
                 f"same fresh-success response (HTTP {fresh[0]}), while a sequential "
-                f"control reproduced that success only {control_fresh} time(s) — the "
+                f"control reproduced that success only {control_fresh} time(s), the "
                 f"remaining serialised requests hit a limit/duplicate response. The "
                 f"endpoint enforces its limit only when requests are serialised, so a "
                 f"single-packet race bypasses it (coupon/balance/vote reuse class)."
@@ -431,7 +431,7 @@ class RaceConditionDetector:
                 "fresh_success_status": fresh[0],
                 "technique": "single_packet_last_byte_sync",
                 "proof": (f"{fresh_count} concurrent fresh successes vs "
-                          f"{control_fresh} sequential — limit bypassed under race"),
+                          f"{control_fresh} sequential, limit bypassed under race"),
             },
             remediation=("Enforce the limit atomically at the datastore (unique "
                          "constraint, SELECT ... FOR UPDATE, atomic decrement, or an "
@@ -452,7 +452,7 @@ class RaceConditionDetector:
         # (phpinfo, server-status/info, opcache/apc stats) have no state to race,
         # but their per-request resource counters (memory allocated, uptime,
         # opcache hits) diverge under concurrent load while staying stable in a
-        # short sequential baseline — which used to slip past the guard below as a
+        # short sequential baseline, which used to slip past the guard below as a
         # bogus low "race" (seen live on DVWA's /?phpinfo=1). These endpoints can
         # never be a genuine race, so skip them outright.
         _READONLY_MARKERS = ("phpinfo", "server-status", "server-info",
@@ -487,10 +487,10 @@ class RaceConditionDetector:
 
         # A race / TOCTOU is only credibly indicated when identical concurrent
         # *state-changing* requests come back with *different successful* results
-        # — i.e. the server committed divergent state for requests that should
+        #i.e. the server committed divergent state for requests that should
         # have been serialised. Mere status-code variance across concurrent
         # requests (a mix of 200/301/401/403/429/5xx) is load-balancing,
-        # rate-limiting, or transient error — NOT a race. The previous
+        # rate-limiting, or transient error, NOT a race. The previous
         # ``len(unique_statuses) > 1`` test fired on any admin panel that merely
         # answered inconsistently (e.g. /cpanel → a spread of 301/401/403),
         # manufacturing bogus "Race Condition Detected" highs. (A GET short-
@@ -503,13 +503,13 @@ class RaceConditionDetector:
         succ_hashes = {r["body_hash"] for r in successes}
         # Deterministic endpoints return the SAME success body every time
         # (succ_hashes == 1) → nothing raced. Divergent success bodies for
-        # identical concurrent state-changing requests are the actual signal —
+        # identical concurrent state-changing requests are the actual signal,
         # reported as a low-confidence lead requiring manual verification (a
         # single-packet / last-byte-sync PoC), never a standalone high.
         if len(succ_hashes) > 1:
             # Guard against merely dynamic pages. A body that already differs
-            # between two SEQUENTIAL requests — phpinfo(), CSRF tokens, per-request
-            # timestamps/nonces, memory addresses — varies for reasons that have
+            # between two SEQUENTIAL requests, phpinfo(), CSRF tokens, per-request
+            # timestamps/nonces, memory addresses, varies for reasons that have
             # nothing to do with concurrency, so its divergence under load is not
             # a race. Only divergence that appears under concurrency but NOT when
             # the same request is serialised points at a genuine TOCTOU.
@@ -579,7 +579,7 @@ class RequestSmugglingDetector:
         front-end/back-end desync. So this first establishes a well-formed
         baseline and only reports a **low-confidence, manually-verifiable
         indicator** when the CL.TE probe stalls while a normal request returned
-        promptly — never a confirmed critical. This removes the false positive
+        promptly, never a confirmed critical. This removes the false positive
         where any slow/hung server was flagged as critical smuggling.
         """
         from urllib.parse import urlparse
@@ -723,7 +723,7 @@ class CredentialSprayer:
             ] or cls.DEFAULT_CREDS[:10]
 
         # Baseline: where does a definitely-WRONG credential land? Some apps
-        # redirect failed logins to /home too — without this baseline that
+        # redirect failed logins to /home too, without this baseline that
         # would be a false "default credentials" finding.
         baseline_location = ""
         # A login that is guaranteed to fail (baseline for auth-response diffing).
@@ -765,7 +765,7 @@ class CredentialSprayer:
                         # Compare PATHS, not full URLs: a success that returns to
                         # the same page as a failed login, differing only by a
                         # ?error= / ?locked= query string, is not proof of a
-                        # valid login — comparing the raw strings used to flag it
+                        # valid login, comparing the raw strings used to flag it
                         # as a critical default-credential hit.
                         from urllib.parse import urlparse as _urlparse
                         if (_urlparse(location).path != _urlparse(baseline_location).path and
@@ -793,12 +793,12 @@ class CredentialSprayer:
         """Try common SSH credentials, reporting ONLY genuine password hits.
 
         Correctness guard against a real false positive: ``asyncssh.connect``
-        does not restrict itself to the password we pass — by default it will
+        does not restrict itself to the password we pass, by default it will
         also offer the *operator's* SSH agent keys, their default identity
         files (``~/.ssh/id_*``) and a GSSAPI/Kerberos ticket. A connection that
         succeeds by any of those makes the naive ``async with`` block run and we
         would report that a *password* ("root:root", "user:user", …) was
-        accepted when it never was — a critical finding fabricated from the
+        accepted when it never was, a critical finding fabricated from the
         auditor's own credentials against, say, their own ``localhost:22``.
 
         Two safeguards close that:
@@ -833,7 +833,7 @@ class CredentialSprayer:
         )
 
         # Baseline: a random credential that cannot legitimately be valid. If the
-        # service authorises it, it does not enforce authentication — reporting a
+        # service authorises it, it does not enforce authentication, reporting a
         # specific default pair here would be a false positive.
         nonce = secrets.token_hex(8)
         try:
@@ -864,7 +864,7 @@ class CredentialSprayer:
                     ),
                     cwe="CWE-287",
                 ))
-                return findings  # accept-all — do not spray specific pairs
+                return findings  # accept-all, do not spray specific pairs
         except Exception:
             logger.debug("SSH baseline probe rejected (good); spraying real creds",
                          exc_info=True)
@@ -952,8 +952,8 @@ async def run_advanced_tests(session: aiohttp.ClientSession, url: str,
     ``include_smuggling`` gates the CL.TE request-smuggling probe. Smuggling is
     an origin-level property (a front-end/back-end desync of the connection, not
     of any one path), and the probe deliberately stalls to its timeout on a
-    normal server, so the caller runs it once per origin — passing False for the
-    rest of an origin's URLs — instead of paying that timeout on every path.
+    normal server, so the caller runs it once per origin, passing False for the
+    rest of an origin's URLs, instead of paying that timeout on every path.
     """
     all_findings = []
 
@@ -1003,7 +1003,7 @@ async def run_advanced_tests(session: aiohttp.ClientSession, url: str,
     cred_findings = await CredentialSprayer.spray_web_login(session, url)
     all_findings.extend(cred_findings)
 
-    # Request smuggling — origin-level, so only when the caller asks (once per
+    # Request smuggling, origin-level, so only when the caller asks (once per
     # origin). The CL.TE probe stalls to its timeout on any normal server, so
     # running it per-path would add that wait to every discovered URL.
     if include_smuggling:

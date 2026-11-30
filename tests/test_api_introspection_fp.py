@@ -44,7 +44,7 @@ class _Resp:
 
 
 class _Session:
-    """Answers every POST with a fixed payload — models one GraphQL endpoint."""
+    """Answers every POST with a fixed payload, models one GraphQL endpoint."""
 
     def __init__(self, payload):
         self._payload = payload

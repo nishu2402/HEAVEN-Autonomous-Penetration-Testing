@@ -3,7 +3,7 @@
 
 The trained description-model artifact is gitignored (trained from a large
 external dataset), so artifact-dependent assertions are skipped when it is not
-present — the routing/degradation logic is exercised regardless.
+present, the routing/degradation logic is exercised regardless.
 """
 from __future__ import annotations
 
@@ -124,13 +124,50 @@ def test_published_base_anchors_predicted_score():
 
 
 def test_published_anchor_keeps_vector_model_when_vector_present():
-    """A finding carrying BOTH a base and a real vector still uses the R²=0.99
-    vector model (it can reconstruct the true score), not the published shortcut."""
+    """A finding carrying BOTH a base and a real vector is scored from that vector
+    (the 'vector' route), not via the published-number shortcut. The vector
+    resolves through the exact CVSS formula, so the ordering score equals the
+    badge (this 9.8 vector scores exactly 9.8)."""
     out = _run(score_vulnerabilities(findings=[
         {"vuln_type": "vulnerable_service", "severity": "critical", "cvss_base": 9.8,
          "cvss_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"},
     ]))
     assert out["risk_scores"][0]["cvss_model"] == "vector"
+    assert out["risk_scores"][0]["predicted_cvss_score"] == 9.8
+
+
+def test_vector_finding_scores_exact_cvss_not_approximation():
+    """A finding carrying a machine-readable CVSS vector is scored by the exact
+    deterministic formula (which reproduces the FIRST.org calculator), so the
+    risk-ordering score never drifts on a rarer vector the ExtraTrees model would
+    only approximate. Each predicted score equals base_score_from_vector, and the
+    exact path needs no trained artifact (it runs everywhere, CI included)."""
+    from heaven.utils.cvss import base_score_from_vector
+    vectors = [
+        "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",   # 9.8 (common)
+        "CVSS:3.1/AV:N/AC:H/PR:H/UI:R/S:C/C:L/I:L/A:N",   # rarer mixed combo
+        "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N",   # local, low-end
+    ]
+    findings = [{"vuln_type": "x", "title": "t", "cvss_vector": v} for v in vectors]
+    out = _run(score_vulnerabilities(findings=findings))
+    for f in out["risk_scores"]:
+        exact = base_score_from_vector(f["cvss_vector"])
+        assert exact > 0.0
+        assert f["predicted_cvss_score"] == round(exact, 1)
+        assert f["cvss_model"] == "vector"
+
+
+def test_unscoreable_finding_falls_back_to_ml_estimator():
+    """A finding with no vector, no published score, and a class the resolver
+    cannot score still produces an in-range score via the ExtraTrees estimator
+    (its real job) and is tagged 'vector', the exact-formula preference never
+    starves the model path."""
+    out = _run(score_vulnerabilities(findings=[
+        {"vuln_type": "totally_unknown_class_zzz", "severity": "medium", "title": "t"},
+    ]))
+    f = out["risk_scores"][0]
+    assert f["cvss_model"] == "vector"
+    assert 0.0 <= f["predicted_cvss_score"] <= 10.0
 
 
 # ── artifact-dependent (skipped when the trained model is absent) ──────────────
@@ -167,7 +204,7 @@ def test_hybrid_routes_unscored_to_description():
 def test_hybrid_keeps_vector_model_for_unflagged_types():
     """A no-vector finding OUTSIDE the seven description-model classes (e.g. SSRF)
     must use the vector model's curated vector, not the description model's flat
-    generic prediction — otherwise its severity would be understated."""
+    generic prediction, otherwise its severity would be understated."""
     out = _run(score_vulnerabilities(findings=[
         {"vuln_type": "ssrf", "title": "SSRF in webhook fetch", "severity": "high"},
         {"vuln_type": "default_credentials", "title": "Default admin creds", "severity": "critical"},
@@ -179,7 +216,7 @@ def test_hybrid_keeps_vector_model_for_unflagged_types():
 
 @pytest.mark.skipif(not _HAS_DESC, reason="description model artifact not present")
 def test_desc_model_reports_band_accuracy():
-    """The description model exposes severity-band accuracy — the metric that
+    """The description model exposes severity-band accuracy, the metric that
     reflects HEAVEN's real use (does the score land in the right CVSS band?),
     a fairer read than R² on a target whose same-class scores span a wide range.
     Both the real-finding (``cv_*``) and the deployment (``deploy_*``) populations
@@ -197,8 +234,8 @@ def test_desc_model_reports_band_accuracy():
 
 @pytest.mark.skipif(not _HAS_DESC, reason="description model artifact not present")
 def test_desc_model_trained_on_real_finding_population():
-    """The model must train on the population HEAVEN actually scores — real
-    (non-zero-score) findings — not on all labelled CVEs (which include ~22k
+    """The model must train on the population HEAVEN actually scores, real
+    (non-zero-score) findings, not on all labelled CVEs (which include ~22k
     trivially-predictable score-0 informational entries that inflate R²)."""
     m = get_desc_model().get_metrics()
     assert m.get("training_population") == "nonzero_cvss"
@@ -211,13 +248,13 @@ def test_desc_model_trained_on_real_finding_population():
 @pytest.mark.skipif(not _HAS_DESC, reason="description model artifact not present")
 def test_desc_model_reports_rank_correlation():
     """The model is a RANKING AID for scoreless findings (it never sets a badge),
-    so the metric that matches its job is rank correlation — does it order findings
+    so the metric that matches its job is rank correlation, does it order findings
     by true severity? The meta/`get_metrics()` must expose Spearman ρ on both the
     real-finding and deployment populations, and it must be strong (a ranking aid
     with weak rank correlation would be useless)."""
     m = get_desc_model().get_metrics()
     assert m["cv_spearman"] is not None and m["deploy_spearman"] is not None
-    # ranking is the job — must be strongly positive, and never a leakage-perfect 1.0.
+    # ranking is the job, must be strongly positive, and never a leakage-perfect 1.0.
     assert 0.6 < m["deploy_spearman"] < 1.0
     assert 0.5 < m["cv_spearman"] < 1.0
     # the deployment population (what HEAVEN routes here) is the stronger read.
@@ -242,7 +279,7 @@ def test_desc_model_temporal_generalisation_when_measured():
 
 def test_denial_of_service_vector_is_availability_impact():
     """A generic Denial of Service must resolve to an AVAILABILITY-impact CVSS
-    vector (A:H, C:N/I:N) — not a confidentiality/integrity breach vector. This
+    vector (A:H, C:N/I:N), not a confidentiality/integrity breach vector. This
     guards the regression where a DoS finding was scored with C:H/I:H/A:N."""
     from heaven.utils.cvss import base_score_from_vector, parse_vector
     from heaven.devsecops.vuln_kb import cvss_vector_for

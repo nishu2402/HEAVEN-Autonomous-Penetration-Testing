@@ -9,10 +9,16 @@ the operator used a Gemini key (the default "free tier" path):
    gateway must disable thinking (``ThinkingConfig(thinking_budget=0)``).
 
 2. The gateway prepared the redacted, schema-carrying ``system`` prompt but the
-   Gemini dispatcher ignored it and used the raw ``req.system`` — so
+   Gemini dispatcher ignored it and used the raw ``req.system``, so
    ``response_schema`` requests never received the JSON-schema instruction and
    produced empty/degenerate structured output. The prepared ``system`` must be
    the one sent to Gemini.
+
+3. google-genai >= 3 defaults the Developer API client to API version ``v1``,
+   where the rolling aliases HEAVEN runs on (``gemini-flash-latest`` /
+   ``gemini-pro-latest``) and the whole 2.5 family are not served, so
+   ``generateContent`` 404s ("not found for API version v1") and every AI
+   feature silently degrades. The client must be pinned to ``v1beta``.
 """
 from __future__ import annotations
 
@@ -108,7 +114,7 @@ def test_gemini_receives_prepared_system_with_schema_hint() -> None:
 def test_gemini_uses_native_structured_output() -> None:
     """A response_schema request must reach Gemini as *native* structured output
     (response_mime_type=application/json + response_schema) so the model emits
-    conforming JSON instead of prose the parser might reject — the fix for the
+    conforming JSON instead of prose the parser might reject, the fix for the
     'LLM did not return a usable verdict' FP-review failure."""
     try:
         from pydantic import BaseModel
@@ -133,7 +139,7 @@ def test_gemini_uses_native_structured_output() -> None:
 
 class _FakeModelsRejectSchema:
     """Raises the Gemini Developer API's additionalProperties rejection on the
-    first call (native schema), succeeds on the retry — capturing that retry's
+    first call (native schema), succeeds on the retry, capturing that retry's
     config so the test can assert the schema was dropped."""
 
     def __init__(self, result: _FakeResult) -> None:
@@ -154,7 +160,7 @@ class _FakeModelsRejectSchema:
 def test_gemini_schema_rejection_falls_back_to_hint_path() -> None:
     """When the Developer API rejects the native response_schema
     (additionalProperties), the dispatcher must retry ONCE without the schema
-    (JSON-hint path — the hint is already in system_instruction) and parse the
+    (JSON-hint path, the hint is already in system_instruction) and parse the
     object, instead of bubbling the error up to the outer 3x retry loop."""
     try:
         from pydantic import BaseModel
@@ -182,7 +188,7 @@ def test_gemini_schema_rejection_falls_back_to_hint_path() -> None:
 
 def test_gemini_empty_response_surfaces_reason() -> None:
     """An empty completion (MAX_TOKENS before any text) must report a reason,
-    not a silent blank — so operators see *why* the AI produced nothing."""
+    not a silent blank, so operators see *why* the AI produced nothing."""
     gw = _gateway_with(_FakeResult("", candidates=[_FakeCandidate("MAX_TOKENS")]))
     resp = gw.complete(LLMRequest(prompt="ping", max_tokens=8))
     assert not resp.ok()
@@ -196,3 +202,41 @@ def test_gemini_secrets_redacted_in_prompt() -> None:
     sent = gw._client.models.captured["contents"]
     assert "AKIA" not in sent
     assert "[REDACTED:aws-access-key]" in sent
+
+
+class _CapturingGenaiClient:
+    """Stands in for ``google.genai.Client``, recording the kwargs the gateway
+    passes at construction so a test can assert the pinned API version."""
+
+    last_kwargs: dict[str, Any] = {}
+
+    def __init__(self, **kwargs: Any) -> None:
+        type(self).last_kwargs = kwargs
+        self.models = None
+
+
+def test_gemini_client_pinned_to_v1beta(monkeypatch) -> None:
+    """Regression: the real client-construction path must pin the Gemini
+    Developer API to v1beta. Without it, google-genai >= 3 calls v1, where
+    gemini-flash-latest 404s and every AI feature silently falls back."""
+    monkeypatch.delenv("GOOGLE_GENAI_API_VERSION", raising=False)
+    _CapturingGenaiClient.last_kwargs = {}
+    monkeypatch.setattr("google.genai.Client", _CapturingGenaiClient)
+
+    gw = LLMGateway(provider="gemini", model="gemini-flash-latest", api_key="k")
+    assert gw._gemini_sdk == "new"
+    http_options = _CapturingGenaiClient.last_kwargs.get("http_options")
+    assert http_options is not None, "gemini client built without http_options"
+    assert http_options.api_version == "v1beta"
+
+
+def test_gemini_api_version_env_override_wins(monkeypatch) -> None:
+    """An explicit GOOGLE_GENAI_API_VERSION keeps operator control, so the
+    v1beta default never overrides a deliberate choice."""
+    _CapturingGenaiClient.last_kwargs = {}
+    monkeypatch.setenv("GOOGLE_GENAI_API_VERSION", "v1")
+    monkeypatch.setattr("google.genai.Client", _CapturingGenaiClient)
+
+    gw = LLMGateway(provider="gemini", model="gemini-flash-latest", api_key="k")
+    assert gw._gemini_sdk == "new"
+    assert _CapturingGenaiClient.last_kwargs["http_options"].api_version == "v1"

@@ -1,4 +1,4 @@
-# HEAVEN — Autonomous Pen-Testing Framework
+# HEAVEN: Autonomous Pen-Testing Framework
 # Core package initialisation
 
 __version__ = "4.5.0"
@@ -10,12 +10,12 @@ def _build_banner() -> str:
     """Assemble the framed CLI banner.
 
     Built programmatically (every content row is centred to a fixed interior
-    width) so the box stays perfectly aligned no matter how the copy changes —
+    width) so the box stays perfectly aligned no matter how the copy changes,
     hand-padded ASCII art drifts the moment a line is edited.
     """
     w = 66  # interior width, in monospace columns
 
-    # HEAVEN — block wordmark (each row is the same column width)
+    # HEAVEN: block wordmark (each row is the same column width)
     art = [
         r"██╗  ██╗███████╗ █████╗ ██╗   ██╗███████╗███╗   ██╗",
         r"██║  ██║██╔════╝██╔══██╗██║   ██║██╔════╝████╗  ██║",

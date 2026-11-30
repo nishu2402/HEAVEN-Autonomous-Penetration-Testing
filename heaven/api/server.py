@@ -1,5 +1,5 @@
 """
-HEAVEN — FastAPI Application & REST API
+HEAVEN: FastAPI Application & REST API
 Central API server with WebSocket support, JWT/API-key auth, and RBAC.
 """
 
@@ -54,7 +54,7 @@ def _safe_unlink(path: str) -> None:
         pass
 
 
-# URL regex — single-escaped (was double-escaped, broken)
+# URL regex, single-escaped (was double-escaped, broken)
 _URL_REGEX = re.compile(r"^https?://[^\s/$.?#][^\s]*$", re.IGNORECASE)
 
 
@@ -76,7 +76,7 @@ class LoginResponse(BaseModel):
 
 # Scan modes that get their OWN dedicated result section in the web UI (the
 # SAST and SCA pages). They are kept OUT of the general "Scan Activity" list so
-# a code-analysis run shows up exactly once — in its own section — instead of
+# a code-analysis run shows up exactly once, in its own section, instead of
 # being merged in with the pentest scans. `/api/scans?kind=<mode>` returns just
 # that section; the default `kind=pentest` returns everything except these.
 CODE_ANALYSIS_MODES = frozenset({"sast", "sca"})
@@ -115,12 +115,12 @@ class ScanRequest(BaseModel):
     repositories: list[str] = Field(default_factory=list)
     cloud_providers: list[str] = Field(default_factory=list)
     # Full 65 535-port sweep by default so the web/API path matches `heaven scan`
-    # (CLI default) and a plain `nmap -p-` — the launcher exposes a Port scope
+    # (CLI default) and a plain `nmap -p-`, the launcher exposes a Port scope
     # control to narrow this to a fast common-ports run when speed matters.
     ports: str = "1-65535"
     # UDP service scanning (opt-in). TCP-only by default because a UDP sweep is
     # slow; when true, HEAVEN probes real UDP services (DNS/NTP/SNMP/NetBIOS/IKE/
-    # SIP/…) the TCP sweep can never see — via nmap -sU when privileged, and its
+    # SIP/…) the TCP sweep can never see, via nmap -sU when privileged, and its
     # pure-Python service-probe scanner otherwise (works without root). ``udp_ports``
     # is an optional nmap-style spec ("" / "top" = the curated common-UDP set).
     scan_udp: bool = False
@@ -130,7 +130,7 @@ class ScanRequest(BaseModel):
     stealth_level: int = 3
     engagement: Optional[str] = None
     i_have_authorization: bool = False
-    # ── Authenticated scanning (optional) — the target credentials HEAVEN uses
+    # ── Authenticated scanning (optional), the target credentials HEAVEN uses
     # to reach pages behind a login. Mirrors the CLI's --cookie-file/--auth and
     # --low-priv-* flags so the web path can run authenticated crawls, IDOR and
     # the multi-role Broken Access Control audit. `cookie` is a raw Cookie header
@@ -143,7 +143,7 @@ class ScanRequest(BaseModel):
     low_priv_auth: str = ""
     # Firewall/IDS evasion for authorized testing. When true, nmap evasion
     # (fragmentation / padding / trusted source port / decoys) is applied to
-    # every host. Off by default — HEAVEN still auto-detects a filtering
+    # every host. Off by default, HEAVEN still auto-detects a filtering
     # perimeter and runs a bounded evasion re-probe of the affected hosts.
     evade: bool = False
     # Active exploitation of discovered services (confirm RCE via the real
@@ -192,7 +192,7 @@ class DashboardData(BaseModel):
     top_vulns: list[dict] = Field(default_factory=list)
     severity_trend: list[dict] = Field(default_factory=list)
     assets: list[dict] = Field(default_factory=list)
-    # Confirmation split — Overall Risk is rated from *confirmed* findings so an
+    # Confirmation split, Overall Risk is rated from *confirmed* findings so an
     # unauthenticated, version-based match never inflates the headline.
     overall_risk: str = "Informational"
     confirmed_total: int = 0
@@ -204,7 +204,7 @@ class DashboardData(BaseModel):
 
 
 def _confirmation_of(finding: Any) -> str:
-    """Canonical confirmation label — 'Confirmed' or 'Potential' — for a finding
+    """Canonical confirmation label, 'Confirmed' or 'Potential', for a finding
     dict or ORM object. Single source of truth in ``heaven.utils.cvss``."""
     from heaven.utils.cvss import is_confirmed_finding
     d = finding if isinstance(finding, dict) else getattr(finding, "__dict__", {})
@@ -226,7 +226,7 @@ active_scans: dict[str, Any] = {}
 ws_connections: list = []
 log_ws_connections: list = []
 # Strong references to background scan tasks. Kept OUT of active_scans because
-# that dict is JSON-serialised by the API — an asyncio.Task is not serialisable.
+# that dict is JSON-serialised by the API, an asyncio.Task is not serialisable.
 _background_scan_tasks: set = set()
 # scan_id → its running asyncio.Task, so "Cancel" can actually stop the work
 # (previously it only relabelled the in-memory dict while the scan ran on).
@@ -280,11 +280,11 @@ _autonomous_subscribers: dict[str, set] = {}  # job_id -> set[asyncio.Queue]
 
 def _autonomous_broadcast(job_id: str, message: dict) -> None:
     """Push a message to every live WebSocket subscriber of an autonomous job.
-    Safe to call from the loop thread — uses put_nowait and swallows errors."""
+    Safe to call from the loop thread, uses put_nowait and swallows errors."""
     for q in list(_autonomous_subscribers.get(job_id, set())):
         try:
             q.put_nowait(message)
-        except Exception:  # noqa: BLE001 — a full/closed queue must not break the run
+        except Exception:  # noqa: BLE001 - a full/closed queue must not break the run
             logger.debug("suppressed non-fatal exception", exc_info=True)
 
 
@@ -293,7 +293,7 @@ def _autonomous_broadcast(job_id: str, message: dict) -> None:
 # uses the same detached-job + WebSocket-stream pattern as the autonomous loop:
 # POST /api/fleet/run returns a job_id immediately; the coordinator's per-iteration
 # trace is fanned out to /api/fleet/jobs/{id}/stream subscribers. The web launcher
-# is strictly READ-ONLY — the Exploit lead and active hypothesis verification stay
+# is strictly READ-ONLY, the Exploit lead and active hypothesis verification stay
 # behind the CLI's `heaven fleet --i-have-authorization`, so the browser can never
 # arm active exploitation.
 fleet_jobs: dict[str, dict] = {}
@@ -303,11 +303,11 @@ _fleet_subscribers: dict[str, set] = {}  # job_id -> set[asyncio.Queue]
 
 def _fleet_broadcast(job_id: str, message: dict) -> None:
     """Push a message to every live WebSocket subscriber of a fleet job. Safe to
-    call from the loop — uses put_nowait and swallows errors."""
+    call from the loop, uses put_nowait and swallows errors."""
     for q in list(_fleet_subscribers.get(job_id, set())):
         try:
             q.put_nowait(message)
-        except Exception:  # noqa: BLE001 — a full/closed queue must not break the run
+        except Exception:  # noqa: BLE001 - a full/closed queue must not break the run
             logger.debug("suppressed non-fatal exception", exc_info=True)
 
 
@@ -315,7 +315,7 @@ def _fleet_broadcast(job_id: str, message: dict) -> None:
 # `heaven watch` is a continuous monitoring loop (scan → diff → alert-on-change).
 # Like the autonomous loop it can run for a long time, so the web launcher runs
 # it as a DETACHED background task with a bounded iteration count, streams each
-# iteration over a WebSocket, and supports Stop (task cancellation — run_watch
+# iteration over a WebSocket, and supports Stop (task cancellation, run_watch
 # treats CancelledError as a clean operator interrupt and returns its summary).
 watch_jobs: dict[str, dict] = {}
 _watch_tasks: dict[str, Any] = {}                 # job_id -> asyncio.Task (for Stop)
@@ -330,7 +330,7 @@ _update_apply_state: dict[str, Any] = {
 }
 # Strong reference to the in-flight apply task. asyncio only holds a weak ref to
 # a fire-and-forget create_task(), so under GC pressure the task can be collected
-# mid-flight — it then receives CancelledError (a BaseException the worker's
+# mid-flight, it then receives CancelledError (a BaseException the worker's
 # `except Exception` won't catch) and the run ends with done=True but ok=False.
 # Holding the reference until the task completes prevents that.
 _update_apply_tasks: set = set()
@@ -340,15 +340,15 @@ def _web_update_apply_enabled() -> bool:
     """Is applying a code update *from the browser* permitted on this server?
 
     Detection (checking whether a newer HEAVEN exists) is always available, but
-    *applying* it means a git fast-forward + reinstall/rebuild — i.e. running new
-    code — triggered over HTTP. That's a powerful action to expose in a shared or
+    *applying* it means a git fast-forward + reinstall/rebuild, i.e. running new
+    code, triggered over HTTP. That's a powerful action to expose in a shared or
     hosted deployment, so it's gated by a deploy-time kill switch:
     ``HEAVEN_DISABLE_WEB_UPDATE=1`` turns web-apply OFF (the CLI ``heaven update``
     still works). It is read from the process environment at request time and is
     deliberately NOT a web-editable setting, so a browser session can't grant
-    itself the capability — the operator must set it before launching, exactly
+    itself the capability, the operator must set it before launching, exactly
     like the ``HEAVEN_ALLOW_LOCALHOST`` hosted-lockdown vars. Default: enabled
-    (single-operator local install — the common case the user asked for).
+    (single-operator local install, the common case the user asked for).
     """
     v = (os.environ.get("HEAVEN_DISABLE_WEB_UPDATE") or "").strip().lower()
     return v not in ("1", "true", "yes", "on")
@@ -359,7 +359,7 @@ def _watch_broadcast(job_id: str, message: dict) -> None:
     for q in list(_watch_subscribers.get(job_id, set())):
         try:
             q.put_nowait(message)
-        except Exception:  # noqa: BLE001 — a full/closed queue must not break the run
+        except Exception:  # noqa: BLE001 - a full/closed queue must not break the run
             logger.debug("suppressed non-fatal exception", exc_info=True)
 
 
@@ -442,12 +442,12 @@ async def require_user(
 ) -> User:
     """FastAPI dependency: extract user from Authorization: Bearer <token> or X-API-Key header."""
     if _auth_disabled():
-        # Test/dev mode only — log loudly so it can't be missed in prod
+        # Test/dev mode only, log loudly so it can't be missed in prod
         logger.warning("HEAVEN_DISABLE_AUTH set: request bypassing auth")
         admin = next((u for u in get_auth_manager()._users.values() if u.role == Role.ADMIN), None)
         if admin:
             return admin
-        # No admin account exists yet — synthesise one so auth-disabled mode always works
+        # No admin account exists yet, synthesise one so auth-disabled mode always works
         from heaven.security.auth import User as _User
         return _User(id="ci-admin", username="ci-admin", role=Role.ADMIN)
 
@@ -457,7 +457,7 @@ async def require_user(
         if user:
             return user
     if authorization and authorization.lower().startswith("bearer "):
-        # A header of "Bearer" / "Bearer " with no token splits to a single part —
+        # A header of "Bearer" / "Bearer " with no token splits to a single part,
         # guard the index so a malformed header returns 401, not a 500.
         parts = authorization.split(None, 1)
         token = parts[1].strip() if len(parts) > 1 else ""
@@ -482,7 +482,7 @@ async def _ws_authenticate(websocket: WebSocket, token: Optional[str]) -> bool:
     """Validate a WebSocket handshake ``token`` (browsers can't set headers on a
     WS open, so the token rides the query string).
 
-    Returns True on success — or when auth is disabled — and False after closing
+    Returns True on success, or when auth is disabled, and False after closing
     the socket with 4401 on any failure, so every handler guards with::
 
         if not await _ws_authenticate(websocket, token):
@@ -512,7 +512,7 @@ def _server_error(message: str, exc: Optional[BaseException] = None) -> HTTPExce
 
 
 def _ws_error(message: str, exc: Optional[BaseException] = None) -> str:
-    """Client-safe error string for a WebSocket 'error' frame — the streaming
+    """Client-safe error string for a WebSocket 'error' frame, the streaming
     analogue of ``_server_error``.
 
     An unexpected exception raised inside a socket worker must not have its raw
@@ -771,7 +771,7 @@ async def _json_object(request: Request) -> dict:
 
 
 def _parse_benchmark_metrics(md: str) -> Optional[dict]:
-    """Pull headline precision / recall / F1 (as 0–1 floats) out of a report.
+    """Pull headline precision / recall / F1 (as 0-1 floats) out of a report.
 
     Handles both the single-run table (``| Precision (TP / TP+FP) | 100.0% |``)
     and the aggregated table (``| Precision | 87.4% ± 2.1% |``). For recall the
@@ -795,7 +795,7 @@ def _parse_benchmark_metrics(md: str) -> Optional[dict]:
 # human label, target slug). The two native tiers (web + api) are always-on and
 # regenerated on every test run / re-run; the two live tiers only exist once an
 # operator has run them against a real target, so a fresh checkout simply shows
-# the native pair. Nothing is fabricated — a tier appears only if its report file
+# the native pair. Nothing is fabricated, a tier appears only if its report file
 # is present and did not wash out.
 _BENCHMARK_TIER_SPECS = [
     ("native_benchmark.md", "native-controlled",
@@ -845,7 +845,7 @@ def _load_benchmark_report(path: Path, source: str, label: str,
     """Read one benchmark report into a tier dict, or None if absent / a washout.
 
     A washout is a run where the target was unreachable, so precision AND recall
-    are both 0% — never surfaced as "the benchmark".
+    are both 0%, never surfaced as "the benchmark".
     """
     from datetime import datetime, timezone
 
@@ -900,7 +900,7 @@ def _engagement_store_factory(name: Optional[str] = None, *, create: bool = True
     """Resolve engagement store. Falls back to env var, active pointer, then default.
 
     ``create=True`` (default) materialises the DB on open so writers can persist.
-    ``create=False`` opens it read-only and never creates a missing file — use it
+    ``create=False`` opens it read-only and never creates a missing file, use it
     for pure reads (dashboard, findings, reports) so merely viewing a fresh,
     never-scanned install doesn't leave a stray ``default.db`` behind. Prefer the
     ``_read_store`` helper below for that.
@@ -912,7 +912,7 @@ def _engagement_store_factory(name: Optional[str] = None, *, create: bool = True
     path = _resolve_engagement_name(name)
     # A plain name is sandboxed to data_dir/engagements/<name>.db. Anything with a
     # path separator, "..", an absolute path or a suffix would be used as a raw
-    # filesystem path — that's only safe when it comes from operator config
+    # filesystem path, that's only safe when it comes from operator config
     # (HEAVEN_ENGAGEMENT), never from an HTTP request or the active-engagement
     # pointer, so a non-plain value that doesn't match the env var is rejected as
     # a path-traversal attempt. This is the single choke point every reader and
@@ -944,8 +944,8 @@ def create_app() -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         # Startup
-        # Keep the session token — which the Web UI passes in the WebSocket URL
-        # query string, because a browser can't set headers on a WS open — out of
+        # Keep the session token, which the Web UI passes in the WebSocket URL
+        # query string, because a browser can't set headers on a WS open, out of
         # the access log (CWE-532). Installed here (not just in `heaven serve`) so
         # every uvicorn-based launcher is covered; it runs before the first request
         # is served, and the filter is attached to the logger so uvicorn's own log
@@ -956,7 +956,7 @@ def create_app() -> FastAPI:
         except Exception:  # a logging shim must never block startup
             logger.debug("access-log redaction install skipped", exc_info=True)
         # Native-crash safety net. Scans run in-process, so a native (C-level)
-        # segfault in any dependency would take the whole server down — the
+        # segfault in any dependency would take the whole server down, the
         # user sees "Python quit unexpectedly" and every in-flight scan dies.
         # asyncssh's optional UMAC MACs are a broken ctypes→Nettle binding that
         # segfaults on some platforms the moment an SSH MAC is computed; strip
@@ -993,14 +993,14 @@ def create_app() -> FastAPI:
                         continue
                     try:
                         EngagementStore(db).purge_demo_artifacts()
-                    except Exception:  # noqa: BLE001 — skip locked/unreadable DBs
+                    except Exception:  # noqa: BLE001 - skip locked/unreadable DBs
                         logger.debug("suppressed non-fatal exception", exc_info=True)
                         continue
         except Exception as e:  # noqa: BLE001
             logger.debug("Demo-artifact self-heal skipped: %s", e)
         # One-time cleanup: older builds materialised data/engagements/default.db
         # the moment any page loaded (the resolver's fallback name), leaving an
-        # empty "default — empty" row in the switcher a user could never remove.
+        # empty "default, empty" row in the switcher a user could never remove.
         # If it holds no scans, findings or scope it carries no data, so delete
         # it; a real "default" engagement the user actually scanned into (any of
         # those counts > 0) is left untouched. Reads no longer recreate it.
@@ -1023,7 +1023,7 @@ def create_app() -> FastAPI:
         # Reconcile orphaned scans: a scan persists status='running' at start and
         # only flips to a terminal state from inside its (in-process) task, so a
         # process that was killed or closed mid-scan leaves the row 'running'
-        # forever — the UI then shows a perpetual, ticking "running" scan that
+        # forever, the UI then shows a perpetual, ticking "running" scan that
         # nothing is driving (the reported symptom). At startup no scan can still
         # be live, so flip every stranded row to 'interrupted' (checkpoints kept,
         # so it stays resumable) across every engagement DB.
@@ -1039,7 +1039,7 @@ def create_app() -> FastAPI:
                     try:
                         _reconciled += EngagementStore(
                             db, create=False).mark_orphaned_scans_interrupted()
-                    except Exception:  # noqa: BLE001 — skip locked/unreadable DBs
+                    except Exception:  # noqa: BLE001 - skip locked/unreadable DBs
                         logger.debug("suppressed non-fatal exception", exc_info=True)
                 if _reconciled:
                     logger.info("Reconciled %d orphaned scan(s) → interrupted "
@@ -1064,7 +1064,7 @@ def create_app() -> FastAPI:
         except Exception as e:  # noqa: BLE001
             logger.debug("Active-engagement self-heal skipped: %s", e)
         yield
-        # Shutdown — close any open WebSockets
+        # Shutdown, close any open WebSockets
         for ws in list(ws_connections) + list(log_ws_connections):
             try:
                 await ws.close(code=1001, reason="Server shutting down")
@@ -1072,7 +1072,7 @@ def create_app() -> FastAPI:
                 logger.debug("suppressed non-fatal exception", exc_info=True)
 
     # Interactive API docs (Swagger at /api/docs, ReDoc at /api/redoc). Exposed by
-    # default for developer convenience — every documented endpoint is still
+    # default for developer convenience, every documented endpoint is still
     # auth-gated, so the schema alone grants nothing. Set HEAVEN_DISABLE_DOCS=1 to
     # remove them entirely in production (no Swagger UI, no ReDoc, and no
     # /openapi.json schema), shrinking the unauthenticated surface to zero.
@@ -1107,12 +1107,12 @@ def create_app() -> FastAPI:
         rate_login = None
         logger.warning("slowapi not installed: API rate limiting is disabled")
 
-    # CORS — explicit origins only. Wildcard + credentials is invalid per spec.
+    # CORS, explicit origins only. Wildcard + credentials is invalid per spec.
     cors_origins_raw = os.environ.get("HEAVEN_CORS_ORIGINS", "http://localhost:5173,http://localhost:3000")
     cors_origins = [o.strip() for o in cors_origins_raw.split(",") if o.strip()]
     is_wildcard = (len(cors_origins) == 1 and cors_origins[0] == "*")
     if is_wildcard:
-        # Wildcard requested — disable credentials (browsers reject the combo anyway)
+        # Wildcard requested, disable credentials (browsers reject the combo anyway)
         app.add_middleware(
             CORSMiddleware,
             allow_origins=cors_origins,
@@ -1130,10 +1130,10 @@ def create_app() -> FastAPI:
             allow_headers=["*"],
         )
 
-    # Security headers middleware — defense-in-depth for the API
+    # Security headers middleware, defense-in-depth for the API
     from starlette.middleware.base import BaseHTTPMiddleware
 
-    # Request-body ceiling — refuse an oversized body before any handler buffers
+    # Request-body ceiling, refuse an oversized body before any handler buffers
     # it in memory (most handlers call request.json(), which reads the whole
     # body). The ceiling is derived from the artifact-upload limit so raising
     # HEAVEN_ANALYZE_MAX_MB never causes a legitimate upload to be rejected here:
@@ -1175,13 +1175,13 @@ def create_app() -> FastAPI:
     app.add_middleware(_BodyLimitMiddleware)
 
     # Strict CSP for the SPA + API. The bundled UI loads its own JS/CSS from
-    # 'self' (Vite output, no inline <script>), so script-src can stay tight —
+    # 'self' (Vite output, no inline <script>), so script-src can stay tight,
     # the main defence-in-depth win against injected script. Inline *styles* are
     # allowed because the UI uses element style attributes throughout. The
     # interactive docs (/api/docs, /api/redoc) pull Swagger/ReDoc + an inline
     # bootstrap script from a CDN, so they get a relaxed policy rather than a
     # broken page.
-    # script-src stays 'self' (the Vite bundle has no inline <script>) — the key
+    # script-src stays 'self' (the Vite bundle has no inline <script>), the key
     # anti-XSS win. Everything the shipped UI loads is now same-origin: fonts are
     # self-hosted (bundled woff2, no Google Fonts), so font-src / style-src need no
     # external host; connect-src allows same-origin WebSockets for the live
@@ -1238,7 +1238,7 @@ def create_app() -> FastAPI:
         Older reports persisted planner hypotheses (vuln_type = a bare MITRE
         technique like ``T1190``) alongside real findings, so every
         report-derived view (coverage, kill chain, risk scores) inherited the
-        blank rows. Strip them here — one choke point — so those views agree with
+        blank rows. Strip them here, one choke point, so those views agree with
         the cleaned findings list without needing a re-scan.
         """
         if not isinstance(data, dict):
@@ -1271,7 +1271,7 @@ def create_app() -> FastAPI:
     def _get_latest_report_data(scan_id: Optional[str] = None) -> dict:
         d = _data_dir()
         if scan_id:
-            # scan_id lands in a filename — a value with "../" must never escape
+            # scan_id lands in a filename, a value with "../" must never escape
             # the data dir. Unsafe ids just yield "no report" rather than 400,
             # since these read endpoints treat a missing report as empty.
             if not _is_safe_scan_id(scan_id):
@@ -1303,7 +1303,7 @@ def create_app() -> FastAPI:
         scores) must reflect the active engagement, not whichever scan happened
         to write the newest ``report_*.json`` across ALL engagements. Reading the
         latest report blindly is why "I change engagement and Combined Risk shows
-        the same thing, even after a refresh" — every engagement resolved to the
+        the same thing, even after a refresh", every engagement resolved to the
         one globally newest report file. This mirrors the dashboard's source
         selection exactly (see get_dashboard), so the two never disagree:
 
@@ -1328,7 +1328,7 @@ def create_app() -> FastAPI:
             return eng_findings
         # No findings in the resolved store. If an engagement is actively
         # selected, show ONLY its (empty) data rather than another engagement's
-        # report — matching the dashboard's has_active_engagement guard.
+        # report, matching the dashboard's has_active_engagement guard.
         if _get_active_engagement() is not None:
             return []
         data = _get_latest_report_data(None)
@@ -1340,7 +1340,7 @@ def create_app() -> FastAPI:
 
         Each completed scan persists its host assets inside ``summary_json`` and
         mirrors them into ``report_<id>.json``. We read the engagement store
-        first — that covers both web- and CLI-launched scans — and fall back to
+        first, that covers both web- and CLI-launched scans, and fall back to
         the report JSON when there's no store row yet. ``normalize_assets`` then
         dedupes across scans by host, so a fresh scan's data supersedes an older
         one for the same machine.
@@ -1388,7 +1388,7 @@ def create_app() -> FastAPI:
                     logger.debug("suppressed non-fatal exception in report-asset fallback",
                                  exc_info=True)
         # Overlay operator-set device names/types (Assets manual override) so both
-        # the Assets view and the report reflect them — this is the single point
+        # the Assets view and the report reflect them, this is the single point
         # both read raw host assets.
         try:
             store = _read_store(engagement)
@@ -1476,7 +1476,7 @@ def create_app() -> FastAPI:
                 if not assets:
                     continue
                 # Count the open ports this scan actually discovered so the picker
-                # can default to a scan that has data — a scan of a dead/mistyped
+                # can default to a scan that has data, a scan of a dead/mistyped
                 # host records a host row with zero ports, and defaulting to it (as
                 # the newest) made the whole inventory look empty.
                 totals = inventory_totals(normalize_assets(assets))
@@ -1551,11 +1551,11 @@ def create_app() -> FastAPI:
         data = _get_latest_report_data(scan_id)
         report_findings = data.get("vulnerabilities", []) or data.get("findings", [])
 
-        # Merge — engagement store takes priority. Critically, the report-JSON
+        # Merge, engagement store takes priority. Critically, the report-JSON
         # fallback only applies when NO engagement is actively selected (a
         # fresh/CLI-only install). Once an operator is viewing a specific
-        # engagement, the dashboard must show ONLY that engagement's data — even
-        # when it's empty — otherwise switching to an engagement with no findings
+        # engagement, the dashboard must show ONLY that engagement's data, even
+        # when it's empty, otherwise switching to an engagement with no findings
         # would fall through to some *other* engagement's latest report and the
         # topology/stats would show the wrong hosts ("hosts mapped doesn't change
         # when I switch engagement").
@@ -1644,19 +1644,19 @@ def create_app() -> FastAPI:
                 reverse=True)[:5]
         ]
 
-        # Real host topology — aggregated from actual findings. Each node is a
+        # Real host topology, aggregated from actual findings. Each node is a
         # host that a scan actually touched; severity is the worst finding on
         # it. No demo/placeholder data.
         #
         # Code-analysis findings (SAST/SCA) are excluded here: their "target" is
         # a source file or package name, not a network host, so mapping them
         # would spawn phantom nodes like "src" in the 3D topology. They still
-        # count toward severity/totals and appear on the Findings page — they
+        # count toward severity/totals and appear on the Findings page, they
         # just aren't network assets.
         code_scan_ids: set[str] = set()
         if eng_store:
             try:
-                # Only the (id, mode) pair is needed here — iter_scan_modes skips
+                # Only the (id, mode) pair is needed here, iter_scan_modes skips
                 # the config_json blob and finding-count subquery that a full
                 # list_scans() would load for every scan on each 8s poll.
                 for sid, mode in eng_store.iter_scan_modes():
@@ -1727,7 +1727,7 @@ def create_app() -> FastAPI:
                 detail="i_have_authorization must be true, operator must confirm written authorization for all targets",
             )
 
-        # Engagement name becomes a DB filename — block traversal from the request.
+        # Engagement name becomes a DB filename, block traversal from the request.
         _validate_http_engagement(req.engagement)
 
         scan_id = uuid.uuid4().hex[:8]
@@ -1745,7 +1745,7 @@ def create_app() -> FastAPI:
         # Validate every target before it reaches the orchestrator → scanners →
         # nmap/nuclei/sqlmap argv and HTTP clients. Blocks argument-injection
         # (leading '-'), shell/SQL metacharacters, and SSRF-to-infrastructure
-        # (cloud metadata 169.254.169.254, reserved ranges — always; loopback/
+        # (cloud metadata 169.254.169.254, reserved ranges, always; loopback/
         # private per policy). Localhost/private are allowed by default because
         # scanning your own lab is the common case; set HEAVEN_ALLOW_LOCALHOST=0
         # / HEAVEN_ALLOW_PRIVATE=0 to lock a shared/hosted deployment down.
@@ -1782,7 +1782,7 @@ def create_app() -> FastAPI:
         # Enter-then-click, a network retry, or a dev StrictMode re-fire). Each
         # POST otherwise spawns its own scan, so "launch one" quietly ran two.
         # If an identical scan (same targets + mode + engagement) is already
-        # pending/running — or was created in the last few seconds — return that
+        # pending/running, or was created in the last few seconds, return that
         # scan instead of starting a duplicate.
         _sig = (
             tuple(sorted((req.targets or []) + (req.urls or []))),
@@ -1837,7 +1837,7 @@ def create_app() -> FastAPI:
         active_scans[scan_id]["scan_id"] = scan_id
         # Keep a strong reference to the task in a module-level set. Without it,
         # asyncio only holds a weak ref and the GC can kill a running scan
-        # mid-flight. The ref must NOT live in active_scans — that dict is
+        # mid-flight. The ref must NOT live in active_scans, that dict is
         # JSON-serialised by the API and a Task object is not serialisable.
         task = asyncio.create_task(_run_scan_background(scan_id, req))
         _background_scan_tasks.add(task)
@@ -1872,7 +1872,7 @@ def create_app() -> FastAPI:
     ):
         # Which scans belong to the requested section. Each code-analysis mode
         # (sast/sca) lives in its own section, so the default pentest list must
-        # not double-show them — that was the "same scan appears twice" bug.
+        # not double-show them, that was the "same scan appears twice" bug.
         kind = (kind or "pentest").lower()
         if kind == "all":
             def _keep(s: dict) -> bool:
@@ -1880,7 +1880,7 @@ def create_app() -> FastAPI:
         elif kind in CODE_ANALYSIS_MODES:
             def _keep(s: dict) -> bool:
                 return _scan_mode_of(s) == kind
-        else:  # "pentest" — everything that isn't a code-analysis section
+        else:  # "pentest", everything that isn't a code-analysis section
             def _keep(s: dict) -> bool:
                 return _scan_mode_of(s) not in CODE_ANALYSIS_MODES
 
@@ -1899,8 +1899,8 @@ def create_app() -> FastAPI:
                     # Self-heal an orphaned row on read. A scan persists 'running'
                     # (or 'pending') and only flips to a terminal state from inside
                     # its own in-process task. If the row is still 'running' but NO
-                    # live task in this process is driving it — the id is in neither
-                    # `active_scans` (checked above) nor `_scan_tasks_by_id` — then
+                    # live task in this process is driving it, the id is in neither
+                    # `active_scans` (checked above) nor `_scan_tasks_by_id`, then
                     # the process that started it is gone (killed/crashed/closed) and
                     # nothing will ever finish it. The startup pass reconciles these,
                     # but a row orphaned mid-session, or in a DB that was locked when
@@ -2000,12 +2000,12 @@ def create_app() -> FastAPI:
           checkpoints, report JSON and in-memory record all removed).
         """
         # scan_id is interpolated into a filename below (report_<id>.json) and
-        # passed to the store — reject traversal/oddball ids before any file op.
+        # passed to the store, reject traversal/oddball ids before any file op.
         if not _is_safe_scan_id(scan_id):
             raise HTTPException(status_code=400, detail="Invalid scan id")
 
         mem = active_scans.get(scan_id)
-        # 1. A scan running in THIS process — genuinely cancel it. The old code
+        # 1. A scan running in THIS process, genuinely cancel it. The old code
         #    only relabelled the in-memory dict, so the scan kept running; now we
         #    cancel the real task and persist 'cancelled' (findings kept).
         if mem and mem.get("status") in ("running", "pending"):
@@ -2022,7 +2022,7 @@ def create_app() -> FastAPI:
 
         # 2. A persisted scan still marked running/pending but with no live task
         #    (a zombie left by a killed process that startup reconciliation hasn't
-        #    reached, or a same-session edge). Do NOT hard-delete — that would
+        #    reached, or a same-session edge). Do NOT hard-delete, that would
         #    destroy its checkpoints and make resume impossible. Mark it
         #    interrupted so the operator can resume or explicitly remove it.
         try:
@@ -2048,7 +2048,7 @@ def create_app() -> FastAPI:
                 return {"status": "trashed", "scan_id": scan_id,
                         "trash_id": entry["id"], "engagement": entry["engagement"]}
             except LookupError:
-                pass  # nothing in the store to bin — fall through to the hard path
+                pass  # nothing in the store to bin, fall through to the hard path
 
         removed = False
         # 1. Report JSON file (powers the dashboard's report-file fallback)
@@ -2195,8 +2195,8 @@ def create_app() -> FastAPI:
         """Host & service inventory: open ports, service versions and OS for
         every host the network scanner discovered.
 
-        Every value is reported exactly as nmap observed it — nothing is
-        fabricated. An OS labelled ``(heuristic — unconfirmed)`` was inferred
+        Every value is reported exactly as nmap observed it, nothing is
+        fabricated. An OS labelled ``(heuristic, unconfirmed)`` was inferred
         from a TTL, not an nmap ``-O`` stack fingerprint, and is flagged as such
         so a guess is never mistaken for a confirmed fact.
         """
@@ -2251,11 +2251,11 @@ def create_app() -> FastAPI:
     ):
         """Set an operator device name / type for a host (Assets manual override).
 
-        Backs the inline "✎ Edit" on each Assets host card — the "add it manually
+        Backs the inline "✎ Edit" on each Assets host card, the "add it manually
         when the scan couldn't observe it" path. Send ``host`` plus any of
         ``device_name`` / ``device_type`` (empty string clears a field). The label
         is stored per engagement and ranks above any scan-inferred value, so it
-        shows in the Assets view and the report. Nothing is fabricated — this is
+        shows in the Assets view and the report. Nothing is fabricated, this is
         explicit human input.
         """
         if not isinstance(body, dict):
@@ -2275,7 +2275,7 @@ def create_app() -> FastAPI:
         store = _engagement_store_factory()
         try:
             store.set_host_label(host, device_name=name, device_type=dtype)
-        except Exception as e:  # noqa: BLE001 — surface to the UI
+        except Exception as e:  # noqa: BLE001 - surface to the UI
             logger.warning("Host label update failed for %s: %s", host, e)
             raise HTTPException(500, "Could not save the device label")
         logger.info("Host label set by %s for %s (name=%s, type=%s)",
@@ -2421,7 +2421,7 @@ def create_app() -> FastAPI:
             # "No engagement" means there is genuinely nothing to show: no
             # engagement-metadata row AND no activity. A freshly-created
             # engagement (via `heaven engage init` or the web "New engagement"
-            # action) has a real metadata row but zero scans/findings — it must
+            # action) has a real metadata row but zero scans/findings, it must
             # NOT be reported as "no engagement", or the UI would hide it behind
             # the empty state until its first scan.
             no_engagement = (
@@ -2429,7 +2429,7 @@ def create_app() -> FastAPI:
                 and stats.get("total_findings", 0) == 0
                 and stats.get("scans_run", 0) == 0
             )
-            # Confirmation split — Overall Risk from confirmed findings only, in
+            # Confirmation split, Overall Risk from confirmed findings only, in
             # parity with the reports and /api/dashboard. Computed on read.
             try:
                 from heaven.engagement import is_attack_plan_artifact
@@ -2456,8 +2456,8 @@ def create_app() -> FastAPI:
             if eng_dict is None and not no_engagement:
                 # The active store has scans/findings but no engagement-metadata
                 # row (data written before the row existed, or an implicitly
-                # created store). Surface the canonical name — the DB filename
-                # stem, the same fallback the engagement switcher uses — so the
+                # created store). Surface the canonical name, the DB filename
+                # stem, the same fallback the engagement switcher uses, so the
                 # header shows the active engagement instead of a misleading
                 # "no active engagement" banner.
                 db_path = getattr(store, "db_path", None)
@@ -2521,7 +2521,7 @@ def create_app() -> FastAPI:
             eng = store.update_engagement_details(
                 client=client, statement_of_work=sow, tester=tester
             )
-        except Exception as e:  # noqa: BLE001 — surface the failure to the UI
+        except Exception as e:  # noqa: BLE001 - surface the failure to the UI
             logger.warning("Engagement details update failed: %s", e)
             raise HTTPException(500, "Could not update engagement details")
         logger.info(
@@ -2570,13 +2570,13 @@ def create_app() -> FastAPI:
                         "active": name == active,
                         "updated": mtime,
                     })
-                except Exception:  # noqa: BLE001 — skip unreadable/locked DBs
+                except Exception:  # noqa: BLE001 - skip unreadable/locked DBs
                     logger.debug("suppressed non-fatal exception", exc_info=True)
                     continue
         # A real, user-chosen engagement may not have a DB yet (switched to but
-        # not scanned) — surface it so the switcher shows a consistent selection.
+        # not scanned), surface it so the switcher shows a consistent selection.
         # But NEVER invent the bare "default" fallback: it isn't a real
-        # engagement, and its phantom "default — empty" row is exactly the one a
+        # engagement, and its phantom "default, empty" row is exactly the one a
         # fresh, never-scanned install could never get rid of.
         if active not in seen and active != "default":
             out.insert(0, {"name": active, "display_name": active,
@@ -2608,7 +2608,7 @@ def create_app() -> FastAPI:
         name = str(body.get("name", "")).strip()
         if not name:
             raise HTTPException(400, "name is required")
-        # The name becomes a DB filename — reject traversal before any file op.
+        # The name becomes a DB filename, reject traversal before any file op.
         _validate_http_engagement(name)
         if name == "default":
             raise HTTPException(400, "'default' is reserved and cannot be used as a name")
@@ -2633,7 +2633,7 @@ def create_app() -> FastAPI:
             eng = store.create_engagement(
                 name, client=client, statement_of_work=sow, tester=tester
             )
-        except Exception as e:  # noqa: BLE001 — surface the failure to the UI
+        except Exception as e:  # noqa: BLE001 - surface the failure to the UI
             logger.warning("Engagement create failed for '%s': %s", name, e)
             raise HTTPException(500, "Could not create engagement")
 
@@ -2660,7 +2660,7 @@ def create_app() -> FastAPI:
         if not name:
             raise HTTPException(400, "name is required")
         # This name is persisted to the pointer file and later becomes a DB
-        # filename — block traversal before it can poison the resolver.
+        # filename, block traversal before it can poison the resolver.
         _validate_http_engagement(name)
         _set_active_engagement(name)
         return {"ok": True, "active": name}
@@ -2685,7 +2685,7 @@ def create_app() -> FastAPI:
         from heaven.config import get_config
         from heaven.engagement import DEMO_DB_NAME, EngagementStore
 
-        # The name becomes a DB filename — reject traversal before any file op.
+        # The name becomes a DB filename, reject traversal before any file op.
         _validate_http_engagement(name)
         eng_dir = get_config().data_dir / "engagements"
         db = eng_dir / f"{name}.db"
@@ -2701,7 +2701,7 @@ def create_app() -> FastAPI:
             from heaven import trash
             result = trash.trash_engagement(name, by=user.username)
             if result.get("permanent"):
-                permanently = True  # empty engagement — hard-deleted, not binned
+                permanently = True  # empty engagement, hard-deleted, not binned
             else:
                 trash_id = result.get("id")
 
@@ -2716,7 +2716,7 @@ def create_app() -> FastAPI:
                     continue
                 try:
                     findings = EngagementStore(other).stats().get("total_findings", 0)
-                except Exception:  # noqa: BLE001 — skip unreadable/locked DBs
+                except Exception:  # noqa: BLE001 - skip unreadable/locked DBs
                     logger.debug("suppressed non-fatal exception", exc_info=True)
                     continue
                 if findings <= 0:
@@ -2756,7 +2756,7 @@ def create_app() -> FastAPI:
         from heaven.config import get_config
 
         new_name = str((body or {}).get("new_name", "")).strip()
-        # Both the current and the new name become DB *filenames* — reject
+        # Both the current and the new name become DB *filenames*, reject
         # traversal on either before any filesystem operation.
         _validate_http_engagement(name)
         _validate_http_engagement(new_name)
@@ -2765,7 +2765,7 @@ def create_app() -> FastAPI:
         if new_name == "default":
             raise HTTPException(400, "'default' is reserved and cannot be used as a name")
         if new_name == name:
-            # No-op rename — report success so the UI stays simple.
+            # No-op rename, report success so the UI stays simple.
             return {"ok": True, "renamed": {"from": name, "to": new_name},
                     "active": _resolve_engagement_name()}
 
@@ -2774,7 +2774,7 @@ def create_app() -> FastAPI:
         new_db = eng_dir / f"{new_name}.db"
         if not old_db.exists():
             raise HTTPException(404, "Engagement not found")
-        # A case-only rename targets the same file on a case-insensitive fs — that
+        # A case-only rename targets the same file on a case-insensitive fs, that
         # is allowed; only a genuinely different existing engagement is a clash.
         if new_db.exists() and not new_db.samefile(old_db):
             raise HTTPException(409, f"An engagement named '{new_name}' already exists")
@@ -2882,7 +2882,7 @@ def create_app() -> FastAPI:
         # no taxonomy) so a re-scan isn't needed to clear the blank rows.
         # Enrich each row from the knowledge base so the list carries the SAME
         # per-finding taxonomy and CVSS v4.0 / v3.1 scores + vectors the detail
-        # view and reports show — the list must never disagree with them.
+        # view and reports show, the list must never disagree with them.
         findings = [
             {**enrich_finding(f.__dict__), "confirmation": _confirmation_of(f.__dict__)}
             for f in results
@@ -3105,7 +3105,7 @@ def create_app() -> FastAPI:
         if not rows:
             raise HTTPException(404, "No findings to report for this engagement")
         # A finding triaged as a false positive is NOT part of the client
-        # deliverable — drop it from every export format so it never appears in
+        # deliverable, drop it from every export format so it never appears in
         # the report after the operator flags it.
         rows = [r for r in rows if (r.status or "").lower() != "false_positive"]
         if not rows:
@@ -3124,8 +3124,8 @@ def create_app() -> FastAPI:
                 "operator_notes": f.operator_notes, "evidence": f.evidence,
             }
             # Surface the real per-finding CVSS base score + vector (persisted in
-            # evidence) to the top level so EVERY export format — SARIF, Burp,
-            # JSON — carries the true score, not just the HTML/PDF resolver.
+            # evidence) to the top level so EVERY export format, SARIF, Burp,
+            # JSON, carries the true score, not just the HTML/PDF resolver.
             ev = f.evidence if isinstance(f.evidence, dict) else {}
             if ev.get("cvss_base") is not None:
                 d["cvss_base"] = ev["cvss_base"]
@@ -3153,7 +3153,7 @@ def create_app() -> FastAPI:
         # DNS enumeration (records + subdomains) for the report's DNS section.
         raw_dns = _collect_raw_dns(engagement)
         # Coverage caveats (a scanner that timed out or hit its soft budget) from
-        # the MOST RECENT scan only — coverage is per-run, so aggregating stale
+        # the MOST RECENT scan only, coverage is per-run, so aggregating stale
         # scans would mislead. Surfaced in the report's "Scan Coverage" section so
         # partial coverage on a slow host is disclosed, not silently hidden.
         raw_coverage: list = []
@@ -3166,7 +3166,7 @@ def create_app() -> FastAPI:
                                 if isinstance(c, dict)]
         # Honest leads (substantiated sub-confirmation observations) for the
         # report's "Leads for manual review" appendix. Never findings, never
-        # counted as such — the same channel the CLI export renders, so the
+        # counted as such, the same channel the CLI export renders, so the
         # Markdown deliverable is identical whichever surface produced it.
         raw_leads: list = []
         with contextlib.suppress(Exception):
@@ -3205,7 +3205,7 @@ def create_app() -> FastAPI:
                 tmp.close()
                 # strict=True → a real build error is raised (with its message)
                 # instead of silently falling back to an empty .pdf and the old,
-                # misleading "reportlab installed?" — reportlab is confirmed above.
+                # misleading "reportlab installed?", reportlab is confirmed above.
                 try:
                     PDFReportGenerator().generate(
                         {"engagement": eng_name, "vulnerabilities": findings,
@@ -3285,8 +3285,8 @@ def create_app() -> FastAPI:
 
         The AuthManager is in-memory, so for the env-backed admin account we also
         persist the new password to `.env` (HEAVEN_ADMIN_PASSWORD). That way the
-        change survives a server restart — `heaven serve` re-reads `.env` on boot
-        — instead of silently reverting to the old value or to admin/admin.
+        change survives a server restart, `heaven serve` re-reads `.env` on boot
+        instead of silently reverting to the old value or to admin/admin.
         """
         am = get_auth_manager()
         current = (body or {}).get("current_password", "")
@@ -3299,7 +3299,7 @@ def create_app() -> FastAPI:
             raise HTTPException(422, str(e))
 
         # Persist to .env for the env-backed admin account (the only one mapped
-        # to HEAVEN_ADMIN_PASSWORD). Never fail the change on a write error — the
+        # to HEAVEN_ADMIN_PASSWORD). Never fail the change on a write error, the
         # in-memory update already succeeded.
         persisted = False
         admin_username = os.environ.get("HEAVEN_ADMIN_USERNAME", "admin")
@@ -3318,12 +3318,12 @@ def create_app() -> FastAPI:
         return {"ok": True, "message": "Password changed", "persisted": persisted}
 
     # ══════════════════════════════════════════════════════════════════
-    # Settings — API keys & integrations (the web-UI Settings page)
+    # Settings, API keys & integrations (the web-UI Settings page)
     # ══════════════════════════════════════════════════════════════════
     # One catalog (heaven/settings_catalog.py) backs the CLI, the wizard and
     # this page. Writes land in .env + os.environ, so a key entered in the
     # browser is live immediately, survives a restart, and the next CLI command
-    # sees it too. Secrets are returned masked only — never in full.
+    # sees it too. Secrets are returned masked only, never in full.
 
     @app.get("/api/settings")
     async def get_settings(user: User = Depends(require_permission("config.modify"))):
@@ -3358,7 +3358,7 @@ def create_app() -> FastAPI:
 
         Confirms a provider/key/SDK are present *and* makes one tiny real
         completion, because "key present + SDK importable" is not the same as
-        "the model actually answers" — a wrong key, a retired model, or a
+        "the model actually answers", a wrong key, a retired model, or a
         provider-side block all pass the cheap check but return nothing. This is
         the difference between the Settings page saying "ready" and the AI
         features actually working.
@@ -3415,7 +3415,7 @@ def create_app() -> FastAPI:
                     "sample_results": None, "reason": f"error: {e}"}
 
     # ══════════════════════════════════════════════════════════════════
-    # Self-update — check for + apply a newer HEAVEN from the web app
+    # Self-update, check for + apply a newer HEAVEN from the web app
     # ══════════════════════════════════════════════════════════════════
     # Reuses the exact, unit-tested core behind `heaven update` (git-checkout
     # aware, fast-forward only, never overwrites uncommitted work). Detection is
@@ -3430,7 +3430,7 @@ def create_app() -> FastAPI:
 
         Adds ``current_version``, the auto-check preference, and ``can_apply``
         (a git checkout, not dirty, and no apply already running) so the UI knows
-        whether to offer 'Update now'. Never raises — a non-git install or an
+        whether to offer 'Update now'. Never raises, a non-git install or an
         offline remote returns an honest, non-error payload.
         """
         from heaven.cli import update as _upd
@@ -3447,7 +3447,7 @@ def create_app() -> FastAPI:
             }
         try:
             check = await asyncio.to_thread(_upd.check_for_update, root, fetch=fetch)
-        except Exception as e:  # noqa: BLE001 — status must never 500
+        except Exception as e:  # noqa: BLE001 - status must never 500
             return {"is_git": True, "available": False, "can_apply": False,
                     "web_apply_enabled": web_apply,
                     "error": f"update check failed: {e}",
@@ -3460,7 +3460,7 @@ def create_app() -> FastAPI:
         d["web_apply_enabled"] = web_apply
         # Only *genuine* uncommitted edits block a one-click apply. Machine
         # generated build artifacts the build itself rewrote (e.g. the npm
-        # lockfile — the phantom dirt a fresh install leaves) are reset and
+        # lockfile, the phantom dirt a fresh install leaves) are reset and
         # regenerated by the update, so they must not disable the button.
         d["can_apply"] = bool(
             web_apply
@@ -3476,17 +3476,17 @@ def create_app() -> FastAPI:
         """Apply the code update in the background (admin only).
 
         Fast-forwards the checkout to the fetched remote and reinstalls / rebuilds
-        only what changed — never a merge/rebase/reset, never overwriting
+        only what changed, never a merge/rebase/reset, never overwriting
         uncommitted work (``force`` auto-stashes non-destructively). Returns a
         ``job_id``; poll ``/api/update/apply/status`` for the live log. The server
-        keeps running the old code until it's restarted — the response says so.
+        keeps running the old code until it's restarted, the response says so.
         """
         from heaven.cli import update as _upd
         body = body or {}
         force = bool(body.get("force"))
         skip_ui = bool(body.get("skip_ui"))
         # Deploy-time kill switch (see _web_update_apply_enabled). Enforced here
-        # too — not only hidden in the UI — so bypassing the button can't apply.
+        # too, not only hidden in the UI, so bypassing the button can't apply.
         if not _web_update_apply_enabled():
             raise HTTPException(
                 403, "Applying updates from the web app is disabled on this server "
@@ -3536,7 +3536,7 @@ def create_app() -> FastAPI:
                          "to run the new code.")
                 else:
                     _log(f"⚠ {res.error or 'update did not apply'}")
-            except Exception as e:  # noqa: BLE001 — surface, never crash the worker
+            except Exception as e:  # noqa: BLE001 - surface, never crash the worker
                 _log(f"error: {e}")
                 _update_apply_state["ok"] = False
             finally:
@@ -3569,14 +3569,14 @@ def create_app() -> FastAPI:
     @app.get("/api/egress")
     async def egress_status(user: User = Depends(require_permission("config.modify"))):
         """Current egress mode, kill-switch, tool availability and (for
-        WireGuard) tunnel status — a synchronous snapshot, no network calls."""
+        WireGuard) tunnel status, a synchronous snapshot, no network calls."""
         from heaven.net import egress as _egress
         return _egress.status()
 
     @app.post("/api/egress/confirm")
     async def egress_confirm(user: User = Depends(require_permission("config.modify"))):
         """Fetch the apparent public IP *through* the active egress and compare
-        it to the direct baseline — the leak check. Reaches out to a public
+        it to the direct baseline, the leak check. Reaches out to a public
         IP-echo service, so it takes a few seconds."""
         from heaven.net import egress as _egress
         try:
@@ -3590,7 +3590,7 @@ def create_app() -> FastAPI:
     ):
         """Raise or drop the WireGuard tunnel. Body: ``{"action": "up"|"down"}``.
         Needs a configured ``HEAVEN_WG_CONFIG`` and root for ``wg-quick`` (via the
-        passwordless-sudo policy). Runs in a worker thread — wg-quick is blocking."""
+        passwordless-sudo policy). Runs in a worker thread, wg-quick is blocking."""
         from heaven.net import egress as _egress
         action = str((body or {}).get("action", "")).strip().lower()
         if action not in ("up", "down"):
@@ -3611,7 +3611,7 @@ def create_app() -> FastAPI:
         try:
             return local_llm.local_status(provider="local" if provider == "local" else "ollama",
                                           base_url=base)
-        except Exception as e:  # noqa: BLE001 — status must never 500
+        except Exception as e:  # noqa: BLE001 - status must never 500
             return {"provider": provider or "ollama", "installed": None,
                     "reachable": False, "host": "", "models": [],
                     "default_model": local_llm.DEFAULT_OLLAMA_MODEL, "recommended": [],
@@ -3642,7 +3642,7 @@ def create_app() -> FastAPI:
             info["workers"] = fleet_workers()
             info["scale_out"] = distributed_enabled()
             return info
-        except Exception as e:  # noqa: BLE001 — status must never 500
+        except Exception as e:  # noqa: BLE001 - status must never 500
             return {"tier": 0, "label": "deterministic", "available": False,
                     "enabled": False, "modes": [], "workers": 1,
                     "scale_out": False, "error": str(e)}
@@ -3747,7 +3747,7 @@ def create_app() -> FastAPI:
                 )
                 job["result"] = summary.to_dict()
                 job["status"] = "done"
-            except Exception as e:  # noqa: BLE001 — surface any failure to the UI
+            except Exception as e:  # noqa: BLE001 - surface any failure to the UI
                 job["error"] = _safe_error(f"fleet job {job_id} failed", e)
                 job["status"] = "error"
             finally:
@@ -3798,7 +3798,7 @@ def create_app() -> FastAPI:
         refresh: bool = False,
         user: User = Depends(require_permission("config.modify")),
     ):
-        """The model catalog for the Settings model picker — dynamic, not static.
+        """The model catalog for the Settings model picker, dynamic, not static.
 
         Per provider HEAVEN discovers the models the operator's key/endpoint will
         actually serve by querying that provider's live "list models" API, then
@@ -3807,7 +3807,7 @@ def create_app() -> FastAPI:
         Claude / GPT / Gemini / DeepSeek model and every locally-pulled Ollama tag,
         not just a hand-picked few. Live discovery only runs where it can succeed
         (a keyed cloud provider, or a keyless local runtime); otherwise the curated
-        list stands. Every failure degrades to curated — the picker is never empty,
+        list stands. Every failure degrades to curated, the picker is never empty,
         and a custom id is always allowed. `refresh=1` bypasses the short cache.
 
         Response per provider: {models:[{id,label,note,recommended?}], default,
@@ -3852,7 +3852,7 @@ def create_app() -> FastAPI:
         config via the same settings pipeline the CLI uses (so it's live
         everywhere and survives restart), resets the gateway, then makes one tiny
         real completion so the UI can confirm 'Local AI is live' rather than just
-        'saved'. Never installs or pulls here — pulls stream over the WS below.
+        'saved'. Never installs or pulls here, pulls stream over the WS below.
         """
         from heaven.ai import local_llm
         from heaven.settings_catalog import apply_settings
@@ -3894,17 +3894,33 @@ def create_app() -> FastAPI:
                         "reason": (f"live reply in {resp.latency_ms:.0f}ms" if resp.ok()
                                    else (resp.error or "empty response")),
                         "latency_ms": resp.latency_ms}
-        except Exception as e:  # noqa: BLE001 — a failed test must not fail the save
+        except Exception as e:  # noqa: BLE001 - a failed test must not fail the save
             test = {"available": False, "reason": f"error: {e}"}
         provider_for_status = "local" if provider == "local" else "ollama"
         base = updates.get("HEAVEN_LLM_BASE_URL", "")
         return {"ok": True, "provider": provider, "model": model, "test": test,
                 "status": local_llm.local_status(provider=provider_for_status, base_url=base)}
 
+    @app.post("/api/ai/local/start")
+    async def ai_local_start(user: User = Depends(require_permission("config.modify"))):
+        """Start the local Ollama server from the Settings wizard, no terminal.
+
+        Best-effort: spawns `ollama serve` detached and waits until it answers, so
+        "installed but not running" becomes "ready" with one click. Returns the fresh
+        local status. Never installs anything; when Ollama isn't installed or can't be
+        started, ``started`` is False and the UI keeps the copy-paste fallback. The
+        blocking start runs off the event loop and never 500s."""
+        from heaven.ai import local_llm
+        try:
+            started = await asyncio.to_thread(local_llm.start_ollama_server)
+        except Exception as e:  # noqa: BLE001 - must never 500
+            return {"started": False, "error": str(e), "status": local_llm.local_status()}
+        return {"started": bool(started), "status": local_llm.local_status()}
+
     @app.websocket("/api/ai/local/pull")
     async def ai_local_pull(websocket: WebSocket, token: Optional[str] = Query(None)):
         """Stream an Ollama model pull to the Settings wizard so a user can get a
-        local model entirely from the browser — no terminal.
+        local model entirely from the browser, no terminal.
 
         Auth via `token` query param (browsers can't set WS headers). Client sends
         {model}; server relays Ollama's native streaming ``/api/pull`` as
@@ -3963,7 +3979,7 @@ def create_app() -> FastAPI:
                     "type": "error",
                     "error": f"Ollama not reachable at {host}: is it running? "
                              "(open the Ollama app, or run `ollama serve`)"})
-        except Exception as e:  # noqa: BLE001 — never crash the socket worker
+        except Exception as e:  # noqa: BLE001 - never crash the socket worker
             with contextlib.suppress(Exception):
                 await websocket.send_json({"type": "error",
                                            "error": _ws_error("model pull failed", e)})
@@ -3973,7 +3989,7 @@ def create_app() -> FastAPI:
             await websocket.close()
 
     # ══════════════════════════════════════════════════════════════════
-    # AI security assistant (chatbot) — local or cloud, engagement-grounded
+    # AI security assistant (chatbot), local or cloud, engagement-grounded
     # ══════════════════════════════════════════════════════════════════
 
     @app.post("/api/chat")
@@ -4052,7 +4068,7 @@ def create_app() -> FastAPI:
                 await websocket.send_json({"type": "delta", "text": piece})
         except WebSocketDisconnect:
             return
-        except Exception as e:  # noqa: BLE001 — never crash the socket worker
+        except Exception as e:  # noqa: BLE001 - never crash the socket worker
             with contextlib.suppress(Exception):
                 await websocket.send_json({"type": "error",
                                            "error": _ws_error("assistant stream failed", e)})
@@ -4061,7 +4077,7 @@ def create_app() -> FastAPI:
             await websocket.close()
 
     # ══════════════════════════════════════════════════════════════════
-    # "Fix this first" — highest-risk findings + remediation
+    # "Fix this first", highest-risk findings + remediation
     # ══════════════════════════════════════════════════════════════════
 
     @app.get("/api/engagement/top-findings")
@@ -4069,7 +4085,7 @@ def create_app() -> FastAPI:
         limit: int = Query(5, ge=1, le=25),
         user: User = Depends(require_permission("vuln.view")),
     ):
-        """The 'fix this first' list — findings ranked by risk_score (then
+        """The 'fix this first' list, findings ranked by risk_score (then
         severity), each with a one-line remediation so an operator knows the
         highest-impact next action at a glance."""
         from heaven.devsecops.vuln_kb import component_remediation
@@ -4115,16 +4131,16 @@ def create_app() -> FastAPI:
         return {"findings": top, "total": len(results)}
 
     # ══════════════════════════════════════════════════════════════════
-    # System health — the web-UI equivalent of `heaven doctor`
+    # System health, the web-UI equivalent of `heaven doctor`
     # ══════════════════════════════════════════════════════════════════
 
     @app.get("/api/system/health")
     async def system_health(user: User = Depends(require_permission("scan.view"))):
-        """Web-UI System Health — mirrors `heaven doctor`.
+        """Web-UI System Health, mirrors `heaven doctor`.
 
         Reports external tools (with install hints), optional integrations, which
         API keys are configured (masked), Python module health, and actionable
-        next steps — so an operator can see at a glance whether a capability is
+        next steps, so an operator can see at a glance whether a capability is
         missing vs. genuinely broken.
         """
         from heaven.cli.status import _collect_status, _next_steps
@@ -4145,7 +4161,7 @@ def create_app() -> FastAPI:
                 "hint": "" if present else install_hint(spec),
             })
         report["tools"] = tools
-        # The one command that installs every missing tool at once — surfaced as
+        # The one command that installs every missing tool at once, surfaced as
         # a copy-paste call-to-action in the System-Health panel.
         report["install_command"] = "heaven install-tools"
         report["tools_missing"] = sum(1 for t in tools if not t["present"])
@@ -4158,7 +4174,7 @@ def create_app() -> FastAPI:
         return report
 
     # ══════════════════════════════════════════════════════════════════
-    # Demo / sample data — "Load sample data" button on a fresh install
+    # Demo / sample data, "Load sample data" button on a fresh install
     # ══════════════════════════════════════════════════════════════════
 
     @app.post("/api/demo/seed")
@@ -4172,7 +4188,7 @@ def create_app() -> FastAPI:
         """
         from heaven.demo import seed_demo
         from heaven.engagement import DEMO_DB_NAME
-        # Sample data goes into its OWN engagement DB and we switch to it — never
+        # Sample data goes into its OWN engagement DB and we switch to it, never
         # into a real engagement (which used to leave a stray "demo (sample data)"
         # row behind that then leaked into the dashboard label + report filename).
         store = _engagement_store_factory(DEMO_DB_NAME)
@@ -4188,7 +4204,7 @@ def create_app() -> FastAPI:
 
         Streams realistic phase progress through ``active_scans`` (so the Scans
         page shows it run live, like a real scan), then lands the sample findings
-        under its own scan id. Offline and safe — nothing is sent to any target.
+        under its own scan id. Offline and safe, nothing is sent to any target.
         """
         scan_id = f"demo-scan-{uuid.uuid4().hex[:8]}"
         now = datetime.now(timezone.utc).isoformat()
@@ -4208,7 +4224,7 @@ def create_app() -> FastAPI:
         async def _run() -> None:
             from heaven.demo import insert_findings
             from heaven.engagement import DEMO_DB_NAME
-            # Dedicated demo engagement — see seed_demo_data above.
+            # Dedicated demo engagement, see seed_demo_data above.
             store = _engagement_store_factory(DEMO_DB_NAME)
             _set_active_engagement(DEMO_DB_NAME)
             try:
@@ -4242,10 +4258,10 @@ def create_app() -> FastAPI:
         return {"ok": True, "scan_id": scan_id, "message": "Demo scan started"}
 
     # ══════════════════════════════════════════════════════════════════
-    # New API surface — exposes the publication-gap features to the UI
+    # New API surface, exposes the publication-gap features to the UI
     # ══════════════════════════════════════════════════════════════════
 
-    # ── Gap 8: Reproducibility — replay a completed scan ──
+    # ── Gap 8: Reproducibility, replay a completed scan ──
 
     @app.post("/api/scans/{scan_id}/replay")
     async def replay_scan(
@@ -4269,7 +4285,7 @@ def create_app() -> FastAPI:
         body = await _json_object(request)
         engagement = body.get("engagement")
         new_engagement = body.get("new_engagement", "")
-        # Both become DB filenames — reject traversal. (`engagement` also flows
+        # Both become DB filenames, reject traversal. (`engagement` also flows
         # through the factory guard, but validate here for a clean 400.)
         _validate_http_engagement(engagement)
         _validate_http_engagement(new_engagement or None)
@@ -4339,7 +4355,7 @@ def create_app() -> FastAPI:
             lambda _t: _scan_tasks_by_id.pop(orch.scan_id, None))
         return {"new_scan_id": orch.scan_id, "replayed_from": target_scan["id"], "seed": seed}
 
-    # ── Gap 4: Exploitation proof — actively confirm a finding ──
+    # ── Gap 4: Exploitation proof, actively confirm a finding ──
 
     @app.post("/api/findings/{finding_id}/prove")
     async def prove_finding_endpoint(
@@ -4350,10 +4366,10 @@ def create_app() -> FastAPI:
     ):
         """Actively confirm one finding via the unified confirmation dispatcher.
 
-        Runs the best available SAFE, read-only proof for the finding's class —
+        Runs the best available SAFE, read-only proof for the finding's class,
         an exploitation canary (injection), a behavioural CVE probe, an HTTP
         re-check (headers / exposed file / CORS / redirect / directory listing),
-        a fresh TLS handshake, or a TCP-reachability connect — and returns a
+        a fresh TLS handshake, or a TCP-reachability connect, and returns a
         structured, honest verdict (see ``heaven.vulnscan.confirm``). A class with
         no safe automated proof returns ``not_applicable`` with a manual next step
         rather than a misleading "not proven".
@@ -4434,7 +4450,7 @@ def create_app() -> FastAPI:
         # generate_patch_with_source() makes a BLOCKING LLM call. Running it
         # directly in this async endpoint would freeze the entire uvicorn event
         # loop for the whole call (so a slow AI provider makes every page hang,
-        # not just this request). Offload to a worker thread — the AI agent
+        # not just this request). Offload to a worker thread, the AI agent
         # endpoints already do this via acomplete().
         text, used_ai = await asyncio.to_thread(
             engine.generate_patch_with_source, finding_dict,
@@ -4468,7 +4484,7 @@ def create_app() -> FastAPI:
                 "Content-Disposition": 'attachment; filename="heaven-sbom.json"'})
         return doc
 
-    # ── Gap 6: Agentic AI — manual triggers ──
+    # ── Gap 6: Agentic AI, manual triggers ──
 
     @app.post("/api/ai/{kind}/run")
     async def run_ai_layer(
@@ -4529,7 +4545,7 @@ def create_app() -> FastAPI:
                                         "verdict." if reason == "no_llm" else
                                         "The LLM review layer is unavailable on this "
                                         "server.")}
-                # An operator asked for a verdict on THIS finding — force the review
+                # An operator asked for a verdict on THIS finding, force the review
                 # regardless of the borderline band (which only governs the
                 # automatic bulk pass), so a high/low-confidence finding still gets
                 # a second opinion instead of a misleading "unavailable".
@@ -4537,7 +4553,7 @@ def create_app() -> FastAPI:
                 if verdict is None:
                     # Surface the ACTUAL provider reason (rate limit, 503
                     # overload, timeout, empty response) so the operator can tell
-                    # a transient hiccup from a misconfiguration — a generic "no
+                    # a transient hiccup from a misconfiguration, a generic "no
                     # usable verdict" left them guessing.
                     detail = getattr(reviewer, "last_error", None) or ""
                     transient = any(
@@ -4577,7 +4593,7 @@ def create_app() -> FastAPI:
 
         raise HTTPException(400, f"unknown AI layer kind: {kind!r}")
 
-    # ── Gap 5: Post-exploitation triggers (admin only — destructive) ──
+    # ── Gap 5: Post-exploitation triggers (admin only, destructive) ──
 
     @app.post("/api/postex/{module}/run")
     async def run_postex(
@@ -4596,7 +4612,7 @@ def create_app() -> FastAPI:
           bloodhound: {"domain": "...", "dc_host": "...", "username": "...", "password": "..."}
           cred-reuse: {"credentials": [["u","p"], ...], "targets": [["h", port, "ssh"], ...]}
 
-        These all require explicit authorization — admin permission is the gate.
+        These all require explicit authorization, admin permission is the gate.
         Output is returned synchronously for now (long-running modules log progress).
         Secrets harvested by loot/full are redacted in the response.
         """
@@ -4693,7 +4709,7 @@ def create_app() -> FastAPI:
 
         raise HTTPException(400, f"unknown postex module: {module!r}")
 
-    # ── Active exploitation (admin only — confirms real RCE) ──
+    # ── Active exploitation (admin only, confirms real RCE) ──
 
     @app.get("/api/exploit/list")
     async def list_exploit_modules(
@@ -4748,7 +4764,7 @@ def create_app() -> FastAPI:
         except Exception as e:
             raise _server_error("exploitation failed", e)
 
-    # ── Offline artifact analysis (forensics — authorized files only) ──
+    # ── Offline artifact analysis (forensics, authorized files only) ──
 
     @app.post("/api/analyze/decode")
     async def analyze_decode(
@@ -4774,7 +4790,7 @@ def create_app() -> FastAPI:
     ):
         """Analyze an offline artifact (pcap/binary/firmware/apk/image/hash file)
         and return findings. The file is written to a private temp path, analyzed,
-        then deleted — nothing is persisted.
+        then deleted, nothing is persisted.
 
         Two request shapes are accepted:
 
@@ -4801,7 +4817,7 @@ def create_app() -> FastAPI:
         from heaven.forensics.dispatch import analyze_artifact, detect_kind
 
         # First gather the metadata (filename/kind) and the raw source, so the temp
-        # file can carry the original extension — detect_kind uses it for the
+        # file can carry the original extension, detect_kind uses it for the
         # extension-only types (e.g. a firmware .bin with no filesystem signature).
         multipart = ctype.startswith("multipart/form-data")
         upload_reader: Any = None
@@ -4916,7 +4932,7 @@ def create_app() -> FastAPI:
         return {"filename": f"heaven-{kind}-{safe}.{ext}",
                 "mimetype": mimetype, "content": content, "encoding": "utf-8"}
 
-    # ── Network pivoting (admin only — tunnels into networks behind a foothold) ──
+    # ── Network pivoting (admin only, tunnels into networks behind a foothold) ──
 
     @app.post("/api/pivot/run")
     async def run_pivot_endpoint(
@@ -5018,7 +5034,7 @@ def create_app() -> FastAPI:
         (automated / partial / manual) with summary counts computed from the
         rows. On top of that, the active engagement's real findings are joined
         in: a row is marked ``exercised`` when the detector it names actually
-        produced a finding in this engagement — so the page reflects what THIS
+        produced a finding in this engagement, so the page reflects what THIS
         assessment covered, not just a static reference. ``docs`` (raw markdown)
         is retained for backward compatibility.
         """
@@ -5067,8 +5083,8 @@ def create_app() -> FastAPI:
     ):
         """Download ONE standard's live coverage matrix as a report.
 
-        Renders the same overlaid coverage the Methodology page shows — every
-        test row, its status, and the concrete findings that exercised it — for a
+        Renders the same overlaid coverage the Methodology page shows, every
+        test row, its status, and the concrete findings that exercised it, for a
         single standard (a doc stem, e.g. ``owasp_testing_guide`` / ``iso_27001``)
         in html / markdown / json. Reuses ``heaven.methodology`` so CLI, page and
         this download never diverge.
@@ -5147,7 +5163,7 @@ def create_app() -> FastAPI:
         """(engagement_name, enriched findings) for the compliance overlay.
 
         Findings are enriched (CWE / OWASP) so the control mapping has the same
-        grounding the report export uses, and false-positives are excluded — a
+        grounding the report export uses, and false-positives are excluded, a
         control-coverage view must reflect the real, reportable findings.
         """
         from heaven.devsecops.vuln_kb import enrich_finding
@@ -5180,7 +5196,7 @@ def create_app() -> FastAPI:
         engagement: Optional[str] = None,
         user: User = Depends(require_permission("report.view")),
     ):
-        """Live control-coverage overlay for ONE framework — the data behind the
+        """Live control-coverage overlay for ONE framework, the data behind the
         interactive Compliance page (the control analogue of ``/api/methodology``).
 
         Every control lists the distinct engagement findings that provide evidence
@@ -5202,7 +5218,7 @@ def create_app() -> FastAPI:
         user: User = Depends(require_permission("report.view")),
     ):
         """Download ONE framework's live control-coverage matrix as a deliverable
-        (html / markdown / json / pdf) — mirrors ``/api/methodology/export``."""
+        (html / markdown / json / pdf), mirrors ``/api/methodology/export``."""
         from fastapi import Response
         from heaven.devsecops import compliance_frameworks as _cf
         if not _cf.is_compliance_framework(framework):
@@ -5250,8 +5266,8 @@ def create_app() -> FastAPI:
         Surfaces all tiers present on disk (always-on native web + API, and the
         live DVWA / Metasploitable-2 runs once an operator has produced them), in
         display order, plus the "primary" tier spread at the top level for the
-        pre-tiers UI. A washout — a failed run where the target was down, so
-        precision AND recall are both 0% — is never surfaced.
+        pre-tiers UI. A washout, a failed run where the target was down, so
+        precision AND recall are both 0%, is never surfaced.
         """
         reports = Path(__file__).parent.parent.parent / "tests" / "benchmarks" / "reports"
         return _benchmark_response(_collect_benchmark_tiers(reports))
@@ -5264,15 +5280,15 @@ def create_app() -> FastAPI:
 
         Backs the Benchmark page's "Re-run" button so a web-only operator gets
         genuinely current precision / recall / F1 without shelling into the
-        server — it runs the exact in-process reproductions ``heaven benchmark``
+        server, it runs the exact in-process reproductions ``heaven benchmark``
         uses for the web and API tiers. Needs the benchmark extras (flask / bs4 /
         aiohttp / pyyaml); if they're missing it returns a clear 503 and the page
         keeps showing the last cached reports. The runs are CPU-bound and
-        self-contained (~1–20 s), so they execute off the event loop.
+        self-contained (~1-20 s), so they execute off the event loop.
         """
         # The native runners live under tests/ (shipped with the source tree but
         # not importable unless the repo root is on sys.path). Derive the root
-        # from this module so it works regardless of the server's cwd — memory
+        # from this module so it works regardless of the server's cwd, memory
         # notes `heaven serve` is often launched from outside the repo.
         repo_root = Path(__file__).parent.parent.parent
         if str(repo_root) not in sys.path:
@@ -5280,7 +5296,7 @@ def create_app() -> FastAPI:
         try:
             from tests.benchmarks.native.api_runner import run_api_benchmark
             from tests.benchmarks.native.runner import run_native_benchmark
-        except Exception as e:  # noqa: BLE001 — missing optional benchmark deps
+        except Exception as e:  # noqa: BLE001 - missing optional benchmark deps
             raise HTTPException(
                 503,
                 "Benchmark runner unavailable, install the benchmark extras "
@@ -5289,7 +5305,7 @@ def create_app() -> FastAPI:
         try:
             web_run = await asyncio.to_thread(run_native_benchmark, write_report=True)
             api_run = await asyncio.to_thread(run_api_benchmark, write_report=True)
-        except Exception as e:  # noqa: BLE001 — surface the failure to the UI
+        except Exception as e:  # noqa: BLE001 - surface the failure to the UI
             logger.exception("Native benchmark run failed")
             raise _server_error("Benchmark run failed", e)
 
@@ -5309,7 +5325,7 @@ def create_app() -> FastAPI:
         return _benchmark_response(tiers)
 
     # ══════════════════════════════════════════════════════════════════
-    # CLI ↔ API sync — every backend capability has a UI-reachable route
+    # CLI ↔ API sync, every backend capability has a UI-reachable route
     # ══════════════════════════════════════════════════════════════════
 
     # ── Autonomous loop (heaven autonomous equivalent) ──
@@ -5378,7 +5394,7 @@ def create_app() -> FastAPI:
 
         def _on_iteration(item: dict) -> None:
             # Called synchronously from run_autonomous (same event loop) after each
-            # iteration — record it and fan it out to live WebSocket subscribers.
+            # iteration, record it and fan it out to live WebSocket subscribers.
             job["progress"].append(item)
             _autonomous_broadcast(job_id, {"type": "iteration", "data": item})
 
@@ -5397,7 +5413,7 @@ def create_app() -> FastAPI:
                 )
                 job["result"] = summary.to_dict()
                 job["status"] = "done"
-            except Exception as e:  # noqa: BLE001 — surface any failure to the UI
+            except Exception as e:  # noqa: BLE001 - surface any failure to the UI
                 job["error"] = _safe_error(f"autonomous job {job_id} failed", e)
                 job["status"] = "error"
             finally:
@@ -5455,7 +5471,7 @@ def create_app() -> FastAPI:
     async def watch_channels(user: User = Depends(require_permission("scan.view"))):
         """Which outgoing alert channels are actually configured (env-driven).
 
-        Drives the Watch page's channel tiles honestly — a channel shows
+        Drives the Watch page's channel tiles honestly, a channel shows
         "active" only when its env vars are set, not just because the page
         loaded.
         """
@@ -5488,7 +5504,7 @@ def create_app() -> FastAPI:
         per-iteration progress; POST /api/watch/jobs/{id}/stop to end it early.
 
         A web-launched watch is BOUNDED (max_iterations 1..500, interval
-        15s..24h) so a browser click can't spawn an unkillable infinite loop —
+        15s..24h) so a browser click can't spawn an unkillable infinite loop,
         the CLI (`heaven watch`) remains the tool for a truly endless monitor.
         """
         from heaven.cli._helpers import _engagement_db_path
@@ -5603,7 +5619,7 @@ def create_app() -> FastAPI:
                 job["ended_at"] = time.time()
                 _watch_broadcast(job_id, {"type": "done", "job": job})
                 raise
-            except Exception as e:  # noqa: BLE001 — surface any failure to the UI
+            except Exception as e:  # noqa: BLE001 - surface any failure to the UI
                 job["error"] = _safe_error(f"watch job {job_id} failed", e)
                 job["status"] = "error"
             finally:
@@ -5683,7 +5699,7 @@ def create_app() -> FastAPI:
         report = await grade_engagement(store, use_llm=use_llm)
         return report.to_dict()
 
-    # ── Lateral movement (no CLI equivalent yet — admin-gated) ──
+    # ── Lateral movement (no CLI equivalent yet, admin-gated) ──
     @app.post("/api/lateral/run")
     async def lateral_run(
         request: Request,
@@ -5812,7 +5828,7 @@ def create_app() -> FastAPI:
         # engagement active, exactly like the pentest scan endpoint does: the
         # Findings page and dashboard always read the *active* engagement, so
         # without this the run would persist into one store while every reader
-        # looked at another — the "I scanned SAST but Findings is empty" bug.
+        # looked at another, the "I scanned SAST but Findings is empty" bug.
         engagement = _validate_http_engagement(body.get("engagement")) or _get_active_engagement()
         if engagement and result.success:
             import uuid as _uuid
@@ -5901,7 +5917,7 @@ def create_app() -> FastAPI:
         Body JSON: {"target": "example.com", "names": ["codename"],
                     "providers": ["s3","gcs","azure"], "limit": 60,
                     "engagement": "name"}
-        No cloud credentials are used — bucket names are guessed from the target
+        No cloud credentials are used, bucket names are guessed from the target
         and each provider's response is parsed to prove listability.
         """
         try:
@@ -6032,7 +6048,7 @@ def create_app() -> FastAPI:
         """Remediation-retest posture for a re-scan vs. a baseline scan.
 
         Returns the remediation rate and the Fixed / Still-open / Reintroduced /
-        Newly-introduced counts plus the bucketed diff — the data behind the
+        Newly-introduced counts plus the bucketed diff, the data behind the
         client-facing retest report.
         """
         try:
@@ -6188,7 +6204,7 @@ def create_app() -> FastAPI:
     ws_handler.setFormatter(logging.Formatter("%(message)s"))
     logging.getLogger("heaven").addHandler(ws_handler)
 
-    # ── API fallback — must sit AFTER every real API route and BEFORE the SPA
+    # ── API fallback, must sit AFTER every real API route and BEFORE the SPA
     # static mount below. A StaticFiles mount at "/" full-matches every path for
     # every method, so without this guard any /api/* request that no route above
     # claimed gets swallowed by the static server and comes back as a bare 404
@@ -6319,7 +6335,7 @@ def _parse_cookie_header(raw: str) -> dict[str, str]:
 
 
 def _auth_base_url(req: ScanRequest) -> str:
-    """Pick the base URL a form login should target — the first http(s) target,
+    """Pick the base URL a form login should target, the first http(s) target,
     falling back to the first target (http-prefixed) or localhost."""
     cands = [str(c).strip() for c in (list(req.urls) + list(req.targets)) if str(c).strip()]
     for c in cands:
@@ -6341,7 +6357,7 @@ async def _setup_scan_auth(req: ScanRequest) -> list[str]:
     second, lower-privilege identity for the access-control differential.
 
     Sessions are process-wide singletons, so the caller MUST clear them in a
-    ``finally`` (``_clear_scan_auth``) — otherwise one scan's credentials leak
+    ``finally`` (``_clear_scan_auth``), otherwise one scan's credentials leak
     into the next. Raises ``ValueError`` on a login failure so the caller can
     fail the scan visibly instead of silently scanning unauthenticated.
     """
@@ -6396,14 +6412,14 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
 
     When ``resume`` is True the scan already exists in the store: its checkpoints
     are replayed (``build_full_scan(resume_scan_id=...)`` skips completed tasks)
-    and the existing row is kept — so an interrupted scan continues instead of
+    and the existing row is kept, so an interrupted scan continues instead of
     starting over.
     """
     active_scans[scan_id]["status"] = "running"
     active_scans[scan_id]["progress_pct"] = 0
 
     # Build the target dict once, up front, so it is available both for the
-    # dispatch (build_full_scan) and for the persisted config — and survives a
+    # dispatch (build_full_scan) and for the persisted config, and survives a
     # store-open failure below. Resolving the stealth level here (int 1-4 → name)
     # means the operator's stealth choice is what gets persisted and replayed.
     stealth_name = _resolve_stealth_name(req.stealth_level)
@@ -6424,7 +6440,7 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
         or str(req.mode or req.scan_type or "").lower() == "exploit",
     }
 
-    # Engagement store — always open one (defaults to "default" engagement)
+    # Engagement store, always open one (defaults to "default" engagement)
     engagement_name = req.engagement or os.environ.get("HEAVEN_ENGAGEMENT") or "default"
     store = None
     try:
@@ -6432,7 +6448,7 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
         # Auto-create engagement record so the header/dashboard shows it
         store.create_engagement(name=engagement_name)
         # Name the scan after what it assesses (e.g. "app.example.com +2") so it's
-        # identifiable in the Scans list, dashboard and downloaded report — instead
+        # identifiable in the Scans list, dashboard and downloaded report, instead
         # of the generic default "HEAVEN Scan". An explicit non-default req.name wins.
         from heaven.engagement import scan_display_name
         _scan_mode = req.mode or req.scan_type or "web"
@@ -6443,7 +6459,7 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
         active_scans[scan_id]["name"] = _scan_name  # so the running (in-memory) scan shows it too
         # Persist a full, replayable config (targets incl. stealth level, mode,
         # and the active seed if any) so `heaven replay` / the replay endpoint
-        # reproduce this scan faithfully — previously web scans stored no config
+        # reproduce this scan faithfully, previously web scans stored no config
         # at all, so they were unreplayable and their stealth choice was lost.
         from heaven.utils.seeding import current_seed
         if resume:
@@ -6471,7 +6487,7 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
                 _kind = "host"
             try:
                 store.add_scope(_t, kind=_kind, notes="auto-added from scan")
-            except Exception:  # noqa: BLE001 — scope is best-effort, never block a scan
+            except Exception:  # noqa: BLE001 - scope is best-effort, never block a scan
                 logger.debug("suppressed non-fatal exception", exc_info=True)
     except Exception as e:
         logger.warning(f"Could not open engagement store '{engagement_name}': {e}")
@@ -6483,14 +6499,14 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
 
         # Honor the mode the operator picked in the web launcher so the scan
         # actually runs that mode's modules (previously every mode ran the full
-        # pipeline). Pass it explicitly — never mutate the shared config
+        # pipeline). Pass it explicitly, never mutate the shared config
         # singleton, or concurrent scans of different modes would race.
         try:
             _mode = ScanMode(req.mode or req.scan_type or "full")
         except ValueError:
             _mode = ScanMode.FULL
 
-        # Authenticated scanning — activate the operator-supplied session(s)
+        # Authenticated scanning, activate the operator-supplied session(s)
         # before building the pipeline so every scanner module (crawler, IDOR,
         # access-control audit) picks them up. A login failure raises here and
         # fails the scan visibly rather than silently scanning unauthenticated.
@@ -6535,7 +6551,7 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
 
             # Flush the LIVE finding set to the engagement store in real time.
             # This mirrors the finalizer (heaven/orchestrator.py :: run()) exactly
-            # — same source keys + dedup_findings + a store reconcile — so the live
+            #same source keys + dedup_findings + a store reconcile, so the live
             # count tracks the AUTHORITATIVE deduped + junk-dropped + FP-suppressed
             # set, not the raw candidate stream. Without this the store just
             # accumulated every raw candidate a completed task emitted, so the count
@@ -6543,7 +6559,7 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
             # collapsed back to the real ~66 when the final prune ran at completion.
             # By carrying each task's suppressed_findings into the same dedup, a
             # candidate is dropped the moment its validator emits the matching
-            # false-positive twin — the number converges as verdicts land instead of
+            # false-positive twin, the number converges as verdicts land instead of
             # snapping down at the very end.
             if store:
                 try:
@@ -6556,7 +6572,7 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
                                     "validated_findings", "suppressed_findings"):
                             union.extend(data.get(key, []) or [])
                     # A pure progress heartbeat (no task completed since the last
-                    # tick) adds no findings — skip the dedup/upsert/prune work.
+                    # tick) adds no findings, skip the dedup/upsert/prune work.
                     if len(union) != _live_reconcile["union_size"]:
                         _live_reconcile["union_size"] = len(union)
                         live = _dedup_findings(union)
@@ -6595,7 +6611,7 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
                 final_ids = {store.upsert_finding(scan_id, finding) for finding in findings}
                 # Reconcile the store to the FINAL authoritative set. The live
                 # progress flush above persists findings as they surface, but the
-                # final result is deduped + FP-suppressed — so drop any of this
+                # final result is deduped + FP-suppressed, so drop any of this
                 # scan's rows that aren't in the final set. Without this the store
                 # kept superseded/suppressed candidates the report had already
                 # dropped, so the engagement view, scan list and downloaded report
@@ -6632,7 +6648,7 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
                     # DNS enumeration (records + subdomains) for the Assets view's
                     # DNS section and the report's DNS Enumeration section.
                     "dns_records": result.get("dns_records", []),
-                    # Honest coverage caveats — a scanner that timed out or hit its
+                    # Honest coverage caveats, a scanner that timed out or hit its
                     # soft budget contributed partial/no findings; persist so the
                     # report and dashboard can disclose that coverage is incomplete
                     # rather than letting a throttled host look fully scanned.
@@ -6685,7 +6701,7 @@ async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool =
     except asyncio.CancelledError:
         # The operator cancelled this scan (delete_scan called task.cancel()).
         # CancelledError is a BaseException, so it bypasses the `except Exception`
-        # below — persist 'cancelled' here (not left stranded 'running') and
+        # below, persist 'cancelled' here (not left stranded 'running') and
         # re-raise so the task is properly torn down. Checkpoints are kept, so a
         # cancelled scan is still resumable.
         active_scans[scan_id]["status"] = "cancelled"

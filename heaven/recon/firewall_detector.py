@@ -1,10 +1,10 @@
 """
-HEAVEN — Perimeter Defense Detector
+HEAVEN: Perimeter Defense Detector
 
 Read-only heuristics that decide, from an *already-collected* scan result,
 whether a target sits behind a packet-filtering firewall, an active IDS/IPS
 that is rate-blocking the scanner, a slow-loris tarpit, or (for web targets) a
-Web Application Firewall — and, crucially, what to DO about it so the scan still
+Web Application Firewall, and, crucially, what to DO about it so the scan still
 yields findings.
 
 Why this exists
@@ -19,7 +19,7 @@ crossed. Either way the naive read is "0 open ports → nothing here", which is
 wrong: the services are there, the perimeter is just hiding them.
 
 This module turns that invisible failure into (a) an explicit, reported
-observation and (b) a signal the scanner acts on — a bounded evasion re-probe
+observation and (b) a signal the scanner acts on, a bounded evasion re-probe
 (fragmented packets, a trusted source port, slower timing) that routinely gets
 results back through a filtering firewall on an *authorized* test.
 
@@ -29,10 +29,10 @@ Design contract (matches the rest of HEAVEN)
   data another component already observed. Nothing here sends a packet, so it is
   safe to call unconditionally and trivial to unit-test.
 * **Conservative.** A verdict is emitted only when the evidence is unambiguous
-  (e.g. many ``filtered`` ports and almost no ``closed`` ones). A normal host —
-  where unopened ports come back ``closed`` (RST) — is classified ``none`` and
+  (e.g. many ``filtered`` ports and almost no ``closed`` ones). A normal host,
+  where unopened ports come back ``closed`` (RST), is classified ``none`` and
   produces no finding, so this never adds false positives to a clean scan.
-* **Honest.** Detecting a firewall is not "a vulnerability" — a firewall is good
+* **Honest.** Detecting a firewall is not "a vulnerability", a firewall is good
   security. The surfaced finding is informational; its value is telling the
   operator *why* results may be thin and exactly how to still get them.
 """
@@ -80,7 +80,7 @@ class PerimeterVerdict:
 
     @property
     def evasion_recommended(self) -> bool:
-        """True when a bounded evasion re-probe is worth attempting — i.e. the
+        """True when a bounded evasion re-probe is worth attempting, i.e. the
         perimeter is *actively hiding ports* (firewall/IPS), as opposed to a WAF
         (an HTTP-layer control the port scan already saw past) or a tarpit (where
         re-probing just wastes more time)."""
@@ -103,7 +103,7 @@ class PerimeterVerdict:
 # vendor → list of case-insensitive substrings that, if present in ANY response
 # header name/value (or a Set-Cookie / Server value), identify the WAF/CDN. Kept
 # deliberately specific so a bare "cloudflare" CDN header doesn't over-trigger on
-# unrelated infrastructure. Every match is a real, observed header — never a
+# unrelated infrastructure. Every match is a real, observed header, never a
 # guess. Sources: public WAF fingerprint corpora (wafw00f-style) trimmed to the
 # high-precision markers.
 _WAF_SIGNATURES: dict[str, tuple[str, ...]] = {
@@ -135,7 +135,7 @@ def waf_signature(
 ) -> tuple[str, list[str]]:
     """Identify a WAF/CDN in front of a web target from its response.
 
-    Returns ``(vendor, indicators)`` — ``("", [])`` when nothing matched. Purely
+    Returns ``(vendor, indicators)``, ``("", [])`` when nothing matched. Purely
     string-matching over headers the caller already fetched; sends nothing.
     """
     indicators: list[str] = []
@@ -209,7 +209,7 @@ def classify_perimeter(
         Per-open-port response times, used only for tarpit detection.
     blocking_trajectory
         True when the scanner observed ports answering early then connections
-        being dropped — the fingerprint of an IPS crossing a rate threshold.
+        being dropped, the fingerprint of an IPS crossing a rate threshold.
     http
         Optional ``(waf_vendor, indicators)`` from :func:`waf_signature`.
     """
@@ -220,7 +220,7 @@ def classify_perimeter(
         "closed": closed_count, "probed": probed, "reachable": reachable,
     }
 
-    # A host that returned nothing at all carries no perimeter signal — don't
+    # A host that returned nothing at all carries no perimeter signal, don't
     # guess (it may simply be down or fully closed to us).
     if not reachable and open_count == 0 and filtered_count == 0 and closed_count == 0:
         verdict.recommendation = (
@@ -230,7 +230,7 @@ def classify_perimeter(
         )
         return verdict
 
-    # 1) WAF (HTTP layer) — an explicit fingerprint wins for web targets. It does
+    # 1) WAF (HTTP layer), an explicit fingerprint wins for web targets. It does
     #    not hide ports, so it never blocks the port scan; it shapes web testing.
     if http:
         waf_vendor, waf_ind = http
@@ -249,7 +249,7 @@ def classify_perimeter(
             )
             return verdict
 
-    # 2) Active IPS — early success then drops. The strongest "your results are
+    # 2) Active IPS, early success then drops. The strongest "your results are
     #    being throttled" signal; slowing down is the fix.
     if blocking_trajectory:
         verdict.posture = POSTURE_IDS_IPS
@@ -267,7 +267,7 @@ def classify_perimeter(
         )
         return verdict
 
-    # 3) Tarpit — many "open" ports, uniformly very slow. Suspicious, not a win.
+    # 3) Tarpit, many "open" ports, uniformly very slow. Suspicious, not a win.
     rts = [t for t in (response_times_ms or []) if t and t > 0]
     if open_count >= 3 and len(rts) >= 3 and median(rts) >= _TARPIT_MEDIAN_MS:
         verdict.posture = POSTURE_TARPIT
@@ -284,7 +284,7 @@ def classify_perimeter(
         )
         return verdict
 
-    # 4) Packet-filtering firewall — many dropped (filtered) ports and almost no
+    # 4) Packet-filtering firewall, many dropped (filtered) ports and almost no
     #    RSTs. This is the classic internal-engagement blind spot.
     if (
         filtered_count >= _MIN_FILTERED_FOR_FIREWALL
@@ -310,7 +310,7 @@ def classify_perimeter(
         )
         return verdict
 
-    # Otherwise: a normal host (unopened ports came back closed/RST) — no defence
+    # Otherwise: a normal host (unopened ports came back closed/RST), no defence
     # inferred, no finding emitted.
     verdict.recommendation = "No perimeter filtering inferred (unopened ports refused normally)."
     return verdict
@@ -320,12 +320,12 @@ def classify_perimeter(
 def build_scan_completeness_findings(net_data: dict) -> list[dict]:
     """Emit an honest, informational finding when the network sweep was cut short.
 
-    ``scan_network`` returns ``hosts_timed_out`` — the number of hosts still in
+    ``scan_network`` returns ``hosts_timed_out``, the number of hosts still in
     flight when the deep-scan deadline fired (their ports were NOT fully
     enumerated). Left unsurfaced, this is exactly the "I toggled a full-port scan
     but only got a few ports" symptom: the scan silently returned partial results.
     Turning it into a visible observation means the operator always knows the port
-    list is incomplete and how to get a complete one — never a silent truncation.
+    list is incomplete and how to get a complete one, never a silent truncation.
     """
     if not isinstance(net_data, dict):
         return []
@@ -349,7 +349,7 @@ def build_scan_completeness_findings(net_data: dict) -> list[dict]:
             "slower stealth level more time still)."
         ),
         "confidence": 1.0,
-        # A statement about scan conditions, not an exploitable weakness — resolves
+        # A statement about scan conditions, not an exploitable weakness, resolves
         # to "Informational" and is ignored by the confirmed-only Overall Risk.
         "observation": True,
         "evidence": {
@@ -387,7 +387,7 @@ def build_perimeter_findings(net_data: dict) -> list[dict]:
             "title": f"Perimeter Defense Detected: {label}",
             "description": desc.strip(),
             "confidence": float(v.get("confidence") or 0.0),
-            # An observation about scan conditions, not an exploitable weakness —
+            # An observation about scan conditions, not an exploitable weakness,
             # confirmation_status resolves this to "Informational", and the
             # confirmed-only Overall Risk ignores it.
             "observation": True,

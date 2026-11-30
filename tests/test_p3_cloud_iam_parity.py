@@ -1,11 +1,11 @@
-"""P3 — Multi-cloud authenticated IAM/RBAC parity (GCP + Azure to match AWS).
+"""P3, Multi-cloud authenticated IAM/RBAC parity (GCP + Azure to match AWS).
 
 HEAVEN already audited the authenticated AWS identity. P3 brings GCP and Azure to
 parity:
 
-* **GCP** — reads the project IAM policy and flags public bindings
+* **GCP**, reads the project IAM policy and flags public bindings
   (allUsers/allAuthenticatedUsers) and primitive Owner/Editor grants;
-* **Azure** — reads subscription-scope RBAC and flags Owner / Contributor /
+* **Azure**, reads subscription-scope RBAC and flags Owner / Contributor /
   User Access Administrator assignments and legacy classic administrators.
 
 All read-only. The GCP path is exercised end-to-end with a monkeypatched google
@@ -73,7 +73,7 @@ def test_gcp_least_privilege_policy_is_silent():
 def _install_mock_google(monkeypatch, *, project, policy, sa_email=None):
     # The GCP SDK stack lives in the opt-in [cloud-gcp] extra, so it isn't present
     # in a plain `pip install -e ".[dev]"` (what CI does). Skip cleanly rather than
-    # erroring when it's absent — the test runs fully wherever the extra is
+    # erroring when it's absent, the test runs fully wherever the extra is
     # installed (a dev box, or a cloud-extras CI matrix).
     pytest.importorskip("google.auth")
     pytest.importorskip("googleapiclient.discovery")
@@ -93,7 +93,7 @@ def _install_mock_google(monkeypatch, *, project, policy, sa_email=None):
             return self._resp
 
     class _Projects:
-        def getIamPolicy(self, resource, body):  # noqa: N802 — mirrors google API
+        def getIamPolicy(self, resource, body):  # noqa: N802 - mirrors google API
             return _Req(policy)
 
     class _CRM:
@@ -201,7 +201,7 @@ def test_dispatcher_azure_without_sdk_is_graceful(monkeypatch):
 
 def test_dispatcher_azure_without_credentials_is_graceful(monkeypatch):
     # SDK present but no usable credentials: the token probe fails, so the audit
-    # degrades to authenticated=False with an honest reason — and never emits a
+    # degrades to authenticated=False with an honest reason, and never emits a
     # false "authenticated to Azure" finding (no overclaim). The azure SDK is in
     # the opt-in [cloud-azure] extra, so skip cleanly when it isn't installed
     # (CI's [dev] env) rather than erroring at import.

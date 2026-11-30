@@ -1,5 +1,5 @@
 """
-HEAVEN — Professional Penetration-Test Report Generator
+HEAVEN: Professional Penetration-Test Report Generator
 
 Produces a single self-contained, **print-ready** HTML report that doubles as a
 PDF: open it in any browser and use "Print → Save as PDF" (a button is built
@@ -60,7 +60,7 @@ _BRAND_EMERALD = "#12b981"  # HEAVEN emerald
 
 # The "Ascendant Aegis" mark, inlined so reports are fully self-contained (no
 # external asset). Kept in lock-step with heaven-ui/src/components/Logo.jsx and
-# heaven-ui/public/heaven-mark.svg. No blur filter — crisp for print/PDF.
+# heaven-ui/public/heaven-mark.svg. No blur filter, crisp for print/PDF.
 _LOGO_SVG = (
     "<svg width=\"58\" height=\"58\" viewBox=\"0 0 128 128\" fill=\"none\" "
     "xmlns=\"http://www.w3.org/2000/svg\" role=\"img\" aria-label=\"HEAVEN\">"
@@ -106,7 +106,7 @@ def _safe_href(url: Any) -> str:
     """
     raw = "" if url is None else str(url)
     # Browsers ignore leading and embedded ASCII whitespace / control bytes when
-    # resolving a scheme (so "java\tscript:alert(1)" still runs) — strip them
+    # resolving a scheme (so "java\tscript:alert(1)" still runs), strip them
     # before deciding, exactly as the parser would.
     probe = re.sub(r"[\x00-\x20]", "", raw).lower()
     m = re.match(r"^([a-z][a-z0-9+.\-]*):", probe)
@@ -167,7 +167,7 @@ def _short(text: Any, limit: int = 220) -> str:
 def _clip_sentence(text: Any, limit: int = 200) -> str:
     """Trim to a whole word within ``limit``, ending cleanly with a period.
 
-    Unlike :func:`_short`, this never appends an ellipsis — a roadmap step reads
+    Unlike :func:`_short`, this never appends an ellipsis, a roadmap step reads
     as a finished instruction, not a truncated fragment ("…apply a WAF rule
     targeting…" looked unprofessional). The complete remediation lives in the
     finding detail; the roadmap carries a concise, whole-sentence summary."""
@@ -212,7 +212,7 @@ def _sev_of(f: dict) -> str:
 
 
 def _conf_of(f: dict) -> str:
-    """Confirmation status label for a finding — 'Confirmed' or 'Potential'.
+    """Confirmation status label for a finding, 'Confirmed' or 'Potential'.
 
     Confirmed = proven by direct observation / active validation; Potential =
     inferred from a version banner or a heuristic indicator (never suppressed,
@@ -241,13 +241,13 @@ def _wrap_tables(body: str) -> str:
 class ComplianceReportGenerator:
 
     # vuln_type substring → (OWASP 2025 control id, name)
-    # Canonical OWASP Top 10 (2025) — always rendered in full so the report is
+    # Canonical OWASP Top 10 (2025), always rendered in full so the report is
     # a genuine coverage matrix (present vs not-observed), not just a list of hits.
     # Sourced from the single canon in ``frameworks.OWASP_2025`` so the report,
     # the coverage self-grade, the methodology page and the UI never diverge.
     OWASP_2025 = list(_fw.OWASP_2025)
 
-    # Canonical OWASP API Security Top 10 (2023) — the API-specific companion to
+    # Canonical OWASP API Security Top 10 (2023), the API-specific companion to
     # the web Top 10. API findings carry an ``owasp_api`` tag (set by the API
     # scanner) and are scored here, never double-counted in the web matrix.
     # Ids match ``coverage_grader.OWASP_API_2023`` so the report and the Coverage
@@ -270,11 +270,11 @@ class ComplianceReportGenerator:
     # silently dropped from the matrix.
     # Fallback vuln_type substring → (OWASP 2025 id, name). Ordered: the first
     # key that is a substring of the vuln_type/title wins, so more-specific keys
-    # (e.g. error-handling) precede broad ones. Values use the 2025 taxonomy —
+    # (e.g. error-handling) precede broad ones. Values use the 2025 taxonomy,
     # SSRF now lives under A01, component/supply-chain risk under A03, and
     # error-mishandling under the new A10.
     OWASP_MAP = {
-        # A10 Mishandling of Exceptional Conditions (new in 2025) — checked first
+        # A10 Mishandling of Exceptional Conditions (new in 2025), checked first
         # so a verbose-error / stack-trace leak isn't swallowed by A02.
         "verbose_error": ("A10:2025", "Mishandling of Exceptional Conditions"),
         "stack_trace": ("A10:2025", "Mishandling of Exceptional Conditions"),
@@ -292,7 +292,7 @@ class ComplianceReportGenerator:
         "cors": ("A01:2025", "Broken Access Control"),
         "csrf": ("A01:2025", "Broken Access Control"),
         "ssrf": ("A01:2025", "Broken Access Control"),
-        # A02 Security Misconfiguration (was A05:2021 — moved up to #2)
+        # A02 Security Misconfiguration (was A05:2021, moved up to #2)
         "xxe": ("A02:2025", "Security Misconfiguration"),
         "misconfig": ("A02:2025", "Security Misconfiguration"),
         "security_header": ("A02:2025", "Security Misconfiguration"),
@@ -390,7 +390,7 @@ class ComplianceReportGenerator:
         from heaven.devsecops.vuln_kb import enrich_finding
         meta = meta or {}
         # Enrich from the knowledge base so every rendered finding carries its
-        # description / remediation / CWE / OWASP / MITRE and — crucially — a
+        # description / remediation / CWE / OWASP / MITRE and, crucially, a
         # CVSS v4.0 and v3.1 base score + vector, never a blank cell. Idempotent,
         # so a finding already enriched upstream (the web export path) is
         # unaffected. This keeps the CLI report identical to the web/API output.
@@ -406,7 +406,7 @@ class ComplianceReportGenerator:
         # Two tallies: the full severity breakdown (every finding) and the
         # *confirmed-only* breakdown. Overall Risk is driven by confirmed
         # findings so that unauthenticated, version-based "potential" matches
-        # (which can't be proven from the outside) never inflate the headline —
+        # (which can't be proven from the outside) never inflate the headline,
         # yet every potential finding still appears in full below.
         counts = {k: 0 for k in SEVERITY_META}
         confirmed_counts = {k: 0 for k in SEVERITY_META}
@@ -435,7 +435,7 @@ class ComplianceReportGenerator:
             combo_dicts = _corr.get("combinations", [])
             attack_paths = _corr.get("attack_paths", [])
             remediation = _corr.get("remediation", {}) or {}
-        except Exception:  # noqa: BLE001 — a report must render even if this fails
+        except Exception:  # noqa: BLE001 - a report must render even if this fails
             combo_dicts = []
             attack_paths = []
             remediation = {}
@@ -475,7 +475,7 @@ class ComplianceReportGenerator:
             self._detailed_findings(ordered),
             self._owasp_coverage(findings),
         ]
-        # API / IoT / OT engagements are scored against their own frameworks —
+        # API / IoT / OT engagements are scored against their own frameworks,
         # each shown only when the scan actually produced findings of that kind.
         if has_api:
             sections.append(self._owasp_api_coverage(findings))
@@ -483,7 +483,7 @@ class ComplianceReportGenerator:
             sections.append(self._owasp_iot_coverage(findings))
         if has_ot:
             sections.append(self._ot_ics_coverage(findings))
-        # Compliance-framework control coverage (HIPAA / GDPR / PCI / …) — only
+        # Compliance-framework control coverage (HIPAA / GDPR / PCI / …), only
         # when the operator requested a specific framework.
         if fw is not None:
             sections.append(self._compliance_coverage(findings, fw))
@@ -496,7 +496,7 @@ class ComplianceReportGenerator:
         # Wrap every table in a horizontally-scrollable box so a wide table (long
         # target URLs, the coverage matrices) scrolls inside its own frame rather
         # than pushing the whole page sideways. One central pass covers every
-        # section — Findings Summary, coverage matrices, inventory, DNS, meta.
+        # section, Findings Summary, coverage matrices, inventory, DNS, meta.
         body = _wrap_tables("".join(sections[1:]))
         html_doc = (
             "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
@@ -714,8 +714,8 @@ class ComplianceReportGenerator:
     def _exec_summary(self, eng, counts, total, overall, ordered, scope_n,
                       confirmed_counts=None, confirmed_total=0,
                       potential_total=0) -> str:
-        # Posture (and Overall Risk) is driven by *confirmed* findings — those
-        # proven by direct observation or active validation — so an
+        # Posture (and Overall Risk) is driven by *confirmed* findings, those
+        # proven by direct observation or active validation, so an
         # unauthenticated, version-based match that can't be confirmed from the
         # outside never drives the headline. Falls back to the full counts when a
         # caller doesn't supply the confirmed breakdown.
@@ -813,7 +813,7 @@ class ComplianceReportGenerator:
 
     @staticmethod
     def _coverage_section(coverage_notes: Optional[list[dict]]) -> str:
-        """Scan coverage & completeness — disclose where coverage was PARTIAL.
+        """Scan coverage & completeness, disclose where coverage was PARTIAL.
 
         A scanner that hit its soft time budget (and salvaged partial findings)
         or that timed out / failed (contributing none) means part of the attack
@@ -852,7 +852,7 @@ class ComplianceReportGenerator:
 
     @staticmethod
     def _inventory(inventory: list[dict]) -> str:
-        """Host & service inventory — open ports, service versions and OS.
+        """Host & service inventory, open ports, service versions and OS.
 
         ``inventory`` is already normalised (see inventory.normalize_assets).
         Renders nothing when empty so non-network engagements skip the section.
@@ -909,11 +909,11 @@ class ComplianceReportGenerator:
 
     @staticmethod
     def _content_discovery(findings: list[dict]) -> str:
-        """Content Discovery — every interesting path directory brute-forcing found.
+        """Content Discovery, every interesting path directory brute-forcing found.
 
         Consolidates the ``directory_listing`` / ``sensitive_file`` findings (the
-        200 / 3xx / 401 / 403 / … hits from the dir fuzzer) into one table — Path,
-        Status, Severity, URL — so an operator sees all discovered paths together
+        200 / 3xx / 401 / 403 / … hits from the dir fuzzer) into one table, Path,
+        Status, Severity, URL, so an operator sees all discovered paths together
         instead of scattered through the detailed findings. Renders nothing when
         no directory hits exist. The findings themselves still appear (and are
         scored) in the detailed section; this is an at-a-glance index.
@@ -959,7 +959,7 @@ class ComplianceReportGenerator:
 
     @staticmethod
     def _dns_enumeration(dns_inv: list[dict]) -> str:
-        """DNS enumeration — records + resolved subdomains per domain.
+        """DNS enumeration, records + resolved subdomains per domain.
 
         ``dns_inv`` is already normalised (see dns_inventory.normalize_dns).
         Renders nothing when empty so non-DNS engagements skip the section.
@@ -1165,7 +1165,7 @@ class ComplianceReportGenerator:
               {play_html}
               <p class="small" style="margin:4px 0;"><b>Recommendation:</b> {_esc(c.get('recommendation'))}</p>
             </div>"""
-        # "Break the chain" — the single fixes with the most leverage. A combined
+        # "Break the chain", the single fixes with the most leverage. A combined
         # risk needs all of its parts, so fixing any one constituent breaks it.
         lever_html = ""
         by_finding = [r for r in (remediation.get("by_finding") or [])
@@ -1297,7 +1297,7 @@ class ComplianceReportGenerator:
             ("Confidence", f"{float(f.get('confidence', 0)):.0%}" if f.get("confidence") is not None else "n/a", False),
             ("CWE", f.get("cwe") or "n/a", False),
             (owasp_label, owasp or "n/a", False),
-            # CVE links straight to the live NVD record — dynamic, not a bare string.
+            # CVE links straight to the live NVD record, dynamic, not a bare string.
             ("CVE", self._cve_links(f), True),
             ("MITRE ATT&CK", f.get("mitre_technique") or "n/a", False),
             ("CVSS v4.0 vector", v4_vec or "n/a", False),
@@ -1321,7 +1321,7 @@ class ComplianceReportGenerator:
         rem_html = (f'<div class="block-label">Remediation</div>'
                     f'<p>{self._steps_html(remediation)}</p>') if remediation else ""
 
-        # Evidence / PoC — EVERY finding gets at least one proof block (explicit
+        # Evidence / PoC, EVERY finding gets at least one proof block (explicit
         # artefacts when present, else synthesised honest evidence), so no finding
         # in the report is left without a "how this was determined".
         poc_parts = []
@@ -1337,7 +1337,7 @@ class ComplianceReportGenerator:
 
         # Candidate-CVE awareness table (version-undetermined "potential" finding):
         # every CVE known for the product with its published score and the exact
-        # affected-version range it REQUIRES — full awareness, none asserted present.
+        # affected-version range it REQUIRES, full awareness, none asserted present.
         candidates_html = ""
         cand = ev.get("candidate_details") or []
         if cand:
@@ -1396,12 +1396,12 @@ class ComplianceReportGenerator:
 
     def _proof_blocks(self, f: dict) -> list[tuple[str, bool, str]]:
         """Ordered proof/evidence blocks for one finding as ``(label, is_code,
-        text)`` — GUARANTEED non-empty.
+        text)``, GUARANTEED non-empty.
 
         Every finding in the report must show how it was determined, not just the
         ones that carry a full HTTP transaction. Precedence:
           1. explicit technical artefacts (payload / request / response / curl /
-             proof / poc) shown verbatim — the strongest evidence;
+             proof / poc) shown verbatim, the strongest evidence;
           2. otherwise a synthesised, honest set: an ``Observed`` summary of the
              non-HTTP evidence fields, the detection rationale, and a read-only
              command that re-observes the finding (never a fabricated curl);
@@ -1471,13 +1471,13 @@ class ComplianceReportGenerator:
     def _finding_cvss(self, f: dict) -> str:
         """Best per-finding CVSS base score to display (1-dp string), or 'n/a'.
 
-        Genuinely per-finding — not a flat severity default. Precedence, most
+        Genuinely per-finding, not a flat severity default. Precedence, most
         authoritative first:
           1. a real published base score carried on the finding (NVD / OSV / CVE);
           2. the KB 'typical' base score curated for the finding's class;
           3. the CVSS v3.1 base score computed from the class's curated vector;
           4. the base score computed from the finding's own vector;
-          5. the ML-predicted score (severity-anchored — last numeric resort);
+          5. the ML-predicted score (severity-anchored, last numeric resort);
           6. 'n/a' when nothing scoreable exists.
         This means a CVE finding shows its true NVD score, and two different
         vulnerability classes no longer collapse to the same severity constant.
@@ -1486,11 +1486,11 @@ class ComplianceReportGenerator:
 
         # 1-4. the one authoritative per-finding resolver (published CVE/NVD/OSV
         # score → KB class typical → class-vector base score → the finding's own
-        # vector) — genuinely per-finding, never a flat per-severity constant.
+        # vector), genuinely per-finding, never a flat per-severity constant.
         s = _cvss.objective_base_score(f)
         if s > 0:
             return f"{s:.1f}"
-        # 5. the ML-predicted score (severity-anchored) — a number beats nothing
+        # 5. the ML-predicted score (severity-anchored), a number beats nothing
         ev = f.get("evidence") if isinstance(f.get("evidence"), dict) else {}
         for src in (f, ev):
             try:
@@ -1524,7 +1524,7 @@ class ComplianceReportGenerator:
             if _cvss.cvss_version_of(own) == "4.0":
                 vec = own
         if not vec:
-            # Uncurated class with no own v4.0 vector — resolve a severity-band
+            # Uncurated class with no own v4.0 vector, resolve a severity-band
             # generic so the v4.0 base is never blank for a real finding.
             from heaven.devsecops.vuln_kb import (
                 _generic_cvss_for_severity, _resolve_severity_band)
@@ -1536,7 +1536,7 @@ class ComplianceReportGenerator:
     def _finding_contextual_cvss(self, f: dict) -> str:
         """Per-finding CVSS **contextual** score (Temporal + Environmental).
 
-        Genuinely dynamic and instance-specific — unlike the class-level base
+        Genuinely dynamic and instance-specific, unlike the class-level base
         score, this folds in the finding's own real signals (exploit maturity
         from EPSS / public-exploit / KEV, the detector's confidence, and the
         asset's criticality + exposure), so two findings of the *same class*
@@ -1602,12 +1602,12 @@ class ComplianceReportGenerator:
         """The OWASP-2025 control id for one finding, e.g. ``A05:2025``.
 
         Prefers the category ``vuln_kb`` already enriched onto the finding
-        (``owasp`` field) — upgrading any legacy 2021 tag to its 2025 id via the
-        crosswalk — so the report agrees with the per-finding detail view. Falls
+        (``owasp`` field), upgrading any legacy 2021 tag to its 2025 id via the
+        crosswalk, so the report agrees with the per-finding detail view. Falls
         back to a keyword match on vuln_type/title. '' if none.
         """
         # IoT/OT findings are scored against their own frameworks (OWASP IoT Top
-        # 10 / IEC 62443) — never bucket them into the web OWASP-2025 matrix.
+        # 10 / IEC 62443), never bucket them into the web OWASP-2025 matrix.
         if _fw.has_iot_ot_tag(f):
             return ""
         # API findings are scored against the OWASP API Security Top 10 (2023);
@@ -1625,7 +1625,7 @@ class ComplianceReportGenerator:
         return ""
 
     def _owasp_coverage(self, findings: list[dict]) -> str:
-        # Bucket each finding under its OWASP category — dynamically, from the
+        # Bucket each finding under its OWASP category, dynamically, from the
         # actual finding set (its enriched category first, keyword fallback
         # second) so every real finding lands in the matrix.
         buckets: dict[str, list[dict]] = {cid: [] for cid, _ in self.OWASP_2025}
@@ -1720,7 +1720,7 @@ class ComplianceReportGenerator:
         return m.group(1) if m else ""
 
     def _owasp_api_coverage(self, findings: list[dict]) -> str:
-        """OWASP API Security Top 10 (2023) matrix — the API-specific companion
+        """OWASP API Security Top 10 (2023) matrix, the API-specific companion
         to the web OWASP Top 10. Rendered only when the engagement produced API
         findings (REST / GraphQL / gRPC)."""
         rows, covered = self._framework_rows(
@@ -1737,7 +1737,7 @@ class ComplianceReportGenerator:
         </div>"""
 
     def _owasp_iot_coverage(self, findings: list[dict]) -> str:
-        """OWASP IoT Top 10 (2018) matrix — the right standard for consumer /
+        """OWASP IoT Top 10 (2018) matrix, the right standard for consumer /
         building-automation device findings. Rendered only when the engagement
         produced IoT findings."""
         rows, covered = self._framework_rows(
@@ -1756,7 +1756,7 @@ class ComplianceReportGenerator:
 
     def _ot_ics_coverage(self, findings: list[dict]) -> str:
         """IEC 62443-3-3 foundational-requirement matrix (with MITRE ATT&CK for
-        ICS context) — the OT/ICS standard. Rendered only when the engagement
+        ICS context), the OT/ICS standard. Rendered only when the engagement
         produced industrial-protocol findings."""
         rows, covered = self._framework_rows(
             _fw.IEC_62443_FR, _fw.ot_category_id, findings)
@@ -1778,7 +1778,7 @@ class ComplianceReportGenerator:
 
         Maps every finding onto the framework's controls (via
         ``compliance_frameworks.covered_controls``) and renders a present /
-        not-observed matrix with linked example findings — the same visual grammar
+        not-observed matrix with linked example findings, the same visual grammar
         as the OWASP matrix. Explicitly an evidence-coverage view, never an
         attestation of compliance."""
         from heaven.devsecops import compliance_frameworks as _cf
@@ -1826,7 +1826,7 @@ class ComplianceReportGenerator:
         </div>"""
 
     def _roadmap(self, ordered: list[dict]) -> str:
-        # Every finding earns a roadmap row — the list is the full remediation
+        # Every finding earns a roadmap row, the list is the full remediation
         # backlog, ordered by severity (``ordered`` is already sorted). Capping it
         # at the top 25 critical/high/medium items silently dropped real work the
         # client is paying to see.

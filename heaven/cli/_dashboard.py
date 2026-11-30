@@ -1,5 +1,5 @@
 """
-HEAVEN — CLI dashboard
+HEAVEN: CLI dashboard
 Renders the branded landing screen shown when `heaven` is invoked with no
 subcommand. Uses Rich if available, falls back to plain text.
 """

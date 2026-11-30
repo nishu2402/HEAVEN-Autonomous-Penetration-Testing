@@ -1,4 +1,4 @@
-"""HEAVEN — audio / video / container artifact handling.
+"""HEAVEN: audio / video / container artifact handling.
 
 Media files (MP4, MOV, MKV, WebM, AVI, WAV, MP3, FLAC, Ogg, and similar) are not
 security artifacts, so HEAVEN does not decode their codecs or claim to analyze

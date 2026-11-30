@@ -36,7 +36,7 @@ def test_install_hint_is_always_actionable():
 
 
 def test_darwin_docker_hint_is_not_apt(monkeypatch):
-    """On macOS with NO package manager, the docker hint stays platform-correct —
+    """On macOS with NO package manager, the docker hint stays platform-correct,
     never suggests apt, and always includes the official docs URL."""
     monkeypatch.setattr(ti.sys, "platform", "darwin")
     # No package manager detected → fall through to the platform-aware fallback.
@@ -57,7 +57,7 @@ def test_docker_auto_installs_via_brew_on_macos(monkeypatch):
 
 def test_every_tool_auto_installs_on_a_brew_host(monkeypatch):
     """With Homebrew present, every catalog tool resolves to a real install
-    command — no tool is left 'manual' on a standard macOS/Linuxbrew box."""
+    command, no tool is left 'manual' on a standard macOS/Linuxbrew box."""
     monkeypatch.setattr(ti.sys, "platform", "darwin")
     monkeypatch.setattr(ti, "_pkg_manager", lambda: "brew")
     for spec in ti.TOOLS:
@@ -158,7 +158,7 @@ def test_cli_dry_run_is_safe_and_reports_ok():
     """`--json install-tools --dry-run` never installs and always returns ok.
 
     Works whether the host has every tool (returns the all-present payload) or
-    some missing (returns dry-run plans) — either way, ok is True and nothing is
+    some missing (returns dry-run plans), either way, ok is True and nothing is
     installed.
     """
     import json
@@ -171,10 +171,10 @@ def test_cli_dry_run_is_safe_and_reports_ok():
     assert r.exit_code == 0, r.output
     payload = json.loads(r.output)
     assert payload["ok"] is True
-    # Nothing may be actually installed or errored — a dry-run only previews.
+    # Nothing may be actually installed or errored, a dry-run only previews.
     # It plans an install ("planned"), reports an already-present tool
-    # ("present"), or — when THIS host has no auto-install recipe for a tool
-    # (e.g. nuclei on a box without Go or a package for it) — reports it as a
+    # ("present"), or, when THIS host has no auto-install recipe for a tool
+    # (e.g. nuclei on a box without Go or a package for it), reports it as a
     # "manual" install with a hint. None of those touch the system.
     for res in payload.get("results", []):
         assert res["status"] not in ("installed", "failed"), res
@@ -219,7 +219,71 @@ def test_windows_hint_uses_winget_not_apt(monkeypatch):
     assert "apt" not in hint
 
 
-# ── Hang guards — the "stuck install" fix ─────────────────────────────────────
+# ── openSUSE (zypper) and Alpine (apk) package managers ────────────────────────
+def test_pkg_manager_detects_zypper_on_opensuse(monkeypatch):
+    monkeypatch.setattr(ti.sys, "platform", "linux")
+    monkeypatch.setattr(ti.shutil, "which",
+                        lambda cmd: "/usr/bin/zypper" if cmd == "zypper" else None)
+    assert ti._pkg_manager() == "zypper"
+
+
+def test_pkg_manager_detects_apk_on_alpine(monkeypatch):
+    monkeypatch.setattr(ti.sys, "platform", "linux")
+    monkeypatch.setattr(ti.shutil, "which",
+                        lambda cmd: "/sbin/apk" if cmd == "apk" else None)
+    assert ti._pkg_manager() == "apk"
+
+
+def test_pkg_manager_prefers_apt_over_zypper_when_both_present(monkeypatch):
+    """A box with more than one manager still picks its primary (apt) first."""
+    monkeypatch.setattr(ti.sys, "platform", "linux")
+    monkeypatch.setattr(ti.shutil, "which",
+                        lambda cmd: "/usr/bin/x" if cmd in ("apt-get", "zypper") else None)
+    assert ti._pkg_manager() == "apt-get"
+
+
+def test_build_command_uses_zypper_on_opensuse(monkeypatch):
+    monkeypatch.setattr(ti, "_pkg_manager", lambda: "zypper")
+    assert ti.build_install_command(ti.get_spec("nmap")) == \
+        ["sudo", "zypper", "--non-interactive", "install", "nmap"]
+    assert ti.build_install_command(ti.get_spec("docker")) == \
+        ["sudo", "zypper", "--non-interactive", "install", "docker"]
+
+
+def test_build_command_uses_apk_on_alpine(monkeypatch):
+    monkeypatch.setattr(ti, "_pkg_manager", lambda: "apk")
+    assert ti.build_install_command(ti.get_spec("nmap")) == ["sudo", "apk", "add", "nmap"]
+    assert ti.build_install_command(ti.get_spec("docker")) == ["sudo", "apk", "add", "docker"]
+
+
+def test_zypper_pip_fallback_for_semgrep(monkeypatch):
+    """A tool with no zypper package (semgrep) still installs via pip there."""
+    monkeypatch.setattr(ti, "_pkg_manager", lambda: "zypper")
+    cmd = ti.build_install_command(ti.get_spec("semgrep"))
+    assert cmd[:3] == [sys.executable, "-m", "pip"]
+    assert cmd[-1] == "semgrep"
+
+
+def test_apk_pip_fallback_for_sqlmap(monkeypatch):
+    """sqlmap has no apk package → pip, which works on Alpine too."""
+    monkeypatch.setattr(ti, "_pkg_manager", lambda: "apk")
+    cmd = ti.build_install_command(ti.get_spec("sqlmap"))
+    assert cmd[:3] == [sys.executable, "-m", "pip"]
+    assert cmd[-1] == "sqlmap"
+
+
+def test_opensuse_hint_names_zypper_and_apk(monkeypatch):
+    """On a Linux box with no manager detected, the nmap hint still offers the
+    zypper/apk recipes (not only apt/dnf), so openSUSE / Alpine users see a
+    command that matches their system."""
+    monkeypatch.setattr(ti.sys, "platform", "linux")
+    monkeypatch.setattr(ti.shutil, "which", lambda _cmd: None)
+    hint = ti.install_hint(ti.get_spec("nmap"))
+    assert "zypper install nmap" in hint
+    assert "apk add nmap" in hint
+
+
+# ── Hang guards, the "stuck install" fix ─────────────────────────────────────
 def test_noninteractive_sudo_adds_dash_n(monkeypatch):
     """Without a TTY, sudo must fail fast (-n) instead of blocking on a password."""
     monkeypatch.setattr(ti.sys.stdin, "isatty", lambda: False)
@@ -311,7 +375,7 @@ def test_cli_browser_reports_present_when_armed(monkeypatch):
 
 def test_cli_browser_arm_invokes_provisioner(monkeypatch):
     """A real (non-dry) `install-tools browser` on a browser-less host drives
-    ``ensure_chromium`` and reports the outcome — no PATH tool is touched."""
+    ``ensure_chromium`` and reports the outcome, no PATH tool is touched."""
     import json
 
     from click.testing import CliRunner
@@ -345,7 +409,7 @@ def test_cli_unknown_tool_still_errors_with_browser_alias_known(monkeypatch):
 
     r = CliRunner().invoke(cli, ["install-tools", "browser", "definitely-not-a-tool"])
     assert r.exit_code == 2
-    # Everything before "Known:" is the unknown-names list — it names the bogus
+    # Everything before "Known:" is the unknown-names list, it names the bogus
     # tool but never the recognized `browser` alias.
     unknown_part = r.output.split("Known:")[0]
     assert "definitely-not-a-tool" in unknown_part

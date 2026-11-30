@@ -1,4 +1,4 @@
-// HEAVEN — Scan Diff page
+// HEAVEN: Scan Diff page
 // Mirrors `heaven diff <baseline> <current>` from the CLI.
 
 import React, { useEffect, useState } from "react";

@@ -121,7 +121,7 @@ def test_ipa_plist_entity_bomb_is_refused(tmp_path) -> None:
     out = analyze_ipa(str(p))
     assert isinstance(out, dict)
     # The bundle id / display name come from the plist; with the bomb refused
-    # they are simply absent — the analyzer did not parse (and thus expand) it.
+    # they are simply absent, the analyzer did not parse (and thus expand) it.
     report = out.get("report", {})
     assert not report.get("bundle_id")
 
@@ -160,14 +160,14 @@ def test_zip_budget_caps_a_large_entry() -> None:
 # ── shared bounded readers (archive + document analyzers) ─────────────────────
 def test_safe_zip_read_bounds_a_bomb_member() -> None:
     """safe_zip_read must never inflate more than the cap, even for a member that
-    expands hugely — the whole point is that read()[:cap] would OOM first."""
+    expands hugely, the whole point is that read()[:cap] would OOM first."""
     from heaven.forensics.common import safe_zip_read
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("big.txt", b"\x00" * (40 * 1024 * 1024))   # 40 MB → tiny on disk
     with zipfile.ZipFile(io.BytesIO(buf.getvalue())) as zf:
         data = safe_zip_read(zf, "big.txt", 4096)
-    # The member expands to 40 MB but we only ever hold the cap in memory —
+    # The member expands to 40 MB but we only ever hold the cap in memory,
     # either skipped as an implausible ratio (b"") or bounded to the cap.
     assert len(data) <= 4096
 
@@ -194,7 +194,7 @@ def test_safe_inflate_caps_output() -> None:
 
 def test_archive_analyzer_survives_zip_bomb(tmp_path) -> None:
     """The generic archive analyzer must complete on a bomb archive without
-    inflating it — it reports on the container, never expands a member."""
+    inflating it, it reports on the container, never expands a member."""
     from heaven.forensics.archive import analyze_archive
     p = tmp_path / "bomb.zip"
     with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -205,7 +205,7 @@ def test_archive_analyzer_survives_zip_bomb(tmp_path) -> None:
 
 def test_document_analyzer_survives_ooxml_bomb(tmp_path) -> None:
     """A crafted OOXML whose parts are decompression bombs must analyze without
-    OOM — every member read is bounded."""
+    OOM, every member read is bounded."""
     from heaven.forensics.document import analyze_document
     p = tmp_path / "bomb.docx"
     with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -219,7 +219,7 @@ def test_document_analyzer_survives_ooxml_bomb(tmp_path) -> None:
 
 def test_pdf_stream_inflation_is_bounded() -> None:
     """A PDF with a giant FlateDecode stream must not inflate past the aggregate
-    ceiling — hidden /JavaScript is still visible, but memory stays bounded."""
+    ceiling, hidden /JavaScript is still visible, but memory stays bounded."""
     from heaven.forensics import document
     stream = zlib.compress(b"A" * (200 * 1024 * 1024))   # 200 MB → ~KB on disk
     pdf = b"%PDF-1.7\n1 0 obj<<>>stream\n" + stream + b"\nendstream endobj\n%%EOF"

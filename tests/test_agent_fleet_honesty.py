@@ -4,7 +4,7 @@ The whole design rests on one rule: an agent PROPOSES, a deterministic oracle
 VERIFIES, and only oracle output becomes a finding. These tests enforce that rule
 structurally, so it cannot regress silently:
 
-  * every role returns only :class:`AgentTask` objects — never a finding;
+  * every role returns only :class:`AgentTask` objects, never a finding;
   * no role holds a handle to the store, so a role *cannot* persist anything;
   * the only finding-write path is :meth:`Blackboard.record_findings`, and it
     writes exactly what it is given (an oracle's confirmed output), nothing more.
@@ -38,7 +38,7 @@ def _rich_state() -> FleetState:
 
 
 async def test_no_role_emits_a_finding():
-    """Every role proposes AgentTasks only — never a finding-shaped object."""
+    """Every role proposes AgentTasks only, never a finding-shaped object."""
     state = _rich_state()
     for role in all_roles():
         tasks = await role.propose(state, None)  # deterministic path, no brain

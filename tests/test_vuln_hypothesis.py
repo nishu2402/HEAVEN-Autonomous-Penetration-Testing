@@ -73,7 +73,7 @@ async def test_verify_confirms_real_sqli_from_hypothesis():
 @pytest.mark.asyncio
 async def test_verify_no_finding_on_clean_endpoint():
     with _serve() as base_url:
-        # A leaf with no injectable surface and no links to follow — the probe
+        # A leaf with no injectable surface and no links to follow, the probe
         # runs but confirms nothing, so no finding is fabricated.
         hyps = [VulnHypothesis(
             vuln_class="sqli", param="", target_url=f"{base_url}/not-a-real-page")]

@@ -2,7 +2,7 @@
 #
 # Two genuinely-exposed container services HEAVEN's real probes confirm:
 #   * An isolated Docker-in-Docker daemon with TLS disabled, listening on the
-#     remote API port 2375 (docker:dind, its OWN nested daemon — NOT the host's
+#     remote API port 2375 (docker:dind, its OWN nested daemon, NOT the host's
 #     docker.sock). HEAVEN's GET /version returns real Docker version JSON ->
 #     "Docker Remote API Exposed" (critical, CWE-306, MITRE T1609).
 #   * An anonymous Docker Registry v2 (registry:2) with no auth on :5000.
@@ -16,7 +16,7 @@
 services:
   # Docker-in-Docker: runs its own dockerd inside the container. DOCKER_TLS_CERTDIR
   # empty => the nested daemon listens on plain tcp://0.0.0.0:2375 with no TLS,
-  # reproducing the classic "unauthenticated Docker API" exposure — but for the
+  # reproducing the classic "unauthenticated Docker API" exposure, but for the
   # nested daemon only, isolated from the host.
   dind:
     image: docker:27-dind

@@ -1,4 +1,4 @@
-"""HEAVEN — API tests for report export + the auth password-change flow.
+"""HEAVEN: API tests for report export + the auth password-change flow.
 
 Uses a per-test app with a fresh AuthManager (seeded from a known env password)
 and a tmp working directory, so the .env-persistence path is exercised
@@ -37,7 +37,7 @@ def test_report_export_empty_engagement_404(client):
 
 
 def test_report_export_unknown_format_is_handled(client):
-    # Even an unknown format must not 500 — it's either 404 (no findings) or 400.
+    # Even an unknown format must not 500, it's either 404 (no findings) or 400.
     r = client.get("/api/report/export?engagement=__empty_test_eng__&format=does-not-exist")
     assert r.status_code in (400, 404), r.text
 

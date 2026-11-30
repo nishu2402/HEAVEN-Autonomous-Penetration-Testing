@@ -1,7 +1,6 @@
 """Tests for engagement workflow: scope, dedup, status, evidence."""
 from __future__ import annotations
 
-import sys
 
 import pytest
 
@@ -118,7 +117,7 @@ class TestScope:
         assert store.is_in_scope("http://www.example.com/path?q=1")
         assert store.is_in_scope("www.example.com:443")
         assert store.is_in_scope("www.example.com")
-        # exact host only — no subdomain widening, no unrelated host
+        # exact host only, no subdomain widening, no unrelated host
         assert not store.is_in_scope("evil.example.com")
         assert not store.is_in_scope("https://evil.com")
         # a scoped URL authorizes its bare host and deeper paths
@@ -127,7 +126,7 @@ class TestScope:
         assert store.is_in_scope("https://api.example.com/v1/users")
 
     def test_ip_inside_scoped_cidr_is_in_scope(self, store):
-        """Adding a CIDR to scope authorizes every host inside it — so a
+        """Adding a CIDR to scope authorizes every host inside it, so a
         `scan -t 192.168.1.0/24` run under an engagement whose scope is that
         /24 isn't silently dropped, and neither is a single host within it."""
         store.add_scope("192.168.1.0/24", kind="cidr")
@@ -140,9 +139,9 @@ class TestScope:
     def test_cidr_containment_never_widens_scope(self, store):
         """Range matching only ever authorizes a target CONTAINED by an
         in-scope range. A target BROADER than what was authorized (a supernet)
-        must stay out of scope — scanning must never exceed authorization."""
+        must stay out of scope, scanning must never exceed authorization."""
         store.add_scope("192.168.1.0/24", kind="cidr")
-        assert not store.is_in_scope("192.168.0.0/16")  # supernet — broader
+        assert not store.is_in_scope("192.168.0.0/16")  # supernet, broader
         assert not store.is_in_scope("10.0.0.0/8")       # unrelated range
 
     def test_bare_ip_scope_does_not_authorize_whole_range(self, store):
@@ -283,7 +282,7 @@ class TestFindingDedup:
     def test_host_level_findings_collapse_per_host(self):
         """Regression: site-wide issues (missing headers, version disclosure,
         smuggling, xml-accepted) must dedup to ONE per host even when reported on
-        many URLs — the scanner vuln_type spellings differ from the explicit set,
+        many URLs, the scanner vuln_type spellings differ from the explicit set,
         so they must match by substring. Per-endpoint bugs stay distinct."""
         from heaven.engagement import dedup_findings, is_host_level
         findings = []
@@ -309,8 +308,8 @@ class TestFindingDedup:
 
     def test_terrapin_cve_collapses_across_cvemapper_and_nuclei(self):
         """Regression (live scanme.nmap.org): Terrapin (CVE-2023-48795) was
-        reported twice — cve_mapper's banner-version copy carried host:22, the
-        nuclei copy carried no port — so the (host, port, CVE) identities
+        reported twice, cve_mapper's banner-version copy carried host:22, the
+        nuclei copy carried no port, so the (host, port, CVE) identities
         differed and did not collapse. With nuclei lifting the port from
         matched-at both are one finding; the actively-detected nuclei copy
         (richer evidence) is kept."""
@@ -325,7 +324,7 @@ class TestFindingDedup:
                           "extracted": ["Vulnerable to Terrapin"]}},
         ])
         assert len([f for f in out if f.get("cve") == "CVE-2023-48795"]) == 1
-        # A port-less nuclei copy (pre-fix) does NOT collapse — proving the port
+        # A port-less nuclei copy (pre-fix) does NOT collapse, proving the port
         # lifted from matched-at is what unifies the two identities.
         out_noport = dedup_findings([
             {"target": "scanme.nmap.org:22", "host": "scanme.nmap.org", "port": 22,
@@ -365,7 +364,7 @@ class TestFindingDedup:
         the identical INFO observation landed on /register, /signup and
         /user/new and persisted as up to three copies. It is a property of the
         site's registration, not of one URL, so it must collapse to ONE per host
-        — while the distinct per-account cloud finding stays separate and the
+        while the distinct per-account cloud finding stays separate and the
         surviving copy keeps its honest caveat."""
         from collections import Counter
 
@@ -397,7 +396,7 @@ class TestFindingDedup:
 
     def test_potential_rollups_per_product_do_not_collide(self):
         """Regression: two DIFFERENT products' version-undetermined roll-ups on one
-        host (ProFTPD on 2121, UnrealIRCd on 6667) must each survive — they share
+        host (ProFTPD on 2121, UnrealIRCd on 6667) must each survive, they share
         the bare-host target and carry no CVE/param, so without a product
         discriminator they collapsed into one row and a whole product's candidate
         CVEs vanished. The SAME product across ports still collapses to one."""
@@ -423,7 +422,7 @@ class TestFindingDedup:
         """Regression: upsert_finding computed the identity inline instead of via
         _finding_identity, so the per-product discriminator for
         potential_vulnerable_service was applied by the in-memory dedup but LOST at
-        persist — two products' roll-ups re-collided in the store and one product's
+        persist, two products' roll-ups re-collided in the store and one product's
         candidate CVEs vanished. Both paths now share _finding_identity."""
         store.record_scan_start("sc1", name="10.0.0.5", mode="network",
                                 config={"targets": {"ips": ["10.0.0.5"]}})
@@ -478,7 +477,7 @@ class TestFindingDedup:
         """Regression: the AI attack-chain planner converts its hypothetical
         steps for the kill-chain analyzer with ``vuln_type = <MITRE technique>``
         (T1190, T1059.001). Those leaked into the collected findings and
-        persisted as pseudo-findings whose vuln_type misses every KB lookup — so
+        persisted as pseudo-findings whose vuln_type misses every KB lookup, so
         CWE / OWASP / MITRE / CVSS-vector rendered blank and confidence showed
         0.00. They are plans, not observations, and must be dropped."""
         from heaven.engagement import dedup_findings, is_attack_plan_artifact
@@ -487,7 +486,7 @@ class TestFindingDedup:
                   "title": "CSP Missing", "severity": "high",
                   "_attack_plan_step": True, "_confidence": 0.7}
         # After a DB round-trip the underscore marker is stripped but the bare
-        # MITRE technique id remains — still recognisable.
+        # MITRE technique id remains, still recognisable.
         stripped = {"target": "10.0.0.5", "vuln_type": "T1059.001",
                     "title": "Execute", "severity": "high", "confidence": 0.0}
         real = {"target": "http://192.168.1.101/", "vuln_type": "csp_missing",
@@ -508,7 +507,7 @@ class TestFindingDedup:
     def test_stats_and_scan_counts_exclude_plan_artifacts(self, store):
         """The dashboard chip / stats and per-scan finding counts must exclude
         leaked planner artifacts, so every headline count agrees with the
-        (filtered) findings list — no more '6 findings' chip over a 5-row list."""
+        (filtered) findings list, no more '6 findings' chip over a 5-row list."""
         store.record_scan_start("s1", name="range", mode="network")
         for f in [
             {"target": "http://h/", "vuln_type": "csp_missing",
@@ -528,7 +527,7 @@ class TestFindingDedup:
     def test_iter_scan_modes_matches_list_scans(self, store):
         """iter_scan_modes (the dashboard's cheap code-scan classifier) must
         return the same lower-cased (id -> mode) mapping the full list_scans()
-        path derives from the `mode` column, for every scan — including one
+        path derives from the `mode` column, for every scan, including one
         auto-registered via a finding (mode NULL) and one recorded upper-cased."""
         store.record_scan_start("s-web", name="w", mode="web")
         store.record_scan_start("s-sast", name="code", mode="SAST")   # upper-case
@@ -565,13 +564,13 @@ class TestFindingDedup:
 
 class TestStoredCvssMatchesBand:
     """The persisted CVSS base must sit in the SAME band as the persisted
-    (reconciled) severity label, so every read surface — the findings list, the
-    report, and the SARIF / JSON / CSV exports — shows one consistent number.
+    (reconciled) severity label, so every read surface, the findings list, the
+    report, and the SARIF / JSON / CSV exports, shows one consistent number.
 
     Regression: upsert_finding used to store the reconciled LABEL but keep the
     raw, higher cvss_base in evidence. An unconfirmed finding capped to Low still
     carried its class base of 7.5, so a SARIF export's ``security-severity`` read
-    7.5 — which GitHub code-scanning re-buckets as High — while HEAVEN's own badge
+    7.5, which GitHub code-scanning re-buckets as High, while HEAVEN's own badge
     said Low (and even the SARIF record's own ``level`` disagreed with its
     ``security-severity``)."""
 
@@ -679,7 +678,7 @@ class TestFindingFilters:
         # Each finding pins its own cvss_base to a mid-band value so its declared
         # severity is exactly what the store's write-time reconciliation resolves
         # (critical=9.5 / high=8.0 / medium=5.5 / low=3.0). Without a real score
-        # the store would realign the label to the vuln class's KB base — correct
+        # the store would realign the label to the vuln class's KB base, correct
         # behaviour, but it would make this filter/stats fixture depend on KB
         # values. Pinning the score keeps the one-per-band spread deterministic.
         findings = [
@@ -775,7 +774,7 @@ class TestEvidencePackage:
             headers={"Content-Type": "application/json"},
             body='{"q": "SELECT * FROM users WHERE id=\'1\' OR 1=1; --"}',
         )
-        # Should be safe to paste — no unquoted shell execution
+        # Should be safe to paste, no unquoted shell execution
         # Body is wrapped in single quotes via shlex.quote
         assert "--data" in cmd
         # The dangerous chars (;, ', ") should all be inside the quoted string
@@ -904,7 +903,7 @@ def test_full_engagement_workflow(tmp_path):
     sqli = [f for f in db.list_findings(severity="critical")][0]
     db.update_finding_status(sqli.id, "verified", notes="confirmed via burp")
 
-    # 5. Run another scan — finds same SQLi, dedups
+    # 5. Run another scan, finds same SQLi, dedups
     db.record_scan_start("scan-002", name="re-test", mode="web")
     db.upsert_finding("scan-002", findings[0])
     db.record_scan_complete("scan-002", {"total": 1})
@@ -931,9 +930,12 @@ def api_client_with_engagement(monkeypatch, tmp_path):
     monkeypatch.setenv("HEAVEN_RATE_LIMIT_LOGIN", "60/minute")
     monkeypatch.setenv("HEAVEN_RATE_LIMIT_DEFAULT", "1000/minute")
 
-    for mod in list(sys.modules.keys()):
-        if mod.startswith("heaven"):
-            del sys.modules[mod]
+    # Rebuild the cached auth-manager singleton so it picks up this test's
+    # HEAVEN_ADMIN_PASSWORD, instead of purging every heaven.* module from
+    # sys.modules. The config singleton (HEAVEN_DB_PASSWORD) is reset per-test by
+    # _isolate_data_dir, and HEAVEN_ENGAGEMENT / rate limits are read at call time.
+    import heaven.security.auth as _auth
+    monkeypatch.setattr(_auth, "_auth_manager", None)
 
     # Pre-populate the DB
     from heaven.engagement import EngagementStore
@@ -1028,7 +1030,7 @@ _POSIX_ONLY = pytest.mark.skipif(
 
 @_POSIX_ONLY
 def test_new_engagement_db_is_owner_only(tmp_path):
-    """A freshly created engagement DB must not be world/group readable — it
+    """A freshly created engagement DB must not be world/group readable, it
     stores findings that can include credentials captured from the client."""
     from heaven.engagement import EngagementStore
 
@@ -1062,7 +1064,7 @@ def test_wal_shm_sidecars_are_owner_only(tmp_path):
 @_POSIX_ONLY
 def test_legacy_world_readable_db_is_narrowed_on_open(tmp_path):
     """A legacy 0644 engagement DB is tightened to 0600 the next time the store
-    opens it — even on a read-only view — not only after the next re-scan."""
+    opens it, even on a read-only view, not only after the next re-scan."""
     from heaven.engagement import EngagementStore
 
     db = tmp_path / "engs" / "legacy.db"

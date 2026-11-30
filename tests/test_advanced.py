@@ -1,7 +1,6 @@
 """Tests for kill chain mapping, FP suppression, rate limit, self-test."""
 from __future__ import annotations
 
-import sys
 
 import pytest
 
@@ -157,7 +156,7 @@ class TestAccuracyReport:
         }
         findings = [
             {"vuln_type": "sqli", "confidence": 0.95},
-            {"vuln_type": "ssrf", "confidence": 0.80},  # FP — fixture says not present
+            {"vuln_type": "ssrf", "confidence": 0.80},  # FP, fixture says not present
         ]
         report = evaluate_against_truth(findings, truth)
         assert report.true_positives == 1
@@ -185,9 +184,13 @@ def api_client(monkeypatch):
     monkeypatch.setenv("HEAVEN_ADMIN_PASSWORD", "rate-limit-test-pwd")
     monkeypatch.setenv("HEAVEN_DB_PASSWORD", "rate-limit-test-db")
     monkeypatch.setenv("HEAVEN_RATE_LIMIT_LOGIN", "3/minute")
-    for mod in list(sys.modules.keys()):
-        if mod.startswith("heaven"):
-            del sys.modules[mod]
+    # Rebuild the cached auth-manager singleton so it picks up this test's
+    # HEAVEN_ADMIN_PASSWORD, instead of purging every heaven.* module from
+    # sys.modules (that left a second module generation and broke unrelated,
+    # later tests). create_app() reads the rate-limit env at call time and the
+    # config singleton is reset per-test by _isolate_data_dir.
+    import heaven.security.auth as _auth
+    monkeypatch.setattr(_auth, "_auth_manager", None)
     from heaven.api.server import create_app
     from fastapi.testclient import TestClient
     return TestClient(create_app())
@@ -195,7 +198,7 @@ def api_client(monkeypatch):
 
 def test_login_rate_limit_kicks_in(api_client):
     """After exceeding the per-minute login cap, requests get 429."""
-    # 3/minute limit — fourth request from the same IP should be rate limited.
+    # 3/minute limit, fourth request from the same IP should be rate limited.
     statuses = []
     for i in range(5):
         r = api_client.post("/api/auth/login", json={"username": "admin", "password": "wrong"})
@@ -239,6 +242,24 @@ def test_parse_port_range_rejects_too_high():
 def test_parse_port_range_normalizes_reversed():
     from heaven.recon.network_scanner import parse_port_range
     assert parse_port_range("100-50") == parse_port_range("50-100")
+
+
+def test_parse_port_range_nmap_all_ports_dash():
+    # A bare "-" is nmap's "all ports". It used to split into two empty strings
+    # and raise int(""), which failed the whole Network Reconnaissance task and
+    # left an empty report that read like a clean target.
+    from heaven.recon.network_scanner import parse_port_range
+    assert parse_port_range("-") == list(range(1, 65536))
+
+
+def test_parse_port_range_partial_open_ended_still_rejected():
+    # Deliberate contract: only a BARE "-" is an all-ports shorthand. Partial
+    # open-ended ranges stay rejected so a typo like "80-" fails loudly instead
+    # of silently scanning 80..65535. (test_properties.py locks this too.)
+    from heaven.recon.network_scanner import parse_port_range
+    for bad in ("80-", "-80", "1-2-3"):
+        with pytest.raises(ValueError):
+            parse_port_range(bad)
 
 
 # ── Kill Chain API endpoint ────────────────────────────────────────────
@@ -309,7 +330,7 @@ class TestRaceConditionPrecision:
         have no state, but their per-request resource counters diverge under
         concurrency and used to manufacture a bogus low 'race_condition' (the 1
         false positive keeping DVWA's benchmark at 97.9% precision). These are
-        skipped outright — no network call, immediate None."""
+        skipped outright, no network call, immediate None."""
         import asyncio
         from heaven.vulnscan.advanced_attacks import RaceConditionDetector
         for url in ("http://127.0.0.1:8080/?phpinfo=1", "http://h/server-status",
@@ -329,7 +350,7 @@ class TestRaceConditionPrecision:
     def test_transient_divergence_that_does_not_reproduce_is_dropped(self):
         """A concurrent divergence that settles on the confirmation burst is a
         transient artifact (server-side lock contention / load jitter), NOT a
-        race. Reproduce-before-report drops it — this is the class of spurious
+        race. Reproduce-before-report drops it, this is the class of spurious
         low-confidence race lead seen live on DVWA's authenticated POST
         endpoints, which kept the web benchmark's precision below 100%."""
         import asyncio
@@ -342,7 +363,7 @@ class TestRaceConditionPrecision:
     def test_reproducible_divergence_is_still_reported(self):
         """A genuine TOCTOU keeps committing divergent state, so the divergence
         RECURS on the confirmation burst; that real signal is still reported as
-        the low-confidence (0.4) manual-verification lead — recall is preserved."""
+        the low-confidence (0.4) manual-verification lead, recall is preserved."""
         import asyncio
         from heaven.vulnscan.advanced_attacks import RaceConditionDetector
         out = asyncio.run(RaceConditionDetector.test_race(

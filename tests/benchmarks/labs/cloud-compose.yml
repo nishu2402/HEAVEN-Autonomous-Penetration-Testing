@@ -1,7 +1,7 @@
 # HEAVEN benchmark: cloud object-storage lab
 #
 # A real S3-compatible object store (MinIO) with a genuinely PUBLIC, listable
-# bucket — the exact real-world weakness HEAVEN's cloud scanner hunts for
+# bucket, the exact real-world weakness HEAVEN's cloud scanner hunts for
 # (world-readable buckets). MinIO speaks the real S3 API, so an anonymous
 # GET on the bucket returns a real `<ListBucketResult>` XML listing, which
 # HEAVEN's `classify_bucket_response` reports as an open/listable bucket

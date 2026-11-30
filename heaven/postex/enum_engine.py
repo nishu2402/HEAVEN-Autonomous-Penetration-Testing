@@ -1,4 +1,4 @@
-"""HEAVEN — self-contained Linux post-exploitation enumeration engine.
+"""HEAVEN: self-contained Linux post-exploitation enumeration engine.
 
 The original privesc path shelled out to a downloaded ``linpeas.sh``: fragile
 (needs egress to GitHub on the target), opaque (thousands of lines of someone
@@ -12,7 +12,7 @@ Design:
   * ``LinuxEnumEngine.enumerate(...)`` opens an SSH session, runs the battery,
     and hands the raw ``{key: output}`` dict to a **pure** parser.
   * :func:`parse_enumeration` is import-free of SSH and fully deterministic, so
-    it is unit-tested against canned command output — no live host required.
+    it is unit-tested against canned command output, no live host required.
   * Findings carry real confidence: a SUID binary that appears in GTFOBins *is*
     a root escalation, so it is reported at high confidence; a kernel-version
     match is a hint, so it is reported low and flagged "needs manual confirm".
@@ -186,7 +186,7 @@ def parse_enumeration(host: str, user: str, outputs: dict[str, str]) -> EnumResu
     facts.listening_ports = _parse_listen(outputs.get("net_listen", ""))
     facts.interfaces = _parse_ifaces(outputs.get("net_iface", ""))
 
-    # If we are already root, escalation is moot — report facts only.
+    # If we are already root, escalation is moot, report facts only.
     already_root = facts.is_root
 
     # 1. Group membership → container escape / disk read
@@ -521,7 +521,7 @@ class LinuxEnumEngine:
             return EnumResult(host=host, user=username, success=False,
                               error="aborted: engine not authorized")
         try:
-            import asyncssh  # type: ignore[import-not-found]  # noqa: F401 — import is the availability guard; connect() goes via ssh_safe
+            import asyncssh  # type: ignore[import-not-found]  # noqa: F401 - import is the availability guard; connect() goes via ssh_safe
         except ImportError:
             return EnumResult(host=host, user=username, success=False,
                               error="asyncssh not installed, pip install asyncssh")

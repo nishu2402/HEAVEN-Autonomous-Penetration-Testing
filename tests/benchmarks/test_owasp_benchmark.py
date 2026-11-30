@@ -40,7 +40,7 @@ def _obtain_corpus() -> ob.BenchmarkCorpus:
     it cannot be obtained (no git, no network)."""
     try:
         return ob.get_or_fetch_corpus()
-    except Exception as e:  # git missing / network failure — skip, don't fail
+    except Exception as e:  # git missing / network failure, skip, don't fail
         pytest.skip(
             "No OWASP Benchmark corpus: set HEAVEN_OWASP_BENCHMARK_DIR to a "
             f"BenchmarkJava clone, or allow git to fetch it ({e})."
@@ -78,8 +78,8 @@ def test_heaven_sast_scores_owasp_benchmark():
     for cat, cs in card.per_category.items():
         assert cs.tp >= 1, f"category {cat} produced no true positives\n{card.render()}"
 
-    # Every category — the clean API-pattern classes and the taint classes the
-    # dataflow pass refines — should now clear a high per-category Youden.
+    # Every category, the clean API-pattern classes and the taint classes the
+    # dataflow pass refines, should now clear a high per-category Youden.
     for cat, cs in card.per_category.items():
         assert cs.youden >= 0.95, f"category {cat} youden {cs.youden:.3f}\n{card.render()}"
 

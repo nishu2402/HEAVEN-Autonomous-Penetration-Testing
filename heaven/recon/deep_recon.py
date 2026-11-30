@@ -1,5 +1,5 @@
 """
-HEAVEN — Deep Reconnaissance Engine
+HEAVEN: Deep Reconnaissance Engine
 Expert-level asset discovery that goes beyond basic port scanning:
 - Subdomain enumeration (passive + active brute force)
 - Virtual host discovery
@@ -203,7 +203,7 @@ async def enumerate_subdomains(domain: str, session: aiohttp.ClientSession,
     discovered = []
     words = wordlist or SUBDOMAIN_WORDLIST
 
-    # 0. Wildcard DNS detection — suppress false positives from brute force
+    # 0. Wildcard DNS detection, suppress false positives from brute force
     wildcard_ips = await _check_wildcard_dns(domain)
     if wildcard_ips:
         logger.warning(f"Wildcard DNS detected for {domain} → IPs {wildcard_ips}; "
@@ -211,7 +211,7 @@ async def enumerate_subdomains(domain: str, session: aiohttp.ClientSession,
 
     sem = asyncio.Semaphore(concurrency)
 
-    # 1. Passive — Certificate Transparency Logs. A CT log records every name that
+    # 1. Passive, Certificate Transparency Logs. A CT log records every name that
     #    ever appeared in a certificate, so it is riddled with long-dead hosts and
     #    third-party SaaS SANs. We only surface a CT name that *still resolves*
     #    right now (and isn't a wildcard address), so the discovered set is a live
@@ -223,7 +223,7 @@ async def enumerate_subdomains(domain: str, session: aiohttp.ClientSession,
     )
     for sub, res in zip(ct_subs, ct_checks):
         if not isinstance(res, DiscoveredAsset):
-            continue  # CT name no longer resolves — a dead ghost, dropped
+            continue  # CT name no longer resolves, a dead ghost, dropped
         resolved_ip = res.metadata.get("ip", "")
         if wildcard_ips and resolved_ip in wildcard_ips:
             continue
@@ -234,7 +234,7 @@ async def enumerate_subdomains(domain: str, session: aiohttp.ClientSession,
                       "ip": resolved_ip},
         ))
 
-    # 2. Active — DNS brute force (filtered against wildcard IPs)
+    # 2. Active, DNS brute force (filtered against wildcard IPs)
     tasks = [_resolve_subdomain(f"{word}.{domain}", sem) for word in words]
     results = await asyncio.gather(*tasks, return_exceptions=True)
 
@@ -271,7 +271,7 @@ async def _ct_log_search(domain: str, session: aiohttp.ClientSession) -> list[st
             if resp.status == 200:
                 data = await resp.json(content_type=None)
                 # crt.sh returns a JSON list normally, but a dict/error object
-                # on rate-limit — iterating that would yield keys then crash.
+                # on rate-limit, iterating that would yield keys then crash.
                 if not isinstance(data, list):
                     data = []
                 for entry in data:
@@ -702,7 +702,7 @@ async def fuzz_endpoints(session: aiohttp.ClientSession, base_url: str,
     # not proof an endpoint exists. Probe a random path that cannot exist; if it
     # returns a 200 HTML page the origin is a catch-all, and any speculative
     # /api, /graphql, /v1 ... that returns the same shell (same status, HTML,
-    # ~same size) is a PHANTOM — dropping it here stops the whole COMMON_API_PATHS
+    # ~same size) is a PHANTOM, dropping it here stops the whole COMMON_API_PATHS
     # list from being "discovered" and fed forward to the API/web scanners, which
     # would otherwise run their full battery against dozens of nonexistent paths
     # (and, pre-guard, time out doing so). A well-behaved origin returns 404 for
@@ -782,7 +782,7 @@ async def analyze_certificate(host: str, port: int = 443) -> list[DiscoveredAsse
 
     CRITICAL: the handshake uses ``verify_mode = CERT_NONE`` so a self-signed or
     expired cert can be read without failing, and under CERT_NONE Python's
-    ``getpeercert()`` returns an EMPTY dict — only ``getpeercert(binary_form=True)``
+    ``getpeercert()`` returns an EMPTY dict, only ``getpeercert(binary_form=True)``
     yields the DER. So the SANs are parsed from the DER with ``cryptography``; the
     parsed-dict path is a fallback for the (rare) verified case. Reading the dict
     was the previous behaviour, and because it is always empty here this function

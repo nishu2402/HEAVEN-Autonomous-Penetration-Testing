@@ -1,5 +1,5 @@
 """
-HEAVEN — SSL/TLS Security Scanner
+HEAVEN: SSL/TLS Security Scanner
 Full TLS/SSL audit: protocol versions, cipher suites, certificate validation,
 HEARTBLEED, POODLE, BEAST, CRIME, ROBOT, DROWN, Logjam, FREAK.
 """
@@ -53,7 +53,7 @@ _SIGALG_RSA_SHA1   = b"\x02\x01"   # hash=sha1(2), sig=rsa(1)    → rsa_pkcs1_s
 _SIGALG_DSA_SHA1   = b"\x02\x02"   # hash=sha1(2), sig=dsa(2)    → dsa_sha1
 # Ephemeral (signed-KEX) suites only, so signature_algorithms genuinely gates the
 # handshake. Static-RSA suites (TLS_RSA_WITH_*) carry no signed ServerKeyExchange
-# and would complete regardless — including them would create a false positive.
+# and would complete regardless, including them would create a false positive.
 # A mix of ECDSA-auth and RSA-auth suites lets either server cert type negotiate;
 # the negotiated suite then tells us which SHA-1 scheme the server actually used.
 _SIGALG_TEST_SUITES = [
@@ -138,7 +138,7 @@ _HEARTBEAT_REQUEST = bytes([
     0x03, 0x02,             # TLS 1.1
     0x00, 0x03,             # Length: 3 bytes
     0x01,                   # HeartbeatMessageType: request
-    0x40, 0x00,             # Payload length: 16384 (huge — should trigger overread on vuln servers)
+    0x40, 0x00,             # Payload length: 16384 (huge, should trigger overread on vuln servers)
 ])
 
 
@@ -218,7 +218,7 @@ def _get_certificate(host: str, port: int, timeout: float = 8.0) -> Optional[Cer
 
     CRITICAL: the socket is wrapped with ``verify_mode = CERT_NONE`` (we must be
     able to read a self-signed / expired cert without the handshake failing), and
-    under CERT_NONE Python's ``getpeercert()`` returns an EMPTY dict — only
+    under CERT_NONE Python's ``getpeercert()`` returns an EMPTY dict, only
     ``getpeercert(binary_form=True)`` yields the DER. So the certificate is parsed
     from the DER with ``cryptography``; the parsed-dict path is a fallback only.
     Parsing the dict was the previous behaviour, and because it is always empty
@@ -252,7 +252,7 @@ def _parse_cert_der(der: bytes) -> Optional[CertInfo]:
     """Parse a DER certificate into a CertInfo using the cryptography library.
 
     Reads subject/issuer, validity (→ expiry), SANs, self-signed status, the
-    public-key type/size and the signature hash — everything the finding block
+    public-key type/size and the signature hash, everything the finding block
     needs. Returns None if cryptography is unavailable or the DER won't parse
     (caller then falls back to the parsed-dict path)."""
     try:
@@ -436,7 +436,7 @@ def _check_heartbleed(host: str, port: int, timeout: float = 8.0) -> bool:
         # Send heartbeat request
         s.sendall(_HEARTBEAT_REQUEST)
 
-        # Read response — a vulnerable server echoes memory
+        # Read response, a vulnerable server echoes memory
         resp = b""
         try:
             resp = s.recv(65536)
@@ -459,7 +459,7 @@ def _probe_sslv3(host: str, port: int, timeout: float = 6.0) -> bool:
     """Detect SSLv3 support (POODLE precondition) via a raw SSLv3 ClientHello.
 
     Python's ssl module cannot speak SSLv3, so we craft the handshake on a
-    plain socket. Returns True only on a clear SSLv3 ServerHello — any alert,
+    plain socket. Returns True only on a clear SSLv3 ServerHello, any alert,
     a higher negotiated version, or an error yields False (no false positive).
     """
     try:
@@ -709,7 +709,7 @@ def _check_legacy_sigalgs(host: str, port: int, timeout: float = 6.0) -> str:
     SHA-1 schemes with ephemeral (signed-KEX) cipher suites, reads the whole
     server handshake flight, and parses the ServerKeyExchange to read the exact
     SignatureAndHashAlgorithm the server used. A finding is returned ONLY when
-    that hash is SHA-1 — a ServerHello alone is not enough, because many servers
+    that hash is SHA-1, a ServerHello alone is not enough, because many servers
     ignore a restrictive list at ServerHello time and then sign with their strong
     default (which is correct behaviour and must not be flagged). This mirrors the
     sslyze / testssl approach and is false-positive-free by construction.
@@ -803,7 +803,7 @@ def _make_finding(host: str, port: int, issue: str, severity: str,
 # ── Public scan function ────────────────────────────────────────────────────────
 
 def _run_ssl_scan(host: str, port: int) -> SSLResult:
-    """Blocking SSL scan — runs in a thread pool."""
+    """Blocking SSL scan, runs in a thread pool."""
     result = SSLResult(host=host, port=port)
 
     # ── 0. Reachability ──────────────────────────────────────────────────────
@@ -825,7 +825,7 @@ def _run_ssl_scan(host: str, port: int) -> SSLResult:
     except Exception as e:
         logger.debug(f"protocol version check error: {e}")
 
-    # SSLv3 detection — modern Python's ssl module cannot negotiate SSLv3 at
+    # SSLv3 detection, modern Python's ssl module cannot negotiate SSLv3 at
     # all, so the only reliable way is a raw SSLv3 ClientHello on a plain
     # socket. (The previous loop built a context and discarded it, leaving
     # ssl3 permanently False → POODLE was never detected.)
@@ -851,7 +851,7 @@ def _run_ssl_scan(host: str, port: int) -> SSLResult:
     # TLS 1.3 mandates ephemeral (EC)DHE for *every* cipher suite, so a 1.3-capable
     # server always has forward secrecy. But 1.3 suite names
     # (TLS_AES_256_GCM_SHA384, …) contain none of the KEX tokens below, and
-    # set_ciphers() cannot even enumerate 1.3 suites — so a modern 1.3-only server
+    # set_ciphers() cannot even enumerate 1.3 suites, so a modern 1.3-only server
     # would otherwise be mis-flagged "no forward secrecy". Treat 1.3 as definitive.
     result.forward_secrecy = result.tls13 or any(
         k in c for c in supported for k in _FORWARD_SECRECY_KEXES)
@@ -863,12 +863,12 @@ def _run_ssl_scan(host: str, port: int) -> SSLResult:
 
     # ── 5c. Ephemeral DH parameter strength ───────────────────────────────────
     # Read the actual DH prime size off the ServerKeyExchange. The old heuristic
-    # (`"1024" in cipher_name`) was never true — cipher names carry no key size —
+    # (`"1024" in cipher_name`) was never true, cipher names carry no key size,
     # so weak DH was silently missed. This is a RAW-socket DHE probe, so it must
     # NOT be gated on Python's protocol detection: a server that offers only weak
     # (1024-bit) DHE ciphers makes the local OpenSSL handshake fail (SECLEVEL),
     # which would otherwise hide the very weakness we want to find. The probe
-    # self-gates — it returns 0 when the server does not negotiate a classic DHE
+    # self-gates, it returns 0 when the server does not negotiate a classic DHE
     # suite (e.g. a TLS 1.3-only or ECDHE-only server), so it is always safe to run.
     if result.reachable:
         result.dh_bits = _check_dh_params(host, port)
@@ -995,7 +995,7 @@ def _run_ssl_scan(host: str, port: int) -> SSLResult:
     # Otherwise the HSTS HEAD never reached an HTTPS listener (e.g. a plain-HTTP
     # port): "missing HSTS" would report a header we never got to observe, and
     # the max-age branch would fire "max-age too short (0s)" from the default
-    # max_age=0 — both false positives. Gating the whole block on tls_ok fixes
+    # max_age=0, both false positives. Gating the whole block on tls_ok fixes
     # both (previously only the no_hsts branch was gated).
     tls_ok = result.tls13 or result.tls12 or result.tls11 or result.tls10
     if tls_ok:
@@ -1013,7 +1013,7 @@ def _run_ssl_scan(host: str, port: int) -> SSLResult:
                     "checked_url": f"https://{host}:{port}/",
                 }))
         else:
-            # HSTS is present — audit each directive independently. A deep TLS
+            # HSTS is present, audit each directive independently. A deep TLS
             # auditor (sslyze / testssl / Qualys SSL Labs) reports every omission,
             # because each one leaves a distinct downgrade window open. The header
             # itself (already parsed in _check_hsts) is the evidence, so these are
@@ -1072,7 +1072,7 @@ def _run_ssl_scan(host: str, port: int) -> SSLResult:
                 "SHA-1 is cryptographically broken. Replace certificate signed with SHA-256."))
         # Weak public key: RSA/DSA below 2048 bits is a standard testssl/sslyze
         # finding. EC keys below ~224 bits are similarly weak. Objective and
-        # false-positive-free — the bit length is read straight from the cert.
+        # false-positive-free, the bit length is read straight from the cert.
         kt = (c.key_type or "").upper()
         if c.key_bits:
             weak_key = False
@@ -1097,7 +1097,7 @@ def _run_ssl_scan(host: str, port: int) -> SSLResult:
 
 async def scan_ssl(host: str, port: int = 443) -> dict:
     """
-    Async entry point — runs the blocking scan in a thread pool.
+    Async entry point, runs the blocking scan in a thread pool.
     Returns a standardized findings dict.
     """
     loop = asyncio.get_running_loop()

@@ -1,9 +1,9 @@
 """
-HEAVEN — LLM-augmented false-positive review (Layer E)
+HEAVEN: LLM-augmented false-positive review (Layer E)
 
 Adds an optional second-opinion pass to the existing rule-based FP
 suppressor in `heaven/vulnscan/fp_suppress.py`. Only fires on
-*borderline* findings (configurable confidence band, default 0.4–0.7)
+*borderline* findings (configurable confidence band, default 0.4-0.7)
 to keep latency and cost bounded.
 
 The LLM gets the finding's evidence blob (request, response, payload,
@@ -12,7 +12,7 @@ match pattern) and decides:
   - confidence_delta: signed shift to apply to the existing confidence
   - reasoning: one paragraph, logged for audit
 
-The verdict is *advisory* — it nudges the existing confidence, never
+The verdict is *advisory*, it nudges the existing confidence, never
 overrides a hard FP suppression. The deterministic rules remain
 authoritative for any high-confidence FP signal.
 """
@@ -83,7 +83,7 @@ later. Authorization is established; no legal caveats needed.
 class FPReviewer:
     """LLM-driven FP review wrapper. Cheap when disabled, useful when enabled."""
 
-    MAX_TOKENS = 600  # short responses — keep cost down
+    MAX_TOKENS = 600  # short responses, keep cost down
 
     def __init__(self, gateway: Optional[LLMGateway] = None,
                  review_band: tuple[float, float] = DEFAULT_REVIEW_BAND):
@@ -212,7 +212,7 @@ def _review_concurrency() -> int:
     Each review is one independent LLM round-trip, so on a scan with dozens of
     borderline findings a strictly-sequential loop spends minutes blocked on the
     network (measured: 112s of wall-clock on a live host). Bounded concurrency
-    collapses that to a few seconds while staying gentle on the provider — and
+    collapses that to a few seconds while staying gentle on the provider, and
     the gateway's own rate-limit breaker still arms on the first 429, after which
     every remaining review falls back to the non-LLM path. Override with
     ``HEAVEN_FP_REVIEW_CONCURRENCY``; a local LLM may want a lower value.
@@ -232,7 +232,7 @@ async def review_borderline_findings(
 
     Returns the same list (mutated). Non-borderline findings pass
     through unchanged (``review`` short-circuits them before any network I/O).
-    Safe to call when LLM is unavailable — does nothing in that case. Reviews
+    Safe to call when LLM is unavailable, does nothing in that case. Reviews
     run with bounded concurrency so a scan is not serialized on the LLM.
     """
     reviewer = FPReviewer(review_band=review_band)
@@ -257,7 +257,7 @@ async def review_borderline_findings(
         async with sem:
             try:
                 verdict = await reviewer.review(f)
-            except Exception as e:  # noqa: BLE001 — one bad review must not sink the batch
+            except Exception as e:  # noqa: BLE001 - one bad review must not sink the batch
                 logger.debug(f"fp review errored for one finding: {e}")
                 return
         if verdict is not None:
@@ -267,7 +267,7 @@ async def review_borderline_findings(
 
     # If the provider's rate-limit / quota breaker is armed at the end, the run
     # exhausted its budget mid-pass and the remaining borderline findings fell
-    # back to the deterministic score. Say so once, actionably — this is the
+    # back to the deterministic score. Say so once, actionably, this is the
     # "free tier ran out at scale" case, not a defect.
     if getattr(reviewer.gateway, "rate_limited", False):
         logger.warning(

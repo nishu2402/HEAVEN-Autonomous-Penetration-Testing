@@ -1,11 +1,11 @@
-"""HEAVEN — `heaven status` system-wide overview command.
+"""HEAVEN: `heaven status` system-wide overview command.
 
 A single screen showing: HEAVEN version · LLM gateway state · SIEM
 backends · ticketing backends · active engagement summary · last scan
 · disk usage of the data dir. Useful for answering "what's the state
 of my deployment?" without clicking around the Web UI.
 
-Primary name is `heaven doctor` — the familiar "is my setup healthy?"
+Primary name is `heaven doctor`, the familiar "is my setup healthy?"
 idiom (brew doctor / flutter doctor). `heaven sys-status` is kept as a
 hidden, backward-compatible alias. Separately, `heaven status` (from
 cli/scan.py) lists scans in an engagement. The Web UI equivalent of this
@@ -107,7 +107,7 @@ def _collect_status(engagement: Optional[str]) -> dict:
     except Exception as e:
         report["llm"] = {"available": False, "error": str(e)}
 
-    # Local LLM runtime (Ollama) — surfaced so `heaven doctor` / Web Health show
+    # Local LLM runtime (Ollama), surfaced so `heaven doctor` / Web Health show
     # whether a private, rate-limit-free model is available.
     try:
         from heaven.ai import local_llm
@@ -119,7 +119,7 @@ def _collect_status(engagement: Optional[str]) -> dict:
     except Exception as e:
         report["local_llm"] = {"installed": None, "reachable": False, "error": str(e)}
 
-    # Agent Fleet — the default-on multi-agent engine (revert with
+    # Agent Fleet, the default-on multi-agent engine (revert with
     # HEAVEN_AGENT_FLEET=0). Report its intelligence tier so the operator sees the
     # honest "runs deterministically, AI optional" picture.
     try:
@@ -134,7 +134,7 @@ def _collect_status(engagement: Optional[str]) -> dict:
         info["workers"] = fleet_workers()
         info["scale_out"] = distributed_enabled()
         report["fleet"] = info
-    except Exception as e:  # noqa: BLE001 — fleet status is best-effort
+    except Exception as e:  # noqa: BLE001 - fleet status is best-effort
         report["fleet"] = {"tier": 0, "label": "deterministic", "available": False,
                            "enabled": False, "workers": 1, "scale_out": False,
                            "error": str(e)}
@@ -161,16 +161,16 @@ def _collect_status(engagement: Optional[str]) -> dict:
     except Exception as e:
         report["ticketing"] = {"error": str(e)}
 
-    # External tools — names from the shared catalog so `heaven doctor`,
+    # External tools, names from the shared catalog so `heaven doctor`,
     # `heaven install-tools` and the web System-Health panel never drift.
     from heaven.utils.tool_installer import tool_names
     report["external_tools"] = {name: shutil.which(name) is not None
                                 for name in tool_names()}
 
-    # Runtime capabilities — optional feature-enablers that aren't PATH binaries
+    # Runtime capabilities, optional feature-enablers that aren't PATH binaries
     # (e.g. the Playwright browser bundle that arms the headless-browser DAST
     # proof). Same shape as the tool list so doctor + the web panel render them
-    # identically. Never raises — degrades to a single "not present" row.
+    # identically. Never raises, degrades to a single "not present" row.
     try:
         from heaven.utils.runtime_capabilities import runtime_capabilities
         report["runtime_capabilities"] = runtime_capabilities()
@@ -252,13 +252,13 @@ def _next_steps(report: dict) -> list[str]:
     name = eng.get("selector") or eng.get("name") or "<name>"
     steps: list[str] = []
     # An unvetted interpreter (see python_supported) is the most foundational
-    # thing to fix — it can crash scans natively — so surface it first.
+    # thing to fix, it can crash scans natively, so surface it first.
     if not report.get("python_supported", True) and report.get("python_note"):
         steps.append(
             "[cyan]rebuild your venv on Python 3.12 or 3.13[/cyan], current "
             f"Python is {report['python_note'].split(';')[0]}"
         )
-    # Missing scanner binaries cap HEAVEN below full power — offer the one-shot
+    # Missing scanner binaries cap HEAVEN below full power, offer the one-shot
     # installer first so the operator lands on a fully-capable setup.
     missing = [t for t, present in (report.get("external_tools") or {}).items() if not present]
     if missing:
@@ -306,7 +306,7 @@ def _render_pretty(report: dict) -> None:
         err = llm.get("init_error") or llm.get("error") or "no API key set"
         _print(f"  [yellow]· LLM[/yellow]        not configured · {err}")
 
-    # Local LLM runtime (Ollama) — private, no rate limits.
+    # Local LLM runtime (Ollama), private, no rate limits.
     local = report.get("local_llm", {})
     if local.get("installed"):
         if local.get("reachable"):
@@ -321,7 +321,7 @@ def _render_pretty(report: dict) -> None:
         _print("  [dim]· Local AI    not installed · heaven ai setup "
                "(no key, no rate limits)[/dim]")
 
-    # Agent Fleet — the multi-agent engine and its active intelligence tier.
+    # Agent Fleet, the multi-agent engine and its active intelligence tier.
     fleet = report.get("fleet", {})
     if fleet:
         tier_label = fleet.get("label", "deterministic")
@@ -361,7 +361,7 @@ def _render_pretty(report: dict) -> None:
         status = "installed" if present else "not on PATH"
         _print(f"  {marker} {tool:10}  {status}")
 
-    # Runtime capabilities (Playwright browser, …) — feature-enablers that
+    # Runtime capabilities (Playwright browser, …), feature-enablers that
     # aren't PATH binaries; shown so operators can see what's actually armed.
     caps = report.get("runtime_capabilities") or []
     if caps:
@@ -416,7 +416,7 @@ def _render_pretty(report: dict) -> None:
     elif "size_mb" in dd:
         _print(f"[dim]Data dir:  {dd['path']} · {dd['size_mb']} MB[/dim]")
 
-    # Contextual next step — make the diagnostic a guide, not a dead end.
+    # Contextual next step, make the diagnostic a guide, not a dead end.
     _print("")
     _print("[bold]Next step[/bold]")
     for line in _next_steps(report):

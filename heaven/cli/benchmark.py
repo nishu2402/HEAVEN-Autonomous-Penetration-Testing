@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven benchmark` (score the scanner against a labelled target).
+"""HEAVEN: `heaven benchmark` (score the scanner against a labelled target).
 
 Runs a Docker-free *native* benchmark: the real scanners against a faithful,
 in-process reproduction of a vulnerable target, scored with precision / recall /
@@ -6,17 +6,17 @@ F1 against a labelled ground truth. No Docker, no network, ~1 s.
 
 Two always-on tiers share this one command (pick with ``--tier``):
 
-* ``web`` (default) — the crawler + injection / misconfig / out-of-band scanners
+* ``web`` (default), the crawler + injection / misconfig / out-of-band scanners
   vs. a reproduction of DVWA's vulnerable endpoints.
-* ``api`` — the OWASP-API-Top-10 scanner (``scan_api_targets``) vs. a reproduction
+* ``api``, the OWASP-API-Top-10 scanner (``scan_api_targets``) vs. a reproduction
   of a BOLA / mass-assignment / secret-leak / GraphQL-vulnerable API.
 
 Each tier is the same run its always-on regression test enforces a floor on and
-the web Benchmark page renders — one code path per tier
+the web Benchmark page renders, one code path per tier
 (``tests/benchmarks/native/runner.py`` and ``.../api_runner.py``), so the CLI
 number, the UI number and CI never drift.
 
-These are *controlled functional benchmarks* on known surfaces — NOT a claim of
+These are *controlled functional benchmarks* on known surfaces, NOT a claim of
 performance against any live third-party app. For that, run the live Docker DVWA
 benchmark (``HEAVEN_RUN_BENCHMARKS=1 pytest tests/benchmarks/test_dvwa_baseline.py``)
 or the live Metasploitable-2 network benchmark (``... test_msf2_baseline.py``).

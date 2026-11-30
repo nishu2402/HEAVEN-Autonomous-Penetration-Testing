@@ -1,4 +1,4 @@
-"""HEAVEN — tests for the demo / sample-data seeder + its API endpoint.
+"""HEAVEN: tests for the demo / sample-data seeder + its API endpoint.
 
 The seeder powers `heaven demo` and the web "Load sample data" button. These
 guard that it populates a realistic severity spread, is idempotent, and that the
@@ -59,7 +59,7 @@ def test_findings_carry_evidence_for_detail_view(store):
 
 def test_seed_persists_host_inventory_with_web_ip(store, monkeypatch):
     """The demo scan must carry a host/service inventory so the Assets page and
-    the report populate — and the web-app target must show its hostname AND the
+    the report populate, and the web-app target must show its hostname AND the
     distinct IP it resolved to (regression: the demo used to have no assets, so
     the IP feature could not be seen in the demo UI)."""
     monkeypatch.setenv("HEAVEN_NO_DNS_RESOLVE", "1")  # deterministic, no network

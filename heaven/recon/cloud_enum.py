@@ -1,5 +1,5 @@
 """
-HEAVEN — Cloud Asset Enumeration
+HEAVEN: Cloud Asset Enumeration
 API-driven modules to enumerate AWS, GCP, and Azure assets.
 Detects public exposure, overpermissioned IAM, and misconfigurations.
 """

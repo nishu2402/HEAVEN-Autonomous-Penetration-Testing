@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven serve` command (FastAPI + Command Centre UI)."""
+"""HEAVEN: `heaven serve` command (FastAPI + Command Centre UI)."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def _port_available(host: str, port: int) -> bool:
             if exc.errno == errno.EADDRINUSE:
                 return False
             # Any other bind error (e.g. EACCES on a privileged <1024 port) is
-            # not "already in use" — let uvicorn surface its own precise error.
+            # not "already in use", let uvicorn surface its own precise error.
             return True
     return True
 
@@ -53,7 +53,7 @@ def _browser_host(host: str) -> str:
     """Return a host a browser can actually reach.
 
     A server bound to 0.0.0.0 (all interfaces) or :: is not a routable address
-    for a client — the loopback alias is. Everything else is used verbatim.
+    for a client, the loopback alias is. Everything else is used verbatim.
     """
     if host in ("0.0.0.0", "::", ""):  # "0.0.0.0" is a match value, not a bind
         return "127.0.0.1"
@@ -65,7 +65,7 @@ def _wait_and_open(host: str, port: int, url: str, timeout: float = 20.0) -> Non
 
     Runs in a daemon thread so it never blocks the server, and only opens the
     browser once uvicorn is genuinely listening (avoids a race where the tab
-    loads before the socket is up). Any failure is logged and swallowed — the
+    loads before the socket is up). Any failure is logged and swallowed, the
     server must keep running even if no browser is available (e.g. headless).
     """
     deadline = time.monotonic() + timeout
@@ -100,7 +100,7 @@ def _load_vault_secrets() -> None:
     """
     try:
         from heaven.security import vault as vaultlib
-    except Exception:  # security package unavailable — nothing to do
+    except Exception:  # security package unavailable, nothing to do
         return
     if not vaultlib.vault_exists():
         return
@@ -176,7 +176,7 @@ def serve(host: str, port: int, open_browser: bool,
 
     # Encrypted credential vault (optional): if one exists, decrypt its keys into
     # the environment BEFORE the app + LLM gateway boot, so vault-stored secrets
-    # drive the server exactly as .env values would — without plaintext on disk.
+    # drive the server exactly as .env values would, without plaintext on disk.
     _load_vault_secrets()
 
     if use_tls:

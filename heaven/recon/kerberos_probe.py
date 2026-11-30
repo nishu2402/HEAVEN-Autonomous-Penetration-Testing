@@ -1,11 +1,11 @@
-"""HEAVEN — Kerberos pre-authentication probe (user enumeration + AS-REP roasting).
+"""HEAVEN: Kerberos pre-authentication probe (user enumeration + AS-REP roasting).
 
 Kerberos leaks account existence before any credential is presented: an AS-REQ
 sent without pre-authentication returns a distinct KDC error for a real account
 (``KDC_ERR_PREAUTH_REQUIRED``) versus a non-existent one
 (``KDC_ERR_C_PRINCIPAL_UNKNOWN``). This lets a scanner validate usernames against
-a Domain Controller knowing nothing but its IP and the domain name — the
-``kerbrute`` / ``GetNPUsers`` technique — and, crucially, catch accounts that have
+a Domain Controller knowing nothing but its IP and the domain name, the
+``kerbrute`` / ``GetNPUsers`` technique, and, crucially, catch accounts that have
 "do not require Kerberos pre-authentication" set: for those the KDC returns a full
 AS-REP whose encrypted part is offline-crackable (AS-REP roasting).
 
@@ -16,7 +16,7 @@ credentials at all, so it still works on a locked-down DC reachable only on
 
 Safety: an AS-REQ *without* a pre-auth timestamp carries no password guess, so a
 ``KDC_ERR_PREAUTH_REQUIRED`` response does not increment the account's
-``badPwdCount`` — enumeration here cannot lock accounts out. The probe never
+``badPwdCount``, enumeration here cannot lock accounts out. The probe never
 attempts authentication, only enumerates and captures roastable material.
 """
 
@@ -117,7 +117,7 @@ def _format_asrep_hash(rep_bytes: bytes, username: str, domain_upper: str) -> Op
         if etype == int(constants.EncryptionTypes.rc4_hmac.value):  # 23
             return (f"$krb5asrep$23${username}@{domain_upper}:"
                     f"{cipher[:16].hex()}${cipher[16:].hex()}")
-        if etype in (17, 18):  # aes128-cts / aes256-cts — trailing 12 bytes = checksum
+        if etype in (17, 18):  # aes128-cts / aes256-cts, trailing 12 bytes = checksum
             return (f"$krb5asrep${etype}${username}${domain_upper}$"
                     f"{cipher[-12:].hex()}${cipher[:-12].hex()}")
         return None
@@ -146,12 +146,12 @@ def _probe_one(username: str, domain_upper: str, kdc_host: str) -> dict:
     except Exception:
         return {"state": "error"}
     # CRITICAL: impacket's sendReceive() does NOT raise for KDC_ERR_PREAUTH_REQUIRED
-    # — it returns the raw KRB-ERROR bytes, because that error is the *expected*
+    #it returns the raw KRB-ERROR bytes, because that error is the *expected*
     # first response in a normal TGT exchange (the client then retries WITH a
     # pre-auth timestamp). So a returned buffer is NOT necessarily an AS-REP: it is
     # either a real ticket (the account has DONT_REQUIRE_PREAUTH set → AS-REP
     # roastable) OR that swallowed pre-auth-required error (the account exists and
-    # IS protected). Decode as KRB-ERROR first to tell them apart — without this,
+    # IS protected). Decode as KRB-ERROR first to tell them apart, without this,
     # every pre-auth-required account is mis-reported as roastable (a serious false
     # positive confirmed live against a real KDC). Mirrors impacket GetNPUsers'
     # own KRB_ERROR-vs-AS_REP discrimination.
@@ -164,7 +164,7 @@ def _probe_one(username: str, domain_upper: str, kdc_host: str) -> dict:
         return {"state": "exists"}  # swallowed PREAUTH_REQUIRED → account is protected
     # Not a KRB-ERROR. Only call it roastable when the buffer is a *decodable*
     # AS-REP: a truncated or malformed reply (garbage off the wire, a middlebox
-    # banner, a partial read) must never be reported as a crackable ticket — that
+    # banner, a partial read) must never be reported as a crackable ticket, that
     # would be a high-severity false positive on bytes we never parsed.
     try:
         decoder.decode(reply, asn1Spec=AS_REP())[0]
@@ -245,7 +245,7 @@ async def kerberos_preauth_probe(domain: str, dc_host: str,
     findings: list[dict] = []
 
     # If we never got a single conclusive response the KDC was probably
-    # unreachable/filtered — say nothing rather than invent an enumeration finding.
+    # unreachable/filtered, say nothing rather than invent an enumeration finding.
     conclusive = [r for _, r in results if r.get("state") in
                   ("exists", "absent", "revoked", "roastable")]
     if not conclusive:
@@ -254,7 +254,7 @@ async def kerberos_preauth_probe(domain: str, dc_host: str,
     # Suppress the enumeration finding when the oracle is unreliable: a KDC that
     # returns an "exists"-class response for the known-nonexistent canary is not
     # leaking account existence, so the valid-user list cannot be trusted. The
-    # AS-REP-roasting findings below are unaffected — a genuine AS-REP cannot be
+    # AS-REP-roasting findings below are unaffected, a genuine AS-REP cannot be
     # forged for an account the KDC holds no key for, so they stand on their own.
     oracle_masked = canary_res.get("state") in ("exists", "revoked", "roastable")
     if oracle_masked:

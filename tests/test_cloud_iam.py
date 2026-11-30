@@ -1,6 +1,6 @@
 """Tests for the authenticated AWS IAM privilege audit (heaven/recon/cloud_iam).
 
-Every path is exercised with in-process fakes — no real AWS calls, no network,
+Every path is exercised with in-process fakes, no real AWS calls, no network,
 no credentials. Confirms: the pure policy analysers, caller-identity parsing,
 graceful behaviour without credentials, provable finding generation for a weak
 identity, near-zero false positives for a hardened identity, and that every
@@ -95,7 +95,7 @@ def _patch_session(monkeypatch, sts, iam):
 
 
 class _WeakIAM:
-    """An account/identity riddled with issues — every check should fire."""
+    """An account/identity riddled with issues, every check should fire."""
     def list_attached_user_policies(self, UserName):
         return {"AttachedPolicies": [
             {"PolicyArn": "arn:aws:iam::aws:policy/AdministratorAccess",
@@ -126,7 +126,7 @@ class _WeakIAM:
 
 
 class _HardenedIAM:
-    """A least-privileged, well-configured identity — no issues should fire."""
+    """A least-privileged, well-configured identity, no issues should fire."""
     def list_attached_user_policies(self, UserName):
         return {"AttachedPolicies": [
             {"PolicyArn": "arn:aws:iam::123456789012:policy/ReadOnlyScoped",
@@ -240,7 +240,7 @@ def test_privesc_detects_single_action_primitives():
 
 
 def test_privesc_requires_all_actions_of_an_and_group():
-    # iam:PassRole alone is NOT escalation — it needs a compute-launch partner.
+    # iam:PassRole alone is NOT escalation, it needs a compute-launch partner.
     assert ci.detect_iam_privesc({"iam:PassRole"}) == []
     assert ci.detect_iam_privesc({"ec2:RunInstances"}) == []
     got = [p.pid for p in ci.detect_iam_privesc({"iam:PassRole", "ec2:RunInstances"})]
@@ -371,7 +371,7 @@ def test_privesc_finding_fires_end_to_end_for_scoped_user(monkeypatch):
     assert len(privesc) == 1, res["findings"]
     f = privesc[0]
     assert f["privesc_technique"] == "CreatePolicyVersion"
-    # It is NOT flagged as a */* administrator (the whole point — scoped privesc).
+    # It is NOT flagged as a */* administrator (the whole point, scoped privesc).
     assert not [x for x in res["findings"]
                 if x["vuln_type"] == "cloud_iam_overprivileged"]
     e = enrich_finding(f)

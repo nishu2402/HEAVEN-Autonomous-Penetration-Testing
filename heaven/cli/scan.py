@@ -1,4 +1,4 @@
-"""HEAVEN — Scan-lifecycle CLI commands: `scan`, `schedule`, `resume`, `pause`, `status`."""
+"""HEAVEN: Scan-lifecycle CLI commands: `scan`, `schedule`, `resume`, `pause`, `status`."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ logger = get_logger("cli.scan")
 
 
 class _SkipHud(Exception):
-    """Sentinel — raised inside the Rich-HUD try-block when --watch-tail
+    """Sentinel, raised inside the Rich-HUD try-block when --watch-tail
     has already run the scan and bound `summary`. Caught by an except
     clause that does nothing, letting control fall through to the post-
     scan persistence."""
@@ -93,7 +93,7 @@ def _print_inventory(assets: Optional[list]) -> None:
            "[dim](an OS marked 'heuristic, unconfirmed' is a TTL guess)[/dim]")
 
     # If this run couldn't do SYN/UDP/OS scans (no raw sockets), say so plainly
-    # and give the exact platform-correct command to unlock them — instead of the
+    # and give the exact platform-correct command to unlock them, instead of the
     # operator wondering why OS is "not determined" or why UDP services are absent.
     try:
         from heaven.recon.network_scanner import scan_capability
@@ -104,12 +104,12 @@ def _print_inventory(assets: Optional[list]) -> None:
                    "(they need raw sockets).[/dim]")
             if cap.get("remedy"):
                 _print(f"    [dim]Unlock full detection:[/dim] [cyan]{cap['remedy']}[/cyan]")
-    except Exception:  # noqa: BLE001 — a hint must never break the scan summary
+    except Exception:  # noqa: BLE001 - a hint must never break the scan summary
         logger.debug("privilege-hint probe failed", exc_info=True)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# scan — the big one
+# scan, the big one
 # ═══════════════════════════════════════════════════════════════════════════
 
 @click.command(epilog="""
@@ -233,14 +233,14 @@ def scan(
     """Launch a vulnerability scan against specified targets."""
     print_banner()
 
-    # Seed for reproducibility — must be set BEFORE any orchestrator/AI brain
+    # Seed for reproducibility, must be set BEFORE any orchestrator/AI brain
     # call so all subsequent random.choice / RNG draws come from the same stream.
     if seed is not None:
         from heaven.utils.seeding import set_seed
         set_seed(seed)
         _print(f"[cyan]Deterministic mode:[/cyan] seed={seed}")
 
-    # Authenticated-scan session — Netscape cookie file or form login.
+    # Authenticated-scan session, Netscape cookie file or form login.
     # Activated process-wide so every scanner module picks it up.
     if cookie_file or auth:
         from heaven.recon.auth_session import (
@@ -267,7 +267,7 @@ def scan(
             _print(f"[red]Auth setup failed:[/red] {e}")
             sys.exit(4)
 
-    # Second, lower-privilege session — enables the multi-role access-control
+    # Second, lower-privilege session, enables the multi-role access-control
     # audit. The primary (above) is the higher-privilege baseline the crawler
     # uses; this one only feeds the differential comparison.
     if low_priv_cookie_file or low_priv_auth:
@@ -296,7 +296,7 @@ def scan(
         verify = True
         _print("[bold magenta]⚙ AUTONOMOUS MODE[/bold magenta] · auto-prove + active-verify + post-ex chaining enabled")
 
-    # `-m exploit` is itself a request to actively exploit — imply the flag so
+    # `-m exploit` is itself a request to actively exploit, imply the flag so
     # the gated task runs in either invocation form.
     if str(mode).lower() == "exploit":
         active_exploit = True
@@ -319,7 +319,7 @@ def scan(
 
     # Spec-driven API surface: parse the operator's OpenAPI / Postman / GraphQL
     # contract and feed EVERY declared operation into the URL list, so the API +
-    # injection scanners test the full documented surface — not only what the
+    # injection scanners test the full documented surface, not only what the
     # crawler linked its way to. A relative/example server in the spec is resolved
     # against --api-base-url (falling back to the first --url target's origin).
     if api_spec_src:
@@ -342,7 +342,7 @@ def scan(
             _print(f"[red]Could not load --api-spec:[/red] {e}")
             raise SystemExit(2)
 
-    # Engagement scope check — second authorization gate
+    # Engagement scope check, second authorization gate
     engagement_store = None
     if engagement:
         from heaven.engagement import EngagementStore
@@ -350,7 +350,7 @@ def scan(
         if not db_path.exists():
             # Auto-create rather than abort. Aborting here (the old `sys.exit(2)`)
             # turned a typo or a first-time engagement name into a scan that never
-            # ran — one of the "I scanned and got zero findings" traps. The
+            # ran, one of the "I scanned and got zero findings" traps. The
             # web/API path already creates the engagement on demand; the CLI now
             # matches it so a named engagement is a convenience, never a landmine.
             db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -358,7 +358,7 @@ def scan(
         engagement_store = EngagementStore(db_path)
         try:
             engagement_store.create_engagement(name=engagement)
-        except Exception:  # noqa: BLE001 — already exists / best-effort
+        except Exception:  # noqa: BLE001 - already exists / best-effort
             logger.debug("engagement create was a no-op / already exists", exc_info=True)
 
         # Carry any out-of-scope entries into the runtime exclusion list so
@@ -413,7 +413,7 @@ def scan(
                 return "host"
 
             if not engagement_store.list_scope():
-                # A fresh / scope-less engagement can't meaningfully *filter* — the
+                # A fresh / scope-less engagement can't meaningfully *filter*, the
                 # targets the operator just named ARE the scope. Record them
                 # (parity with the web path) so the dashboard/report show the real
                 # targets, and scan them all instead of dropping everything.
@@ -421,7 +421,7 @@ def scan(
                     try:
                         engagement_store.add_scope(_t, kind=_scope_kind(_t),
                                                    notes="auto-added from scan")
-                    except Exception:  # noqa: BLE001 — scope is best-effort
+                    except Exception:  # noqa: BLE001 - scope is best-effort
                         logger.debug("auto-add scope entry failed for %s", _t, exc_info=True)
             else:
                 kept_ips: list[str] = []
@@ -497,23 +497,23 @@ def scan(
         _print("Use IPv4/CIDR (e.g. 10.0.0.0/24) or hostname for --target, full URL with scheme for --url.")
         sys.exit(2)
 
-    # Authorization gate — REFUSE to scan without explicit ack
+    # Authorization gate, REFUSE to scan without explicit ack
     if not _verify_authorization(targets, i_have_authorization):
         sys.exit(3)
 
     # Chain of authorization: now that the gate has passed, record WHO authorized
     # this run, WHEN, HOW, for WHICH targets, and with WHICH intrusive
     # capabilities enabled. Travels in the scan summary into the report, the
-    # counterpart to the per-finding chain of custody. Best-effort — the audit
+    # counterpart to the per-finding chain of custody. Best-effort, the audit
     # record must never block an authorized scan.
     try:
         from heaven.devsecops.authorization_record import build_record, infer_method
         targets["authorization"] = build_record(
             targets, method=infer_method(i_have_authorization))
-    except Exception:  # noqa: BLE001 — authorization recording is additive  # nosec B110
+    except Exception:  # noqa: BLE001 - authorization recording is additive  # nosec B110
         pass
 
-    # Dependency validation — non-fatal warning
+    # Dependency validation, non-fatal warning
     if not skip_dep_check:
         import shutil
         missing_deps = [d for d in ("nmap", "nuclei") if not shutil.which(d)]
@@ -542,7 +542,7 @@ def scan(
 
     # Fragile-target nudge: a fast scan can drive an emulated / legacy lab VM
     # unresponsive, and force-resetting a wedged VM is what corrupts its disk.
-    # Advice only — the scan is never blocked or changed.
+    # Advice only, the scan is never blocked or changed.
     from heaven.recon.evasion_engine import fragile_target_stealth_advisory
     _fragile_note = fragile_target_stealth_advisory(
         list(targets.get("ips") or []) + list(targets.get("urls") or []), stealth)
@@ -600,7 +600,7 @@ def scan(
 
         def _tail_finding(f: dict) -> None:
             # Attack-chain planner steps (bare MITRE technique ids, conf 0.00) are
-            # hypotheses, not detections — the store drops them via the same
+            # hypotheses, not detections, the store drops them via the same
             # predicate. Skip them here too so the live tail and its running counts
             # match what actually persists (no "[high] T1083 conf=0.00" noise).
             if is_attack_plan_artifact(f):
@@ -642,7 +642,7 @@ def scan(
             f"info={tail_sev_counts['info']}",
             flush=True,
         )
-        # Skip past the Rich HUD block — `summary` is bound; fall through
+        # Skip past the Rich HUD block, `summary` is bound; fall through
         # to the post-scan persistence by jumping over the HUD `try:`.
         _watch_tail_handled = True
     else:
@@ -797,7 +797,7 @@ def scan(
         def finding_callback(finding: dict) -> None:
             # Skip attack-chain planner hypotheses (bare MITRE technique ids,
             # conf 0.00) so the HUD's live severity counts match the persisted
-            # findings the store keeps — the store drops these via the same check.
+            # findings the store keeps, the store drops these via the same check.
             if is_attack_plan_artifact(finding):
                 return
             findings_log.append(finding)
@@ -876,7 +876,7 @@ def scan(
             try:
                 summary = asyncio.run(orch.run())
             except RuntimeError:
-                # asyncio.run() already closed its loop — use a fresh one.
+                # asyncio.run() already closed its loop, use a fresh one.
                 loop = asyncio.new_event_loop()
                 asyncio.set_event_loop(loop)
                 try:

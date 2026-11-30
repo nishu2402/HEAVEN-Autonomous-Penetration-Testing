@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven fleet` (the default-on multi-agent engine).
+"""HEAVEN: `heaven fleet` (the default-on multi-agent engine).
 
 Runs a role-based agent fleet over an engagement: one lead per backend scan mode
 plus recon / strategy / hypothesis / FP-critic / coverage roles, coordinated
@@ -12,7 +12,7 @@ already present, and never blocks, downloads, or requires anything). Read-only b
 default; the Exploit lead and active hypothesis verification stay behind
 `--i-have-authorization`, exactly like the rest of HEAVEN.
 
-This wraps the classic pipeline — it does not replace it. `heaven scan` and the UI
+This wraps the classic pipeline, it does not replace it. `heaven scan` and the UI
 are unchanged. Use this when you want the fleet to drive breadth across every mode
 and depth onto the surface it discovers.
 """
@@ -122,7 +122,7 @@ def fleet(
     store = EngagementStore(db_path)
     try:
         store.create_engagement(name=engagement)
-    except Exception:  # noqa: BLE001 — already exists / best-effort
+    except Exception:  # noqa: BLE001 - already exists / best-effort
         logger.debug("engagement create was a no-op / already exists", exc_info=True)
 
     # --workers is the discoverable front door to scale-out; it just sets the same

@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven use` current-engagement selector.
+"""HEAVEN: `heaven use` current-engagement selector.
 
 Git-branch-style sticky context so operators stop retyping --engagement on
 every command. The selection is stored per working directory in

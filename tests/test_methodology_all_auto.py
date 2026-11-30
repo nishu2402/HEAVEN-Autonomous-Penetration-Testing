@@ -3,12 +3,12 @@
 Every methodology / compliance framework on the Methodology Coverage page is
 data-driven (`heaven/methodology.py` parses `docs/methodology/*.md`). This task
 took the nine non-WSTG frameworks to **all technically-assessable controls
-automated, 0 partial, 0 manual** — each control named to a real, pre-existing
+automated, 0 partial, 0 manual**, each control named to a real, pre-existing
 HEAVEN detector or tool feature. Controls a remote/credentialed scan genuinely
 cannot evidence (governance, physical, endpoint, target-side logging, social
 engineering, …) are consolidated per theme into an honest **out-of-band
-(analyst-attested)** prose note — 0 counted rows, exactly like WSTG's Business
-Logic — never fabricated as a scan result.
+(analyst-attested)** prose note, 0 counted rows, exactly like WSTG's Business
+Logic, never fabricated as a scan result.
 
 These tests lock that in so the page can never silently regress to the old
 partial/manual state, and so the one genuinely-unmapped real emitter

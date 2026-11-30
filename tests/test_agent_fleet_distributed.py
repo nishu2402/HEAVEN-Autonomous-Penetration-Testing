@@ -9,7 +9,7 @@ like the in-process scheduler:
     executor-build wiring a spawned worker uses.
   * A **real** :class:`concurrent.futures.ProcessPoolExecutor` dispatches scan jobs
     to separate processes that share ONE engagement SQLite DB, and every worker's
-    write lands back in the parent's view — the core "shares the engagement-DB
+    write lands back in the parent's view, the core "shares the engagement-DB
     blackboard" guarantee, validated with a deterministic offline probe so no
     network is touched (the live scan path is covered by the fleet benchmark).
   * Distributed output matches single-process output for the same tasks.
@@ -154,7 +154,7 @@ async def test_distributed_pool_shares_engagement_db_across_processes(tmp_path):
 
     assert len(outcomes) == len(targets)
     assert all(o.ok for o in outcomes)
-    # Every worker's write landed in the one shared store the parent reads — the
+    # Every worker's write landed in the one shared store the parent reads, the
     # core "shares the engagement DB" guarantee. This holds whether a finding was
     # written by a worker or by the in-process retry fallback (same dedup id).
     stored = {f.target for f in EngagementStore(db).list_findings(limit=100)}
@@ -271,7 +271,7 @@ def _always_fails(job):  # module-level so it is picklable to a worker
 
 async def test_worker_failure_retries_in_process(tmp_path):
     """If a worker dies or fails to return, the task is retried in-process so no
-    scan is silently dropped — the distributed path is as reliable as single."""
+    scan is silently dropped, the distributed path is as reliable as single."""
     db = tmp_path / "retry.db"
     EngagementStore(db)
     targets = [f"10.0.0.{i}" for i in range(1, 4)]

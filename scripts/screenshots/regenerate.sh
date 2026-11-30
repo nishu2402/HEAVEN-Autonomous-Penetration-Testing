@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Regenerate every image in docs/screenshots/ from the LIVE app — the two terminal
-# captures (startup banner + CLI dashboard) and the five web-UI pages — so they
+# Regenerate every image in docs/screenshots/ from the LIVE app, the two terminal
+# captures (startup banner + CLI dashboard) and the five web-UI pages, so they
 # always reflect the current version string and UI. One command:
 #
 #     ./scripts/screenshots/regenerate.sh

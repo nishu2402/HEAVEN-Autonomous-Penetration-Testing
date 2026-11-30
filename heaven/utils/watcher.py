@@ -1,8 +1,8 @@
 """
-HEAVEN — Continuous-monitoring watch loop
+HEAVEN: Continuous-monitoring watch loop
 
 The old `heaven schedule` ran scans on cron and treated every result the
-same — so a re-scan that turned up nothing new still triggered a Slack
+same, so a re-scan that turned up nothing new still triggered a Slack
 ping. That's alert fatigue. The watch loop fixes it by:
 
   1. Running a scan on a configurable interval (+ optional jitter)
@@ -14,7 +14,7 @@ ping. That's alert fatigue. The watch loop fixes it by:
      from where it left off
 
 Designed for operator's-laptop use OR for a long-lived `heaven serve`
-process — the loop is pure asyncio, no threads, no signal-handling magic
+process, the loop is pure asyncio, no threads, no signal-handling magic
 beyond honouring KeyboardInterrupt cleanly.
 """
 
@@ -68,7 +68,7 @@ class WatchIteration:
     alert_dispatched: bool = False
     tickets_created: int = 0
     error: str = ""
-    baseline: bool = False              # first iteration — establishes the baseline
+    baseline: bool = False              # first iteration, establishes the baseline
     # Compact list of the notable changes this iteration (new + regressed),
     # so the API/UI can show WHAT changed, not just how many.
     changes: list[dict[str, Any]] = field(default_factory=list)
@@ -205,7 +205,7 @@ async def run_watch(
                 # Diff against the previous iteration's scan. Computed BEFORE
                 # record_scan_complete so it can be folded into the persisted
                 # summary (which is how the web UI / a resumed run reads what
-                # changed — otherwise the whole "auto-diff" is invisible after
+                # changed, otherwise the whole "auto-diff" is invisible after
                 # the fact). compute_diff anchors on the current scan's
                 # started_at (already recorded), so completing it later is fine.
                 watch_meta: dict[str, Any] = {
@@ -227,7 +227,7 @@ async def run_watch(
                             regressed_critical_or_high=diff.regressed_critical_or_high,
                         )
 
-                        # Alert on CHANGE (new / regressed) — or on every cycle
+                        # Alert on CHANGE (new / regressed), or on every cycle
                         # if the operator opted into a heartbeat.
                         if iteration.new or iteration.regressed:
                             iteration.alert_dispatched = await _dispatch_alerts(
@@ -245,7 +245,7 @@ async def run_watch(
                         iteration.error = f"diff: {type(e).__name__}: {e}"
                         logger.warning(f"watch iter {iter_n} diff failed: {e}")
                 else:
-                    # First iteration — no baseline yet. Optionally heartbeat.
+                    # First iteration, no baseline yet. Optionally heartbeat.
                     if config.alert_on_heartbeat:
                         iteration.alert_dispatched = await _heartbeat(config)
 
@@ -323,7 +323,7 @@ async def _dispatch_alerts(
 
     ``heartbeat=True`` means this cycle had NO change but the operator asked
     for a per-run ping, so the message is a heartbeat rather than a change
-    alert. Watch alerts go out for *any* change — including medium/low — via
+    alert. Watch alerts go out for *any* change, including medium/low, via
     ``send_watch_alert_async`` (the scan-complete ``send_alert_async`` stays
     silent unless critical/high, which is the wrong contract for watch mode).
     """

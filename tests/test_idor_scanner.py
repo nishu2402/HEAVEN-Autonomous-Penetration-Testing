@@ -54,7 +54,7 @@ def _scan(by_auth: dict):
 
 
 def test_horizontal_privesc_public_resource_is_not_flagged():
-    # Every identity — including anonymous — sees the same body: a public/shared
+    # Every identity, including anonymous, sees the same body: a public/shared
     # object, not a broken-authorization finding.
     page = "<html>Public catalog item #123 — price $49.99 in stock</html>"
     findings = _scan({"A": (200, page), "B": (200, page), "": (200, page)})
@@ -102,7 +102,7 @@ def test_unauth_access_public_page_with_footer_email_not_flagged():
 
 def test_unauth_access_protected_record_still_flagged():
     # The same body with and without auth, but it is a structured data record
-    # (a JSON user object) — a genuine broken-authentication exposure.
+    # (a JSON user object), a genuine broken-authentication exposure.
     record = ('{"account":123,"first_name":"Jane","last_name":"Roe",'
               '"balance":"12430.55"}')
     findings = _scan_unauth({"A": (200, record), "": (200, record)})

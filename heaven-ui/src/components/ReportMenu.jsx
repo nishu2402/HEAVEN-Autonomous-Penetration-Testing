@@ -100,7 +100,7 @@ export default function ReportMenu({ engagement }) {
             </button>
           ))}
 
-          {/* Compliance-mapped report — pick a framework, download HTML/PDF. */}
+          {/* Compliance-mapped report, pick a framework, download HTML/PDF. */}
           {frameworks.length > 0 && (
             <div style={{ borderTop: "1px solid var(--border)", marginTop: 6, paddingTop: 8 }}>
               <div style={{ padding: "0 10px 6px", fontSize: 10.5, letterSpacing: "0.1em",

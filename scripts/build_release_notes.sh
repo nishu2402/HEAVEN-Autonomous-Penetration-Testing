@@ -2,7 +2,7 @@
 # Build the GitHub Release notes for HEAVEN.
 #
 # The notes are, in order:
-#   1. The dynamic banner — the hero poster (a theme-aware <picture>) plus the
+#   1. The dynamic banner, the hero poster (a theme-aware <picture>) plus the
 #      shield badge rows, lifted straight from README.md so the banner is ALWAYS
 #      in sync with the project's current numbers (scripts/sync_test_count.py keeps
 #      the README poster + badges current every release). The poster's relative
@@ -31,8 +31,8 @@ README="$HERE/README.md"
 CHANGELOG="$HERE/CHANGELOG.md"
 RAW="https://raw.githubusercontent.com/$REPO/$TAG/docs/assets"
 
-# 1) Banner: the README header block — from the poster's <p align="center"> down
-#    to the </div> that closes the badge rows — with the poster's relative
+# 1) Banner: the README header block, from the poster's <p align="center"> down
+#    to the </div> that closes the badge rows, with the poster's relative
 #    docs/assets/ paths rewritten to tag-pinned absolute raw URLs. The standalone
 #    "---" rule between the poster and the badges is dropped so they render as one
 #    contiguous banner (as on the Release page). The shield URLs are already

@@ -1,5 +1,5 @@
 """
-HEAVEN — CVE Mapper
+HEAVEN: CVE Mapper
 Maps discovered services to CPE strings and correlates with known vulnerabilities.
 Includes fuzzy CPE matching, version-range CVE database, and zero-day heuristics.
 """
@@ -28,7 +28,7 @@ def _score_and_severity(cvss: Any, fallback_sev: str) -> tuple[float, str]:
       (``utils.cvss.objective_base_score``) read the SAME real number instead
       of collapsing every ``vulnerable_service`` finding onto the KB class
       "typical" constant (7.5);
-    * the severity *band* follows that objective score — a curated DB sometimes
+    * the severity *band* follows that objective score, a curated DB sometimes
       labels an 8.1 as "critical" when the CVSS band is "high", which shows up
       in the report as an inconsistent "Critical / 8.1" row. Deriving the band
       from the score keeps the two columns consistent.
@@ -127,7 +127,7 @@ class CVERecord:
     cwe: str = ""
     exploit_available: bool = False
     # True when the vulnerable range spans CURRENTLY-MAINTAINED distro releases
-    # that fix this flaw by BACKPORT — the distro patches it inside the SAME
+    # that fix this flaw by BACKPORT, the distro patches it inside the SAME
     # upstream version, so an upstream version-range match cannot establish
     # exposure for a distro-packaged build and is almost always a false positive.
     # (regreSSHion is the archetype: 8.5p1-9.7p1 covers current Ubuntu/Debian
@@ -137,7 +137,7 @@ class CVERecord:
     # True when the flaw is exploited against the CONNECTING CLIENT or local
     # tooling (ssh-agent, scp, the ssh client's ProxyCommand), not the listening
     # service being scanned. HEAVEN maps a version banner off a *server* port, so
-    # a client-side CVE cannot make that server remotely vulnerable — reporting it
+    # a client-side CVE cannot make that server remotely vulnerable, reporting it
     # as a service finding is a false positive (a scanned sshd is not attackable
     # via scp/ssh-agent/ProxyCommand bugs). Such records are dropped from
     # service-version findings; see ``_drop_client_side_only``.
@@ -154,16 +154,16 @@ INLINE_CVE_DB: dict[str, list[CVERecord]] = {
     "openssh": [
         CVERecord("CVE-2023-38408", "OpenSSH ssh-agent RCE via forwarded agent",
                   # The vulnerable code path is ssh-agent's PKCS#11 provider, added
-                  # in OpenSSH 5.4 — older releases (e.g. 4.7p1) predate it, so a
+                  # in OpenSSH 5.4, older releases (e.g. 4.7p1) predate it, so a
                   # bare "<=9.3p1" would falsely flag them. client_side: the flaw is
                   # in ssh-agent (runs on the CLIENT), reached only when a client
-                  # forwards its agent to a malicious server — a scanned sshd is not
+                  # forwards its agent to a malicious server, a scanned sshd is not
                   # remotely vulnerable, so it must not surface as a server finding.
                   "critical", 9.8, [">=5.4", "<=9.3p1"], exploit_available=True, cwe="CWE-78",
                   client_side=True),
         CVERecord("CVE-2023-51385", "OpenSSH shell metacharacter injection in ProxyCommand",
                   # Fixed IN OpenSSH 9.6 (NVD: "before 9.6"), so 9.6/9.6p1 are
-                  # patched — the ceiling is strict "<9.6", not "<=9.6" which
+                  # patched, the ceiling is strict "<9.6", not "<=9.6" which
                   # over-matched the fixed release. client_side: ProxyCommand is
                   # ssh CLIENT config; the server plays no part.
                   "high", 7.5, ["<9.6"], cwe="CWE-78", client_side=True),
@@ -171,7 +171,7 @@ INLINE_CVE_DB: dict[str, list[CVERecord]] = {
         # the binary packet stream), so it belongs to the SSH server, not to
         # unrelated services that merely speak another protocol. It only affects a
         # connection that negotiates ChaCha20-Poly1305 or an Encrypt-then-MAC
-        # (*-etm) mode — and OpenSSH gained EtM MACs in 6.2 and
+        # (*-etm) mode, and OpenSSH gained EtM MACs in 6.2 and
         # chacha20-poly1305@openssh.com in 6.5. Releases before 6.2 (e.g. 4.7p1)
         # support NEITHER, so they cannot be attacked: floor at >=6.2 to avoid
         # flagging them, ceiling at <9.6 where it is fixed.
@@ -190,7 +190,7 @@ INLINE_CVE_DB: dict[str, list[CVERecord]] = {
         CVERecord("CVE-2019-6111", "OpenSSH scp malicious server overwrites local files",
                   # client_side: the victim is the scp CLIENT connecting to a
                   # malicious server. A scanned server being this version does not
-                  # make IT vulnerable — flagging it inverts who is at risk.
+                  # make IT vulnerable, flagging it inverts who is at risk.
                   "medium", 5.9, ["<=7.9"], cwe="CWE-22", client_side=True),
         CVERecord("CVE-2018-15473", "OpenSSH username enumeration via timing oracle",
                   "medium", 5.3, ["<=7.7"], exploit_available=True, cwe="CWE-200"),
@@ -206,7 +206,7 @@ INLINE_CVE_DB: dict[str, list[CVERecord]] = {
                   "critical", 9.8, ["2.4.49", "2.4.50"], exploit_available=True, cwe="CWE-22"),
         # The 2.4-era defects below live in code paths (mod_http2, mod_lua,
         # mod_proxy rewrites) that only exist in the 2.4 line, so each carries an
-        # explicit >=2.4.0 floor — without it a bare "<=2.4.x" ceiling also
+        # explicit >=2.4.0 floor, without it a bare "<=2.4.x" ceiling also
         # matched ancient 2.2/2.0 servers (e.g. Metasploitable's 2.2.8), a false
         # positive of a modern-branch CVE on legacy software.
         CVERecord("CVE-2022-31813", "Apache mod_proxy drops X-Forwarded-* enabling IP authentication bypass",
@@ -221,10 +221,10 @@ INLINE_CVE_DB: dict[str, list[CVERecord]] = {
                   "critical", 9.0, [">=2.4.0", "<=2.4.48"], exploit_available=True, cwe="CWE-918"),
         # The crashing code path (mod_proxy_http mishandling a request that
         # carries BOTH Content-Length and Transfer-Encoding) was introduced in
-        # 2.4.41 and fixed in 2.4.47, so the NVD CPE window is 2.4.41–2.4.46. A
+        # 2.4.41 and fixed in 2.4.47, so the NVD CPE window is 2.4.41-2.4.46. A
         # bare ">=2.4.0" branch floor flagged every older 2.4 release (e.g. a
         # 2.4.7 on Ubuntu 14.04) that predates the vulnerable code by 34 point
-        # releases — a false positive. Floor at the introduced-in version.
+        # releases, a false positive. Floor at the introduced-in version.
         CVERecord("CVE-2020-13950", "Apache mod_proxy_http NULL pointer dereference DoS",
                   "high", 7.5, [">=2.4.41", "<=2.4.46"], cwe="CWE-476"),
         CVERecord("CVE-2019-10082", "Apache mod_http2 read-after-free",
@@ -268,14 +268,17 @@ INLINE_CVE_DB: dict[str, list[CVERecord]] = {
                   "critical", 9.8, [">=10.0", "<=10.0.19041"], exploit_available=True, cwe="CWE-416"),
     ],
     "mysql": [
-        # NVD affects two explicit windows — 5.0.0–5.7.41 and 8.0.0–8.0.32 — so a
+        # NVD affects two explicit windows, 5.0.0-5.7.41 and 8.0.0-8.0.32, so a
         # bare "<=8.0.32" (which also swept 5.7.42+/6.x/7.x) is tightened to match
         # exactly those, keeping the real 5.0.51a hit while excluding patched 8.0.33+.
-        CVERecord("CVE-2023-21980", "MySQL Server DOS via Group Replication",
+        # Title mirrors NVD: component is "Client programs", impact is a server
+        # DoS (CWE-400). An earlier title said "Group Replication", a feature that
+        # postdates the 5.0-5.7 window NVD lists, so it misread on a 5.0.x banner.
+        CVERecord("CVE-2023-21980", "MySQL Server denial of service (Client programs component)",
                   "high", 7.7, ["5.0.0-5.7.41", ">=8.0.0", "<=8.0.32"], cwe="CWE-400"),
         CVERecord("CVE-2022-21417", "MySQL Server InnoDB info disclosure",
                   "medium", 4.9, ["<=8.0.28", "<=5.7.37"], cwe="CWE-200"),
-        # NOTE: CVE-2021-2471 (MySQL Connector/J SSRF) was intentionally removed —
+        # NOTE: CVE-2021-2471 (MySQL Connector/J SSRF) was intentionally removed,
         # it is a JDBC *client driver* CVE, not a MySQL Server flaw. HEAVEN only
         # ever fingerprints the server (port 3306 banner), never the connector, so
         # attaching it to a server produced a guaranteed false positive on every
@@ -518,9 +521,9 @@ INLINE_CVE_DB: dict[str, list[CVERecord]] = {
                   "critical", 8.8, ["<4.16.4", "<4.15.9", "<4.14.14"], cwe="CWE-290"),
         # Zerologon only affects Samba acting as an Active Directory DC, which
         # exists from 4.0; 4.8 flipped the default to a secure schannel, so
-        # 4.0–4.7 are the versions vulnerable by default. Bounding it here stops
+        # 4.0-4.7 are the versions vulnerable by default. Bounding it here stops
         # the marker from tagging EVERY Samba (an ancient 3.0.x file server or a
-        # patched 4.15 build) with a critical it cannot have — the old
+        # patched 4.15 build) with a critical it cannot have, the old
         # "all_with_netlogon" catch-all matched every version.
         CVERecord("CVE-2020-1472", "Zerologon: Netlogon privilege escalation",
                   "critical", 10.0, [">=4.0", "<4.8"], exploit_available=True, cwe="CWE-330"),
@@ -590,7 +593,7 @@ INLINE_CVE_DB: dict[str, list[CVERecord]] = {
                   "critical", 10.0, ["2.3.4"], exploit_available=True, cwe="CWE-78"),
     ],
     "distccd": [
-        # distcc's daemon runs any command a reachable client sends — RCE by
+        # distcc's daemon runs any command a reachable client sends, RCE by
         # design (the whole point of CVE-2004-2687). There is no "fixed version":
         # a distccd answering an untrusted network is exploitable regardless of
         # release, so the spec is "all". distcc's own docs say never expose it.
@@ -608,7 +611,7 @@ INLINE_CVE_DB: dict[str, list[CVERecord]] = {
     ],
     "proftpd": [
         # mod_copy (SITE CPFR/CPTO) first shipped in ProFTPD 1.3.3, so both
-        # mod_copy CVEs need a >=1.3.3 floor — an unbounded "<1.3.7a"/"<1.3.6b"
+        # mod_copy CVEs need a >=1.3.3 floor, an unbounded "<1.3.7a"/"<1.3.6b"
         # ceiling otherwise flagged pre-mod_copy 1.3.1 (Metasploitable) as
         # vulnerable to a module it does not even build. (Terrapin, CVE-2023-48795,
         # was removed from here: it is an SSH-transport flaw, not an FTP one, and
@@ -664,7 +667,7 @@ _BANNER_FINGERPRINTS: list[tuple[str, str]] = [
     (r"vsftpd\s+([\d.]+)",                  "vsftpd"),
     # Bare fallback: a vsftpd that greets with an error line ("500 OOPS: vsftpd:
     # refusing to run …") still identifies the product even though no version is
-    # in that line — surfaced as a version-less "potential" (the 2.3.4 backdoor
+    # in that line, surfaced as a version-less "potential" (the 2.3.4 backdoor
     # CVE needs the exact version, so it is never asserted from the bare name).
     (r"\bvsftpd\b",                         "vsftpd"),
     (r"proftpd[\s/]+([\d.]+)",              "proftpd"),
@@ -680,7 +683,7 @@ _BANNER_FINGERPRINTS: list[tuple[str, str]] = [
     (r"exim\s+([\d.]+)",                    "exim"),
     (r"postfix",                             "postfix"),
     (r"dovecot",                             "dovecot"),
-    # nmap reports Samba as "Samba smbd 3.0.20-Debian" / "Samba smbd 4.15.13" —
+    # nmap reports Samba as "Samba smbd 3.0.20-Debian" / "Samba smbd 4.15.13",
     # capture the concrete X.Y.Z so old builds (3.0.x) map to their era CVEs and
     # the version-aware matcher excludes the modern ones. Without this the very
     # common Samba banner never resolved to a product at all.
@@ -714,7 +717,7 @@ _BANNER_FINGERPRINTS: list[tuple[str, str]] = [
     # release, so it must not inherit Docker-Engine CVEs. Without this, nmap's
     # "Docker Registry 2.0" fingerprint collapsed onto the "docker" engine key
     # and "2.0" over-matched engine ceilings like "<20.10.14" (CVE-2022-0492
-    # cgroup escape) — a false positive on any exposed registry:2. Match it FIRST
+    # cgroup escape), a false positive on any exposed registry:2. Match it FIRST
     # to a key with no engine CVEs; the registry's real exposure is reported
     # separately by the container scanner (``registry_exposed``).
     (r"docker[\s_/-]*(?:registry|distribution)|distribution[\s_/-]*registry",
@@ -804,13 +807,13 @@ def _parse_ver(v: str) -> tuple[int, ...]:
 def _version_in_range(version: str, spec: str) -> bool:
     """
     Check if version matches a spec string:
-      "<=X.Y.Z"       — up to and including
-      "<X.Y.Z"        — strictly less than
-      ">=X.Y.Z"       — from and including
-      ">X.Y.Z"        — strictly greater than
-      "X.Y.Z-A.B.C"   — inclusive range
-      "X.Y.Z"         — exact match
-      "all*"          — always matches
+      "<=X.Y.Z", up to and including
+      "<X.Y.Z", strictly less than
+      ">=X.Y.Z", from and including
+      ">X.Y.Z", strictly greater than
+      "X.Y.Z-A.B.C", inclusive range
+      "X.Y.Z", exact match
+      "all*", always matches
     """
     spec = spec.strip()
     if spec.startswith("all"):
@@ -842,7 +845,7 @@ def _same_branch(version: str, upper_spec: str) -> bool:
     line, fixed at 2.4.39", not "every release ever shipped up to 2.4.39", and so
     excludes Apache **2.2.8**.
 
-    The branch's granularity is read from the ceiling's own precision — one level
+    The branch's granularity is read from the ceiling's own precision, one level
     coarser than the patch it pins:
 
     * a 3-part ceiling (``<=5.7.37``, ``<8.3.8``) pins the ``major.minor`` branch
@@ -860,7 +863,7 @@ def _same_branch(version: str, upper_spec: str) -> bool:
 
 
 def _fuzzy_version(version: str) -> bool:
-    """True when a fingerprinted version is too imprecise to pin one build —
+    """True when a fingerprinted version is too imprecise to pin one build,
     an nmap softmatch range ("3.X - 4.X", "8.3.0 - 8.3.7"), a bare "X" placeholder
     or an empty string. Such a fingerprint cannot tell two deployments apart, so
     it must not be used to split one daemon (seen on several ports at different
@@ -887,8 +890,8 @@ def specs_match_version(version: str, specs: list[str]) -> bool:
 
     A record's spec list is **not** a flat OR. A ``>=``/``>`` lower bound and a
     ``<=``/``<`` upper bound describe a *bounded window* that must hold jointly
-    (AND). Treating the list as an OR — the historical behaviour — made a record
-    like ``['<=9.7p1', '>=8.5p1']`` (OpenSSH regreSSHion, affected 8.5p1–9.7p1)
+    (AND). Treating the list as an OR, the historical behaviour, made a record
+    like ``['<=9.7p1', '>=8.5p1']`` (OpenSSH regreSSHion, affected 8.5p1-9.7p1)
     match ANY version ≥ 8.5p1, so a **patched** OpenSSH 9.9 was flagged as
     vulnerable. The same over-match hit every bounded record (Log4Shell on a
     patched 2.17, GitLab/Confluence/Struts above their fixed ceiling, …).
@@ -896,8 +899,8 @@ def specs_match_version(version: str, specs: list[str]) -> bool:
     Semantics, chosen to fix the over-match without ever under-matching relative
     to the old behaviour:
 
-    * standalone clauses — exact versions, ``lo-hi`` dash ranges and ``all*``
-      markers — are independent **OR** clauses (a match on any is a match);
+    * standalone clauses, exact versions, ``lo-hi`` dash ranges and ``all*``
+      markers, are independent **OR** clauses (a match on any is a match);
     * when the record is bounded on **both** sides, the version must satisfy at
       least one lower bound **AND** at least one upper bound (so a version above
       the top ceiling no longer matches);
@@ -905,10 +908,10 @@ def specs_match_version(version: str, specs: list[str]) -> bool:
       one fix level *per maintained branch* (PHP ``['<8.3.8','<8.2.20','<8.1.29']``
       = the 8.1/8.2/8.3 lines; MySQL ``['<=8.0.28','<=5.7.37']``). Each ceiling
       scopes ONLY its own ``major.minor`` branch, so a version from an earlier,
-      unlisted branch (PHP **5.2.4**, MySQL **5.0.51**) is out of scope — matching
+      unlisted branch (PHP **5.2.4**, MySQL **5.0.51**) is out of scope, matching
       it was a false positive (an ancient install flagged with a modern-branch
       CVE). A single-ceiling one-sided record stays a plain ``<=`` (its branch is
-      genuinely ambiguous — e.g. nginx ``['<=1.20.0']`` spans its whole line — so
+      genuinely ambiguous, e.g. nginx ``['<=1.20.0']`` spans its whole line, so
       flooring it could drop true positives).
     """
     if not specs:
@@ -924,7 +927,7 @@ def specs_match_version(version: str, specs: list[str]) -> bool:
         hi_ok = any(_version_in_range(version, s) for s in uppers)
         return lo_ok and hi_ok
     if uppers and not lowers and len(uppers) > 1:
-        # Per-branch fix levels — a version only matches within its own branch.
+        # Per-branch fix levels, a version only matches within its own branch.
         return any(_version_in_range(version, s) and _same_branch(version, s)
                    for s in uppers)
     return any(_version_in_range(version, s) for s in lowers + uppers)
@@ -953,7 +956,7 @@ _PRODUCT_LABELS: dict[str, str] = {
 # Per-product, one-line "how to confirm the running version" guidance for the
 # version-undetermined "potential" finding. The whole reason that finding exists
 # is that the banner hid the version, so the honest next step is a *version*
-# check — not a claim. ``{host}``/``{port}`` are filled per finding. Any product
+# check, not a claim. ``{host}``/``{port}`` are filled per finding. Any product
 # without an entry falls back to a generic service-version re-observation.
 _VERSION_CONFIRM_HINTS: dict[str, str] = {
     "apache_http_server":
@@ -1000,7 +1003,7 @@ def _candidate_details(records: list[CVERecord]) -> list[dict]:
     """Structured, report-ready rows for the version-undetermined finding: one
     per known CVE for the product, richest (highest CVSS) first. Each row names
     the CVE, its published score/severity, the affected-version range it needs,
-    CWE, whether a public exploit exists, and an authoritative reference — so the
+    CWE, whether a public exploit exists, and an authoritative reference, so the
     reader gets full awareness of the candidate CVEs and *exactly which version
     each requires*, without any of them being asserted as confirmed."""
     rows: list[dict] = []
@@ -1047,8 +1050,8 @@ def published_cvss_for(cve_id: Optional[str]) -> Optional[float]:
 # A banner is a DISTRIBUTION-PACKAGED build when it carries a distro/OS token
 # (optionally with a package revision such as "3ubuntu13.16", "-Debian",
 # "+deb12u3", "el9"). Distributions backport security fixes into the SAME
-# upstream version, so for these builds the distro's patch level — not the
-# upstream version string — determines exposure to a backport-fixed CVE.
+# upstream version, so for these builds the distro's patch level, not the
+# upstream version string, determines exposure to a backport-fixed CVE.
 _DISTRO_PKG_RE = re.compile(
     r"\b(?:ubuntu|debian|raspbian|centos|rhel|red\s?hat|fedora|rocky|alma|"
     r"suse|sles|amzn|amazon\s+linux|oracle\s+linux)\b"
@@ -1083,8 +1086,8 @@ def _drop_client_side_only(cves: list[CVERecord]) -> list[CVERecord]:
     HEAVEN maps a version banner off a *listening service* on the target, so a
     flaw that is only exploitable against the connecting client or local tooling
     (scp, ssh-agent, the ssh client's ProxyCommand) cannot make that server
-    remotely vulnerable. Emitting it as a CRITICAL/HIGH service finding — e.g.
-    CVE-2023-38408 (ssh-agent) or CVE-2020-15778 (scp) against a scanned sshd —
+    remotely vulnerable. Emitting it as a CRITICAL/HIGH service finding, e.g.
+    CVE-2023-38408 (ssh-agent) or CVE-2020-15778 (scp) against a scanned sshd,
     is a false positive that inverts who is actually at risk. Unlike the distro
     backport drop, this is unconditional: no banner or version makes a scanned
     server exposed to a purely client-side bug."""
@@ -1098,7 +1101,7 @@ def _drop_client_side_only(cves: list[CVERecord]) -> list[CVERecord]:
 # _drop_client_side_only drops the inline ones. CVE-2025-26465 is the
 # VerifyHostKeyDNS machine-in-the-middle: the victim is the ssh CLIENT verifying
 # a host key (only when the non-default VerifyHostKeyDNS is on), never the
-# scanned sshd — so a version-confirmed hit on an OpenSSH 9.9 SERVER inverts who
+# scanned sshd, so a version-confirmed hit on an OpenSSH 9.9 SERVER inverts who
 # is at risk. A live scan of www.certifiedhacker.com surfaced exactly this as a
 # medium "vulnerable_service" on port 22.
 _EXTRA_CLIENT_SIDE_CVES: frozenset[str] = frozenset({
@@ -1119,13 +1122,13 @@ def _client_side_cve_ids() -> frozenset[str]:
 def lookup_inline_cves(product_key: str, version: str) -> list[CVERecord]:
     """Return CVEs from INLINE_CVE_DB matching product and version.
 
-    With **no version** the full record list is returned as *candidates* — this
+    With **no version** the full record list is returned as *candidates*, this
     is the accessor ``live_cve_feed.filter_by_version`` relies on to read every
     record's affected ranges, and the accessor the ``map_vulnerabilities``
     version-undetermined path uses to build a single consolidated "potential"
     finding (rather than emitting each as a confirmed CVE). With a version, only
     records whose affected-version window the version genuinely satisfies are
-    returned (see :func:`specs_match_version` — bounded ranges match jointly, so
+    returned (see :func:`specs_match_version`, bounded ranges match jointly, so
     a patched version above the fixed ceiling no longer over-matches)."""
     records = INLINE_CVE_DB.get(product_key, [])
     if not version:
@@ -1190,7 +1193,7 @@ def detect_zero_day_indicators(service: str, version: str, banner: str) -> list[
 # Generic service labels that name a *protocol*, not a *product*. Searching a
 # live CVE feed for these pulls unrelated product CVEs onto any host that speaks
 # the protocol (the word "http" matches Apache/nginx), so they must never drive a
-# dynamic CVE sweep on their own — a concrete product has to be identified first.
+# dynamic CVE sweep on their own, a concrete product has to be identified first.
 _GENERIC_SERVICE_KEYS = frozenset({
     "", "http", "https", "http-proxy", "http-alt", "www", "web", "ssl", "tls",
     "tcp", "udp", "tcpwrapped", "unknown", "service", "socks", "proxy", "rpcbind",
@@ -1203,7 +1206,7 @@ _GENERIC_SERVICE_KEYS = frozenset({
 # client registers and throttles rapid reconnects with a "Closing Link:
 # Throttled" error, so a busy port sweep can leave the daemon identified only as
 # a bare "irc" service with no product/version. Without a dedicated note such a
-# host produced no finding at all — the operator never learned an IRC daemon was
+# host produced no finding at all, the operator never learned an IRC daemon was
 # even exposed. These sets drive one honest, low, UNVERIFIED exposure note in
 # that case (never a confirmed CVE: the trojaned-build match still needs the
 # 3.2.8.1 version string, which the fingerprinted path handles).
@@ -1220,9 +1223,9 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
     """Map discovered services to vulnerabilities.
 
     Layers, most-authoritative first:
-      1. **Inline CVE DB** — curated, offline, version-range matched.
-      2. **NVD** (if ``nvd_client``) — live CPE lookup.
-      3. **Live CVE feed** (if ``live_feed``) — the *dynamic* fallback for the
+      1. **Inline CVE DB**, curated, offline, version-range matched.
+      2. **NVD** (if ``nvd_client``), live CPE lookup.
+      3. **Live CVE feed** (if ``live_feed``), the *dynamic* fallback for the
          "not in my DB" case: when the inline DB has **no** entry for a detected
          product, HEAVEN queries live authoritative feeds (NVD + CIRCL) so a
          brand-new / niche / just-published CVE is still caught. Bounded by
@@ -1253,7 +1256,7 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
             inline_cves = lookup_inline_cves(product_key, version_str)
             # A distro-packaged build backports fixes into the same upstream
             # version, so drop CVEs the distro routinely backport-fixes (e.g.
-            # regreSSHion on a current Ubuntu/Debian OpenSSH 9.6p1) — the upstream
+            # regreSSHion on a current Ubuntu/Debian OpenSSH 9.6p1), the upstream
             # version cannot establish exposure and the match is near-always a FP.
             inline_cves = _drop_distro_backport_fixed(
                 inline_cves, f"{banner} {nmap_product} {version}")
@@ -1262,11 +1265,11 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
             # they never belong in a service-version finding for that server.
             inline_cves = _drop_client_side_only(inline_cves)
 
-            # 3a. Dynamic fallback — fire when the inline DB produced NO
+            # 3a. Dynamic fallback, fire when the inline DB produced NO
             #     version-matched CVE for this service. That covers two cases:
             #       (a) the product is entirely unknown to the inline DB, and
             #       (b) the product IS known but the observed version falls
-            #           outside every inline CVE's affected range — e.g. an
+            #           outside every inline CVE's affected range, e.g. an
             #           ancient Samba 3.0.20 against a DB that only carries the
             #           modern SambaCry/Zerologon entries. Gating on the product
             #           key alone silently dropped case (b): a decade-old service
@@ -1275,7 +1278,7 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
             #           CVE-2010-2075 for UnrealIRCd 3.2.8.1, …) was never found.
             #     Still requires a concrete PRODUCT, not a bare protocol: a
             #     generic label ("http", "https", "www", "ssl", …) must NOT drive
-            #     a live NVD sweep — searching the feed for the word "http" pulls
+            #     a live NVD sweep, searching the feed for the word "http" pulls
             #     every Apache/nginx CVE onto any HTTP server (a plain Python
             #     http.server was landing ~25 false "Apache" CVEs). When the
             #     product IS in the inline DB and DID match, inline stays
@@ -1299,7 +1302,7 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
                     # (``version_confirmed``). A bare keyword/product-name match
                     # with no confirmed version is FP-prone: many public CVEs share
                     # a product WORD but describe a different implementation or
-                    # platform — the word "vnc" pulls RealVNC-on-Windows onto a
+                    # platform, the word "vnc" pulls RealVNC-on-Windows onto a
                     # Linux VNC, "telnet" pulls GNU-inetutils onto netkit telnetd.
                     # So emit confirmed hits individually and collapse the
                     # unconfirmed remainder into ONE honest low "potential" finding
@@ -1318,7 +1321,7 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
                         all_vulns.append({
                             "host": host_name,
                             "port": port_info.get("port", 0),
-                            # vuln_type drives report taxonomy — "vulnerable_service"
+                            # vuln_type drives report taxonomy, "vulnerable_service"
                             # aliases to the "vulnerable_component" KB entry so a
                             # dynamically-discovered CVE never lands uncategorised.
                             "vuln_type": "vulnerable_service",
@@ -1414,7 +1417,7 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
                     all_vulns.append({
                         "host":             host.get("host", "unknown"),
                         "port":             port_info.get("port", 0),
-                        # vuln_type drives report taxonomy — without it the finding
+                        # vuln_type drives report taxonomy, without it the finding
                         # persists as "unknown". "vulnerable_service" aliases to the
                         # "vulnerable_component" KB entry so an inline-DB CVE is
                         # categorised the same as a live/NVD one.
@@ -1436,11 +1439,11 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
             elif inline_cves:
                 # An "all"-spec CVE is version-INDEPENDENT: the service is
                 # exploitable at ANY release (distccd runs whatever command a
-                # reachable client sends — CVE-2004-2687), so a version-less
+                # reachable client sends, CVE-2004-2687), so a version-less
                 # detection still CONFIRMS it. Peel those off and emit each as a
                 # real finding; everything that genuinely needs a version we could
                 # not read stays collapsed into the single low "potential"
-                # candidate below — so a backdoor pinned to one exact build
+                # candidate below, so a backdoor pinned to one exact build
                 # (UnrealIRCd 3.2.8.1) is never asserted from a bare banner.
                 _unconditional = [
                     c for c in inline_cves if c.affected_versions
@@ -1527,7 +1530,7 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
                         # Full per-CVE awareness (id, published score/severity, the
                         # affected-version range each REQUIRES, CWE, exploit flag,
                         # reference) so the reader sees exactly what this service
-                        # *might* be vulnerable to — without any CVE being asserted
+                        # *might* be vulnerable to, without any CVE being asserted
                         # as confirmed. Rendered as a table in report + UI.
                         "candidate_details": _candidate_details(inline_cves),
                         "highest_candidate_cvss": worst,
@@ -1547,7 +1550,7 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
             #     label with no version), so neither an inline hit nor the
             #     version-less candidate above fired. Emit ONE honest low note so
             #     an exposed IRC daemon is never silently dropped. This is an
-            #     UNVERIFIED exposure note, not a confirmed CVE — the trojaned
+            #     UNVERIFIED exposure note, not a confirmed CVE, the trojaned
             #     UnrealIRCd 3.2.8.1 backdoor (CVE-2010-2075) is named only as the
             #     thing to verify, never asserted, since that match requires the
             #     exact version the fingerprinted path already handles.
@@ -1649,7 +1652,7 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
 
     # 4. Passively-observed CVEs from public internet-scan data (Shodan
     #    InternetDB, merged into the host dict during recon). These are CVE IDs
-    #    the public record already ties to the host's internet-facing exposure —
+    #    the public record already ties to the host's internet-facing exposure,
     #    surfaced so a vulnerability that is present on the target but absent from
     #    our inline DB is never missed. They are UNVALIDATED from our vantage, so
     #    they carry source="passive:internetdb" + low confidence; the
@@ -1675,14 +1678,14 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
             passive_new.append(cid)
         if not passive_new:
             continue
-        # Shodan's InternetDB ties these CVEs to the host's IP — but that IP is
+        # Shodan's InternetDB ties these CVEs to the host's IP, but that IP is
         # often SHARED hosting (cPanel/Exim/etc.), the record is UNVERIFIED from
         # our vantage, and the CVE has no confirmed affected component/version.
         # Emitting each as its own HIGH `vulnerable_service` inflated the high
         # count with a wall of look-alike "confirmed" rows on one host (14 on a
         # single Bluehost box). Mirror the version-less inline path instead:
         # collapse to ONE honest, LOW `potential_vulnerable_service` that lists
-        # every associated CVE for follow-up — surfaced so nothing is missed,
+        # every associated CVE for follow-up, surfaced so nothing is missed,
         # but never inflating the confirmed/high risk it cannot substantiate.
         passive_new.sort()
         worst = max((published_cvss_for(c) or 0.0 for c in passive_new), default=0.0)
@@ -1729,7 +1732,7 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
     # Attribute every CVE finding to the concrete host:port it came from. The
     # persistence layer synthesises target=host, but the raw findings (rendered
     # in the CLI end-of-scan table, the web progress feed and the kill chain)
-    # otherwise showed a blank Target for a CRITICAL CVE — which reads as broken.
+    # otherwise showed a blank Target for a CRITICAL CVE, which reads as broken.
     # Use host:port when a real port is known, else the bare host.
     for v in all_vulns:
         if v.get("target"):
@@ -1745,7 +1748,7 @@ async def map_vulnerabilities(host_results: list[dict], nvd_client: Any = None,
     # 139 AND 445, Apache on 80 AND 443) is one installation with one instance of
     # the flaw, so it collapses per (host, product, cve) and records the extra
     # ports in evidence. Two ports count as the same instance when their versions
-    # are compatible — equal, either unknown, or one only a fuzzy nmap range
+    # are compatible, equal, either unknown, or one only a fuzzy nmap range
     # ("3.X - 4.X") that cannot distinguish builds. Two DIFFERENT precise versions
     # (Apache 2.2.8 on :80, 2.2.14 on :8080) are genuinely separate deployments
     # and stay distinct. When the product is unknown we cannot tie ports together,

@@ -1,4 +1,4 @@
-// HEAVEN — Lateral Movement launcher
+// HEAVEN: Lateral Movement launcher
 // Wraps POST /api/lateral/run. Admin-only (config.modify permission).
 
 import React, { useState } from "react";
@@ -27,14 +27,14 @@ export default function LateralPage() {
   const isAdmin = (user?.role === "admin");
 
   // Pull the hosts the network scan already discovered and pre-fill the targets
-  // with each host:port that speaks a lateral-movement protocol (SSH/SMB/RDP) —
+  // with each host:port that speaks a lateral-movement protocol (SSH/SMB/RDP),
   // so the spray targets come from real findings instead of manual entry.
   async function loadDiscoveredHosts() {
     setFormError(null);
     setLoadingHosts(true);
     try {
       // Pivot candidates should span the whole engagement, not just the most
-      // recent scan — pass { all: true } for the engagement-wide host union.
+      // recent scan, pass { all: true } for the engagement-wide host union.
       const data = await Assets.list(null, { all: true });
       const pairs = [];
       for (const h of (data?.assets || [])) {

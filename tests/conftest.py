@@ -4,7 +4,7 @@ HEAVEN's CLI entrypoint (``heaven/cli/__init__.py``) calls
 ``load_dotenv(..., override=True)`` so that a developer's ``.env`` takes effect
 for real ``heaven`` commands. Inside the test process, though, any CliRunner /
 CLI-invoking test triggers that load and **mutates ``os.environ`` for the rest
-of the process** — leaking a real ``.env`` LLM key into later tests. That makes
+of the process**, leaking a real ``.env`` LLM key into later tests. That makes
 "no key → static fallback" assertions pass on CI (no ``.env`` key) but fail
 locally in an order-dependent way once a developer configures a provider key.
 
@@ -23,8 +23,22 @@ _LLM_ENV_VARS = (
     "GOOGLE_API_KEY",
     "ANTHROPIC_API_KEY",
     "OPENAI_API_KEY",
+    # A keyed cloud primary now auto-fails-over to any OTHER cloud provider with a
+    # key, so DeepSeek's key must be cleared too or a developer's ambient key would
+    # make a "no fallback available" assertion non-deterministic.
+    "DEEPSEEK_API_KEY",
     "HEAVEN_LLM_PROVIDER",
     "HEAVEN_LLM_MODEL",
+    # Local-runtime endpoints. ``_auto_detect_provider`` keys off these (they are
+    # keyless, so it checks the endpoint config, not a secret): HEAVEN_OLLAMA_HOST
+    # selects "ollama", HEAVEN_LLM_BASE_URL selects "local". A developer who runs a
+    # local Ollama has HEAVEN_OLLAMA_HOST in their ``.env``, so without clearing it
+    # the gateway auto-adopts a provider and the "no provider configured" baseline
+    # (gateway unavailable, provider == "") breaks on their machine while passing in
+    # clean CI. Clear both for a deterministic, host-independent baseline; tests
+    # that want a local provider opt back in with ``monkeypatch.setenv``.
+    "HEAVEN_OLLAMA_HOST",
+    "HEAVEN_LLM_BASE_URL",
 )
 
 
@@ -50,7 +64,7 @@ def _disable_passive_osint(monkeypatch):
 
     Passive enrichment (Shodan InternetDB + the endoflife.date EOL feed) is ON in
     production, but a unit test must never make an accidental outbound call: it is
-    slow and non-deterministic (a live feed's answer depends on today's date — e.g.
+    slow and non-deterministic (a live feed's answer depends on today's date, e.g.
     endoflife.date correctly reporting nginx 1.24 EOL). The kill-switch is set here
     so no test reaches the network unless it opts back in. The passive-intel /
     dynamic-EOL feature tests re-enable it (``monkeypatch.setenv(..., "0")``) and
@@ -61,14 +75,14 @@ def _disable_passive_osint(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _isolate_data_dir(tmp_path, monkeypatch):
-    """Point HEAVEN's data dir — engagements, generated reports and the audit
-    trail — at a per-test temp directory so the suite never writes into the
+    """Point HEAVEN's data dir, engagements, generated reports and the audit
+    trail, at a per-test temp directory so the suite never writes into the
     repository's real ``./data/``. Previously report/audit writers used a
     CWD-relative ``data/`` default, so running the tests appended test entries
     into a developer's real audit log and littered ``data/`` with report files.
 
     Tests that need a specific data dir still override ``HEAVEN_DATA_DIR``
-    themselves (e.g. test_replay_stealth_persistence) — this only isolates the
+    themselves (e.g. test_replay_stealth_persistence), this only isolates the
     default. The config and audit-logger singletons are reset so the relocated
     dir takes effect immediately and does not leak across tests."""
     import heaven.config as cfg
@@ -80,3 +94,23 @@ def _isolate_data_dir(tmp_path, monkeypatch):
     yield
     cfg._config = None
     auditmod._audit_logger = None
+
+
+@pytest.fixture(autouse=True)
+def _reset_cli_json_output():
+    """Pin the CLI's global ``--json`` flag to OFF around every test.
+
+    ``heaven.cli._helpers`` keeps a module-level ``_JSON_OUTPUT`` that the root
+    ``--json`` option flips on. In a real ``heaven`` process that is set once per
+    invocation, but every in-process CliRunner test shares the one global, so a
+    test that runs ``heaven --json ...`` leaves JSON mode ON for the next CLI
+    test, which then emits JSON instead of the human text its assertion expects.
+    That is an order-dependent failure (e.g. test_seclists_provisioning's
+    ``--json install-tools`` runs before test_settings' ``config test-llm`` text
+    checks and breaks them). Reset to the human-text default so each test starts
+    clean; a test that wants JSON opts in with its own ``--json`` invocation."""
+    import heaven.cli._helpers as helpers
+
+    helpers.set_json_output(False)
+    yield
+    helpers.set_json_output(False)

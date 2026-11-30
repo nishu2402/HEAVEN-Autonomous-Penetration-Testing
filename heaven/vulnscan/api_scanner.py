@@ -1,5 +1,5 @@
 """
-HEAVEN — Advanced API Security Scanner
+HEAVEN: Advanced API Security Scanner
 GraphQL introspection, REST BOLA/IDOR, gRPC reflection, OpenAPI parsing.
 Full OWASP API Security Top 10 coverage.
 """
@@ -100,7 +100,7 @@ BOLA_PATTERNS = [
 ]
 
 # Substrings that mark a "secret"-shaped string as a placeholder/example rather
-# than a real leaked credential — kills the doc/sample false positives.
+# than a real leaked credential, kills the doc/sample false positives.
 _SECRET_PLACEHOLDERS = (
     "your", "example", "sample", "placeholder", "xxxx", "changeme", "redacted",
     "dummy", "insert", "todo", "<", ">", "{", "}", "n/a", "none", "null",
@@ -159,7 +159,7 @@ _MISSING = object()
 
 def _lookup(body: dict, key: str) -> object:
     """Return ``body[key]`` flat, or one level down under a common envelope
-    (``data``/``user``/…), or ``_MISSING`` — so nested objects are handled."""
+    (``data``/``user``/…), or ``_MISSING``, so nested objects are handled."""
     if key in body:
         return body[key]
     for sub in ("data", "user", "profile", "result", "account"):
@@ -171,7 +171,7 @@ def _lookup(body: dict, key: str) -> object:
 
 def _value_reflected(body: dict, key: str, val: object) -> bool:
     """True only when the *injected value* (not merely the field name) round-trips
-    in the response — a normal profile object legitimately contains fields named
+    in the response, a normal profile object legitimately contains fields named
     ``role``/``active``, so field-name presence alone is not mass assignment."""
     return _lookup(body, key) == val
 
@@ -186,7 +186,7 @@ _GQL_LIMIT_WORDS = re.compile(
 
 def _gql_rejected_on_complexity(data: object) -> bool:
     """True if a GraphQL response carries an error that names a depth/complexity/
-    cost limit — i.e. the server rejected the deep query rather than processing it."""
+    cost limit, i.e. the server rejected the deep query rather than processing it."""
     errors = data.get("errors") if isinstance(data, dict) else None
     if not isinstance(errors, list) or not errors:
         return False
@@ -200,7 +200,7 @@ def _gql_rejected_on_complexity(data: object) -> bool:
 def _gql_batch_succeeded(data: object) -> int:
     """Count entries in a batched GraphQL response that were actually PROCESSED
     (a dict with a non-null ``data`` and no ``errors``). A server that rejects
-    batching returns error entries instead — those must not count, or a
+    batching returns error entries instead, those must not count, or a
     batching-disabled server is falsely flagged."""
     if not isinstance(data, list):
         return 0
@@ -208,6 +208,48 @@ def _gql_batch_succeeded(data: object) -> int:
         1 for item in data
         if isinstance(item, dict) and item.get("data") is not None and not item.get("errors")
     )
+
+
+# graphql-js, and the many servers that copy its validator wording, answer a
+# query for an unknown field with a "Did you mean" hint that names real schema
+# fields. That lets the schema be walked field by field even when introspection
+# is disabled (the "clairvoyance" technique). The quoted names after "Did you
+# mean" are specific to this GraphQL error shape, so a REST or HTML endpoint that
+# is not GraphQL yields nothing and is never flagged.
+_GQL_DID_YOU_MEAN = re.compile(r"Did you mean\s+(.+?)\?", re.I | re.S)
+_GQL_QUOTED_NAME = re.compile(r'"([A-Za-z_][A-Za-z0-9_]*)"')
+
+
+def _parse_field_suggestions(data: object, sent_field: str = "") -> list[str]:
+    """Recover schema field names from a GraphQL response's "Did you mean"
+    suggestions. Returns the de-duplicated suggested names in order, never the
+    bogus field that was sent. Empty when the response is not a GraphQL error
+    carrying suggestions, so a non-GraphQL endpoint or a server with suggestions
+    disabled is never flagged. Pure: no socket, exercised directly on canned
+    bodies exactly like the other ``_gql_*`` parsers."""
+    errors = data.get("errors") if isinstance(data, dict) else None
+    if not isinstance(errors, list) or not errors:
+        return []
+    names: list[str] = []
+    for e in errors:
+        msg = e.get("message", "") if isinstance(e, dict) else ""
+        if not isinstance(msg, str) or not msg:
+            continue
+        hint = _GQL_DID_YOU_MEAN.search(msg)
+        if not hint:
+            continue
+        for name in _GQL_QUOTED_NAME.findall(hint.group(1)):
+            if name and name != sent_field and name not in names:
+                names.append(name)
+    return names
+
+
+def _field_probe_query(root: str, sentinel: str) -> str:
+    """A minimal document selecting a field that cannot exist, so the server's
+    validator answers with its field-suggestion hint. ``root`` is the operation
+    keyword (``query`` or ``mutation``). Read-only: it resolves no real field."""
+    kw = "mutation" if root == "mutation" else "query"
+    return "%s { %s }" % (kw, sentinel)
 
 
 class GraphQLScanner:
@@ -341,7 +383,7 @@ class GraphQLScanner:
                             logger.debug("non-JSON GraphQL batch reply", exc_info=True)
                             continue
                         # Count only entries the server actually PROCESSED. A
-                        # batching-disabled server returns error entries — those
+                        # batching-disabled server returns error entries, those
                         # are enforcement, not an unlimited-batching finding.
                         processed = _gql_batch_succeeded(data)
                         if processed > 50:
@@ -361,9 +403,69 @@ class GraphQLScanner:
                 continue
         return findings
 
+    @classmethod
+    async def test_field_suggestion(cls, session: aiohttp.ClientSession,
+                                    url: str) -> list[APIFinding]:
+        """Recover the schema through "Did you mean" field suggestions, the
+        real-world fallback a pentester uses when introspection is disabled.
+        Read-only: it sends one invalid field per operation and reads the
+        suggested names back, resolving nothing. Positive evidence only, so a
+        finding needs real field names recovered from a genuine GraphQL
+        validation error; a non-GraphQL endpoint, or a server that has disabled
+        suggestions, produces nothing."""
+        findings: list[APIFinding] = []
+        endpoints = [url, f"{url}/graphql", f"{url}/api/graphql", f"{url}/v1/graphql"]
+        sentinel = "zzqlprobe9xq"
+        for endpoint in endpoints:
+            recovered: list[str] = []
+            for root in ("query", "mutation"):
+                try:
+                    async with session.post(
+                        endpoint,
+                        json={"query": _field_probe_query(root, sentinel)},
+                        timeout=aiohttp.ClientTimeout(total=10),
+                    ) as resp:
+                        # graphql-js answers a validation error with 200 or 400.
+                        if resp.status not in (200, 400):
+                            continue
+                        try:
+                            data = await resp.json(content_type=None)
+                        except Exception:
+                            logger.debug("non-JSON GraphQL reply: no suggestions",
+                                         exc_info=True)
+                            continue
+                        for name in _parse_field_suggestions(data, sentinel):
+                            if name not in recovered:
+                                recovered.append(name)
+                except Exception:
+                    logger.debug("suppressed non-fatal exception", exc_info=True)
+                    continue
+            if recovered:
+                findings.append(APIFinding(
+                    target=url, vuln_type="graphql_field_suggestion",
+                    severity="medium", endpoint=endpoint,
+                    title=f"GraphQL field suggestions leak the schema: {endpoint}",
+                    description=(
+                        "The endpoint returns \"Did you mean\" suggestions for unknown "
+                        "fields, so the schema can be walked field by field even with "
+                        f"introspection disabled. Recovered {len(recovered)} field "
+                        "name(s) with a single invalid-field probe."
+                    ),
+                    confidence=0.9,
+                    evidence={"recovered_fields": recovered[:40],
+                              "recovered_count": len(recovered),
+                              "proven": True},
+                    remediation=("Disable field suggestions in production by stripping "
+                                 "\"Did you mean\" hints from GraphQL validation errors."),
+                    cwe="CWE-200",
+                    owasp_api="API8:2023 Security Misconfiguration",
+                ))
+                break
+        return findings
+
 
 class RESTAPIScanner:
-    """REST API security testing — OWASP API Top 10."""
+    """REST API security testing, OWASP API Top 10."""
 
     @classmethod
     async def test_bola(cls, session: aiohttp.ClientSession,
@@ -373,7 +475,7 @@ class RESTAPIScanner:
         True BOLA confirmation needs two identities. From a single session we
         only flag the *signal*: an object endpoint that serves DISTINCT data
         for multiple sequential IDs with no auth. A single 200 (a public
-        endpoint, a landing page) is NOT reported — that was a false positive.
+        endpoint, a landing page) is NOT reported, that was a false positive.
         Severity is 'high' + needs-manual-verification, never 'critical'.
         """
         findings = []
@@ -398,7 +500,7 @@ class RESTAPIScanner:
                     logger.debug("suppressed non-fatal exception", exc_info=True)
                     continue
 
-            # Require >=2 IDs returning 200 with DIFFERENT bodies — proves the
+            # Require >=2 IDs returning 200 with DIFFERENT bodies, proves the
             # endpoint serves per-object data keyed on a raw ID. Identical
             # bodies = a static page, not an object store → no finding.
             unique_bodies = {len(b): b for b in distinct_objects.values()}
@@ -427,7 +529,7 @@ class RESTAPIScanner:
         """Test for mass assignment vulnerabilities.
 
         A finding requires the injected *value* to round-trip AND to differ from
-        the object's pre-existing value — so a field the object legitimately owns
+        the object's pre-existing value, so a field the object legitimately owns
         (e.g. ``active:true`` by default) can't masquerade as an accepted change.
         Payloads are limited to strongly-diagnostic privileged values (an admin
         role/flag, or a sentinel balance) that a normal user object never holds.
@@ -520,14 +622,14 @@ class RESTAPIScanner:
         # Catch-all / soft-endpoint guard. Shared hosting, parked domains and
         # SPA origins answer EVERY path with the same 200 HTML shell, so a POST
         # to /api/login that is really just the homepage is not evidence of a
-        # live login API — treating those 200s as "processed" fired no_rate_limit
+        # live login API, treating those 200s as "processed" fired no_rate_limit
         # on every guessed /api, /graphql, /v1 ... path (observed live on a cPanel
         # host that returned the same homepage for /api/login-<random> as for
         # /api/login). Confirm the endpoint is DISTINGUISHABLE from a sibling path
         # that cannot exist, and is an API (not an HTML page), before bursting.
         ep_status, ep_is_html, ep_len = await _probe(endpoint)
         if ep_status is None:
-            return findings  # unreachable — no endpoint to rate-limit
+            return findings  # unreachable, no endpoint to rate-limit
         base_status, _base_html, base_len = await _probe(
             f"{url}/api/login-{secrets.token_hex(6)}")
         looks_like_catch_all = (
@@ -556,7 +658,7 @@ class RESTAPIScanner:
         if results:
             # Only meaningful if the endpoint actually EXISTS and processed the
             # requests. An all-404 (endpoint absent) or all-5xx run is not
-            # evidence of a missing rate limiter — that was a false positive.
+            # evidence of a missing rate limiter, that was a false positive.
             processed = [r for r in results if r in (200, 201, 400, 401, 403, 422)]
             rate_limited = any(r == 429 for r in results)
             if not rate_limited and len(processed) > 40:
@@ -579,7 +681,7 @@ class RESTAPIScanner:
                                      url: str) -> list[APIFinding]:
         """Check for API keys leaked in responses."""
         findings = []
-        # Unambiguous third-party secret formats — structurally these cannot be a
+        # Unambiguous third-party secret formats, structurally these cannot be a
         # normal session/CSRF token, so a hit is a genuine leak → critical.
         provider_patterns = [
             (r"AKIA[0-9A-Z]{16}", "AWS Access Key"),
@@ -590,7 +692,7 @@ class RESTAPIScanner:
             (r"AIza[0-9A-Za-z_\-]{35}", "Google API Key"),
             (r"(?:sk|rk)_live_[0-9a-zA-Z]{24,}", "Stripe Live Key"),
         ]
-        # Generic name=value — a login/CSRF/session token appearing in a response
+        # Generic name=value, a login/CSRF/session token appearing in a response
         # is NORMAL, not a leak, so the previous blanket `token` pattern was a
         # false-positive factory. Report only when the value survives the
         # placeholder/entropy guard, and only as medium + needs-verification.
@@ -663,7 +765,7 @@ class RESTAPIScanner:
                                  url: str) -> list[APIFinding]:
         """API9: exposed API documentation / management surface (unauthenticated).
 
-        Body-confirmed — a generic 200/HTML SPA catch-all is NOT evidence; the
+        Body-confirmed, a generic 200/HTML SPA catch-all is NOT evidence; the
         response must actually look like the advertised OpenAPI / actuator /
         playground surface, so this stays low-false-positive."""
         findings = []
@@ -714,7 +816,7 @@ class RESTAPIScanner:
                                       url: str) -> list[str]:
         """Fetch an unauthenticated OpenAPI/Swagger contract, if the API
         publishes one, and return the concrete same-origin GET paths that take
-        NO path parameters — the collection / singleton endpoints where
+        NO path parameters, the collection / singleton endpoints where
         broken-auth and excessive-data leaks live.
 
         Empty when no spec is reachable, so an undocumented API is scanned
@@ -767,7 +869,7 @@ class RESTAPIScanner:
         cls, session: aiohttp.ClientSession, url: str,
         candidate_paths: list[str],
     ) -> list[APIFinding]:
-        """API3:2023 — a data response that serialises credential-shaped fields
+        """API3:2023, a data response that serialises credential-shaped fields
         (password / secret / private_key) for real records.
 
         High confidence, not a heuristic: a populated ``password`` value beside
@@ -846,7 +948,7 @@ class RESTAPIScanner:
                     cwe="CWE-359",
                     owasp_api="API3:2023 Broken Object Property Level Authorization",
                 ))
-                break  # one unambiguous leak is enough — don't flood
+                break  # one unambiguous leak is enough, don't flood
         return findings
 
     # Conventionally-authenticated collection endpoints.
@@ -933,7 +1035,7 @@ class RESTAPIScanner:
                     cwe="CWE-306",
                     owasp_api="API2:2023 Broken Authentication",
                 ))
-                break  # one solid signal is enough — don't flood the report
+                break  # one solid signal is enough, don't flood the report
         return findings
 
 
@@ -958,6 +1060,11 @@ class APISecurityScanner:
             if gql_intro:
                 self._findings.extend(await GraphQLScanner.test_query_complexity(session, url))
                 self._findings.extend(await GraphQLScanner.test_batching(session, url))
+            else:
+                # Introspection returned no schema (disabled, or locked down). Fall
+                # back to suggestion-based recovery, which leaks the schema field by
+                # field even when introspection is off.
+                self._findings.extend(await GraphQLScanner.test_field_suggestion(session, url))
 
             # Contract-driven discovery: if the API publishes an OpenAPI/Swagger
             # spec, scan the REAL endpoints it declares instead of only guessing

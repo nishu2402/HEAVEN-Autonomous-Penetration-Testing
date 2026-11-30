@@ -1,4 +1,4 @@
-"""HEAVEN — Agent Fleet blackboard.
+"""HEAVEN: Agent Fleet blackboard.
 
 The fleet coordinates through shared state, not by agents chatting to each other.
 That shared state is the per-engagement SQLite store (the confirmed findings) plus
@@ -8,7 +8,7 @@ that state, so roles stay pure and the storage details live in one place.
 
 Everything here is offline-safe and best-effort: a missing store or a failed query
 degrades to empty rather than raising, exactly as the existing autonomous loop
-does. The blackboard never invents a finding — it only reads what deterministic
+does. The blackboard never invents a finding, it only reads what deterministic
 oracles have already confirmed and writes back oracle-verified results.
 """
 
@@ -61,7 +61,7 @@ class Blackboard:
             return []
         try:
             rows = self.store.list_findings(limit=limit)
-        except Exception:  # noqa: BLE001 — a read must never break a run
+        except Exception:  # noqa: BLE001 - a read must never break a run
             logger.debug("blackboard.findings read failed", exc_info=True)
             return []
         return [_finding_to_dict(r) for r in rows]
@@ -96,7 +96,7 @@ class Blackboard:
     def scope_domains(self, *, in_scope_only: bool = True) -> list[str]:
         """Targets the operator scoped **subdomain-wide** (an entry whose kind is
         'domain', or explicit wildcard syntax). The fleet's scope guard grants
-        those subtrees — and only those — so discovered subdomains of a deliberately
+        those subtrees, and only those, so discovered subdomains of a deliberately
         named domain stay in scope while a lone-host engagement never expands."""
         out: list[str] = []
         for (t, k) in self._scope_entries(in_scope_only=in_scope_only):
@@ -141,7 +141,7 @@ class Blackboard:
             try:
                 self.store.upsert_finding(scan_id, f)
                 written += 1
-            except Exception:  # noqa: BLE001 — persist the rest even if one fails
+            except Exception:  # noqa: BLE001 - persist the rest even if one fails
                 logger.debug("blackboard.record_findings upsert failed", exc_info=True)
         return written
 
@@ -153,7 +153,7 @@ class Blackboard:
             from heaven.ai.knowledge_graph import get_knowledge_graph
             kg = get_knowledge_graph()
             ranked = kg.rank_techniques(profile, top_n=top_n)
-        except Exception:  # noqa: BLE001 — memory is an optimization, never required
+        except Exception:  # noqa: BLE001 - memory is an optimization, never required
             logger.debug("technique_priors failed", exc_info=True)
             return []
         out: list[dict[str, Any]] = []
@@ -167,7 +167,7 @@ class Blackboard:
 
 
 def host_of(target: str) -> str:
-    """Bare host for a URL/host target — shared helper for role spawners."""
+    """Bare host for a URL/host target, shared helper for role spawners."""
     t = (target or "").strip()
     if not t:
         return ""

@@ -1,23 +1,23 @@
 """Regression tests for the SSH default-credential false positive.
 
 The defect: ``CredentialSprayer.spray_ssh`` reported ``"SSH Default Credentials:
-<user>:<pass>"`` whenever ``asyncssh.connect`` succeeded — but ``asyncssh`` does
+<user>:<pass>"`` whenever ``asyncssh.connect`` succeeded, but ``asyncssh`` does
 not restrict itself to the password we spray. By default it also offers the
 *operator's* SSH agent keys, their default identity files, and a GSSAPI/Kerberos
 ticket, and it will happily authenticate against a server that permits SSH
 ``none`` auth. In every one of those cases the sprayed *password* was never
-accepted, yet a critical "default credentials" finding was emitted — e.g. against
+accepted, yet a critical "default credentials" finding was emitted, e.g. against
 the auditor's own ``localhost:22``.
 
 These tests stand up real, in-process ``asyncssh`` servers on ``127.0.0.1`` (no
 network, ephemeral ports) and pin the fix:
 
   * a server that accepts SSH ``none`` auth is reported ONCE, honestly, as
-    "accepts unauthenticated access" — never as a specific default password;
+    "accepts unauthenticated access", never as a specific default password;
   * a public-key-only server yields NO password finding (the agent/key path can
     no longer masquerade as a password hit);
   * a password server that rejects every sprayed pair yields nothing;
-  * a genuinely weak server (``user:user`` really works) is still caught — the
+  * a genuinely weak server (``user:user`` really works) is still caught, the
     true positive is preserved.
 """
 from __future__ import annotations

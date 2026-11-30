@@ -1,4 +1,4 @@
-"""HEAVEN — access-log secret redaction (CWE-532).
+"""HEAVEN: access-log secret redaction (CWE-532).
 
 The Web UI passes the session token in the WebSocket URL query string (browsers
 cannot set headers on a WS open), so uvicorn's access log would otherwise record

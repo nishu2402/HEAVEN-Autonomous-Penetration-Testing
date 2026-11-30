@@ -31,9 +31,9 @@ export default function Scans() {
   const [mode, setMode]         = useState(initialMode);
   const [stealth, setStealth]   = useState("3");
   const [evade, setEvade]       = useState(false);   // firewall/IDS evasion (authorized)
-  // Port scope for the network sweep. Defaults to a FULL 1–65535 scan so the
+  // Port scope for the network sweep. Defaults to a FULL 1-65535 scan so the
   // web path matches `heaven scan` and a plain `nmap -p-`; "fast" narrows to the
-  // common 1–1024 range, "custom" takes an explicit nmap-style spec.
+  // common 1-1024 range, "custom" takes an explicit nmap-style spec.
   const [portScope, setPortScope] = useState("full");
   const [customPorts, setCustomPorts] = useState("");
   // UDP service scanning (opt-in). TCP-only by default because a UDP sweep is
@@ -43,7 +43,7 @@ export default function Scans() {
   const [udpPorts, setUdpPorts] = useState("");
   // Which engagement the scan's findings will be saved into. A picker of the
   // engagements on disk (+ "new") replaces the old free-text field so a scan
-  // can never silently pile into a surprise/sticky engagement — the operator
+  // can never silently pile into a surprise/sticky engagement, the operator
   // always SEES and chooses the destination. "__new__" reveals the name input.
   const [engList, setEngList]   = useState([]);
   const [engChoice, setEngChoice] = useState("");   // name | "__new__" | "" (loading)
@@ -51,7 +51,7 @@ export default function Scans() {
   const [authorized, setAuthorized] = useState(false);
   // Optional authenticated-scan credentials (the TARGET's login, so HEAVEN can
   // reach pages behind auth and run the IDOR / Broken Access Control audits).
-  // Empty by default — the section is a collapsed disclosure.
+  // Empty by default, the section is a collapsed disclosure.
   const [cookie, setCookie]               = useState("");   // raw Cookie header
   const [authSpec, setAuthSpec]           = useState("");   // form-login spec
   const [lowPrivCookie, setLowPrivCookie] = useState("");   // 2nd identity cookie
@@ -341,7 +341,7 @@ export default function Scans() {
             )}
           </label>
 
-          {/* Optional authenticated scanning — collapsed by default so the
+          {/* Optional authenticated scanning, collapsed by default so the
               common (unauthenticated) launch stays uncluttered. */}
           <details className="form-full" style={{ border: "1px solid var(--border)", borderRadius: 8, padding: "10px 12px" }}>
             <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 600 }}>
@@ -451,10 +451,10 @@ heaven scan -t 10.0.0.0/24 -m network \\
 heaven resume --engagement my-eng --i-have-authorization`}</pre>
       </div>
 
-      {/* Remediation retest — compare a baseline scan to a later re-scan. */}
+      {/* Remediation retest, compare a baseline scan to a later re-scan. */}
       <RetestCard refreshKey={listRefresh} />
 
-      {/* Pentest scan activity — SAST/SCA live in their own sections, so they
+      {/* Pentest scan activity, SAST/SCA live in their own sections, so they
           never merge into this list. */}
       <ScanList kind="pentest" title="Scan Activity" refreshKey={listRefresh} />
     </div>

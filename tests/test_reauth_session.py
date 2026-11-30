@@ -1,4 +1,4 @@
-"""HEAVEN — mid-scan session renewal tests.
+"""HEAVEN: mid-scan session renewal tests.
 
 A long authenticated scan can outlive its session. The auth layer remembers a
 form login so it can transparently re-authenticate. These tests prove the
@@ -35,7 +35,7 @@ class _LoginHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def do_GET(self):  # noqa: N802 — the post-login redirect lands here
+    def do_GET(self):  # noqa: N802 - the post-login redirect lands here
         body = b"<html><body>logged in</body></html>"
         self.send_response(200)
         self.send_header("Content-Type", "text/html")

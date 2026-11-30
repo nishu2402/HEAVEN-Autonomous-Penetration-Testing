@@ -1,4 +1,4 @@
-"""HEAVEN — `ssh` command: the SSH transport crypto auditor.
+"""HEAVEN: `ssh` command: the SSH transport crypto auditor.
 
 A credential-free, read-only audit of an SSH server's advertised cryptography
 (the same class of finding `ssh-audit` and commercial scanners report). It reads

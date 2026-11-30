@@ -1,5 +1,5 @@
 """
-HEAVEN — Nuclei Integration Wrapper
+HEAVEN: Nuclei Integration Wrapper
 Executes Nuclei for massive vulnerability and misconfiguration scanning.
 """
 
@@ -16,7 +16,7 @@ logger = get_logger("vulnscan.nuclei")
 
 
 # Nuclei ships parameter-wordlist / fuzzing-helper templates that emit a "match"
-# carrying no actual vulnerability — they exist to feed *other* templates. The
+# carrying no actual vulnerability, they exist to feed *other* templates. The
 # classic offender is ``top-xss-params``, which surfaces as
 # "Top 38 Parameters - Cross-Site Scripting". Reporting these inflates the
 # findings list with empty-type, non-actionable noise, so drop them at parse
@@ -38,7 +38,7 @@ def _is_noise_template(template_id: str, name: str) -> bool:
 def _host_port_from_matched(matched: str) -> tuple[str, str]:
     """Pull ``(host, port)`` out of Nuclei's ``matched-at`` string.
 
-    ``matched-at`` is either a URL (``http://host[:port]/path`` — the scheme's
+    ``matched-at`` is either a URL (``http://host[:port]/path``, the scheme's
     default port when none is explicit) or a bare ``host:port`` for network
     templates (the SSH Terrapin check reports ``scanme.nmap.org:22``). Recording
     the port lets a service CVE dedup against the banner-version copy that
@@ -72,7 +72,7 @@ def _parse_nuclei_output(stdout: bytes) -> list[dict[str, Any]]:
 
     Nuclei normally emits one JSON object per line, but a stray non-object line
     (string/array/number) or a ``null`` ``info`` block must not abort the whole
-    scan — those lines are skipped rather than raising. Wordlist/parameter-list
+    scan, those lines are skipped rather than raising. Wordlist/parameter-list
     helper templates (:data:`_NUCLEI_NOISE_TEMPLATE_IDS`) are also skipped: they
     are payload lists, not vulnerabilities.
     """
@@ -96,7 +96,7 @@ def _parse_nuclei_output(stdout: bytes) -> list[dict[str, Any]]:
 
         # Nuclei templates carry their own classification (cwe-id, cvss-metrics,
         # cve-id, cvss-score). Lift it onto the finding so the report's taxonomy
-        # columns reflect the template's real metadata instead of going blank —
+        # columns reflect the template's real metadata instead of going blank,
         # per-finding data wins over the generic KB fallback in enrich_finding().
         classification = info.get("classification") or {}
         if not isinstance(classification, dict):
@@ -157,7 +157,7 @@ async def scan_nuclei(targets: list[str], severity: str = "low,medium,high,criti
     if not targets:
         return {"findings": [], "total": 0}
 
-    # Nuclei is an external binary — skip gracefully if it isn't installed
+    # Nuclei is an external binary, skip gracefully if it isn't installed
     # instead of letting FileNotFoundError abort the whole scan pipeline.
     import shutil
     if shutil.which("nuclei") is None:
@@ -190,11 +190,11 @@ async def scan_nuclei(targets: list[str], severity: str = "low,medium,high,criti
         extra_args = rate_configs.get(stealth_level, rate_configs["normal"])
 
         # Route nuclei through the configured egress (proxy/Tor). Empty under
-        # 'off'/'wireguard' — a WireGuard tunnel carries nuclei transparently.
+        # 'off'/'wireguard', a WireGuard tunnel carries nuclei transparently.
         try:
             from heaven.net.egress import nuclei_proxy_args
             proxy_args = nuclei_proxy_args()
-        except Exception:  # noqa: BLE001 — egress must never break the scan
+        except Exception:  # noqa: BLE001 - egress must never break the scan
             proxy_args = []
 
         cmd = [

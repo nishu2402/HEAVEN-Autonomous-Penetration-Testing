@@ -2,7 +2,7 @@
 
 The reported gap: ``evidence.build_curl`` always returned a curl, so a DNS / DB /
 TLS / host finding that made *no* HTTP request got a bogus
-``curl -i http://host:3306`` — and there was no raw-HTTP "Paste as request"
+``curl -i http://host:3306``, and there was no raw-HTTP "Paste as request"
 block despite the label promising one.
 
 The fix makes reproduction dynamic per finding:
@@ -10,7 +10,7 @@ The fix makes reproduction dynamic per finding:
     into the exact URL/body) **and** a raw HTTP/1.1 request for Burp,
   * a non-HTTP finding gets a class-appropriate read-only command
     (``openssl s_client`` / ``dig`` / ``nmap`` / ``redis-cli`` …) or an honest
-    "observed via …" note — **never** a fabricated curl.
+    "observed via …" note, **never** a fabricated curl.
 """
 from __future__ import annotations
 

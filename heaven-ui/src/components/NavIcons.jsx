@@ -1,4 +1,4 @@
-// HEAVEN — sidebar icon set
+// HEAVEN: sidebar icon set
 //
 // One stroke-icon family for the whole nav. Earlier the sidebar mixed plain
 // Unicode glyphs (▣ ∞ ◇) with color emoji (⚡ 🔬 📦 💬): the emoji render in the

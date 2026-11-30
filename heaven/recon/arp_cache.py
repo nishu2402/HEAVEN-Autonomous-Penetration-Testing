@@ -1,4 +1,4 @@
-"""HEAVEN — OS ARP / neighbour-table reader (dependency-free MAC enrichment).
+"""HEAVEN: OS ARP / neighbour-table reader (dependency-free MAC enrichment).
 
 A host's MAC address is an ARP fact that only exists for machines on the **same
 local segment** as the scanner. nmap learns it during a privileged host-discovery
@@ -6,7 +6,7 @@ sweep, but a ``-Pn`` service scan skips ARP entirely, so on a LAN scan the MAC w
 routinely blank. This module recovers it honestly: after we have already sent scan
 traffic to a host, the operating system's own ARP/neighbour cache holds the
 resolved ``IP → MAC`` mapping for every on-link host that answered. We simply read
-that cache — the entry is a real observation the OS made, never a guess.
+that cache, the entry is a real observation the OS made, never a guess.
 
 Cross-platform, no new dependency: Linux reads ``/proc/net/arp`` (falling back to
 ``ip neigh``), macOS/BSD parse ``arp -an``, Windows parses ``arp -a``. A routed /
@@ -26,16 +26,16 @@ from heaven.utils.logger import get_logger
 
 logger = get_logger("recon.arp_cache")
 
-# A MAC that carries no information — broadcast, all-zero, or an incomplete entry
+# A MAC that carries no information, broadcast, all-zero, or an incomplete entry
 # the OS is still resolving. Never treat these as a discovered address.
 _JUNK_MACS = {"ff:ff:ff:ff:ff:ff", "00:00:00:00:00:00"}
 _MAC_RE = re.compile(r"\b([0-9a-fA-F]{1,2}(?::[0-9a-fA-F]{1,2}){5})\b")
-# IPv4 only — a MAC is a layer-2 fact on the local segment; IPv6 neighbour
+# IPv4 only, a MAC is a layer-2 fact on the local segment; IPv6 neighbour
 # discovery is handled by the same tables but IPv4 covers the LAN case we need.
 _IPV4_RE = re.compile(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b")
 
 # Small, high-signal OUI-prefix → vendor map (first 3 MAC octets, lowercased). A
-# real, manufacturer-assigned identifier; deliberately tiny — an unknown prefix
+# real, manufacturer-assigned identifier; deliberately tiny, an unknown prefix
 # leaves the vendor blank rather than guessing.
 _OUI_VENDORS: dict[str, str] = {
     "00:50:56": "VMware", "00:0c:29": "VMware", "00:05:69": "VMware",
@@ -100,7 +100,7 @@ def _parse_arp_text(text: str) -> dict[str, str]:
     """Parse ``arp -an`` / ``ip neigh`` / ``arp -a`` output → {ip: mac}.
 
     Handles every layout by pulling the first IPv4 and the first real MAC out of
-    each line — robust across macOS (``? (10.0.0.1) at aa:bb:… on en0``), Linux
+    each line, robust across macOS (``? (10.0.0.1) at aa:bb:… on en0``), Linux
     ``ip neigh`` (``10.0.0.1 dev eth0 lladdr aa:bb:… REACHABLE``) and Windows.
     """
     out: dict[str, str] = {}

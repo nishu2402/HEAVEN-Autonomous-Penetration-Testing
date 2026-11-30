@@ -1,5 +1,5 @@
 """
-Phase 5 integration tests — Shodan, sqlmap runner, MSF client, belief persistence,
+Phase 5 integration tests, Shodan, sqlmap runner, MSF client, belief persistence,
 web crawler auth_config, security headers, manual finding endpoint, dynamic injection.
 """
 
@@ -41,7 +41,7 @@ def test_crawl_targets_accepts_auth_config():
 
 
 def test_security_headers_middleware_present():
-    """Verify SecurityHeadersMiddleware is wired — check create_app doesn't raise."""
+    """Verify SecurityHeadersMiddleware is wired, check create_app doesn't raise."""
     os.environ["HEAVEN_DEV"] = "1"
     try:
         from heaven.api.server import create_app
@@ -49,7 +49,7 @@ def test_security_headers_middleware_present():
         # The middleware is applied; if create_app succeeded, it's wired
         assert app is not None
     except Exception as e:
-        # Some imports (slowapi etc) may fail in test env — that's OK as long as it's not our code
+        # Some imports (slowapi etc) may fail in test env, that's OK as long as it's not our code
         assert "SecurityHeaders" not in str(e), f"Security headers middleware broke: {e}"
     finally:
         os.environ.pop("HEAVEN_DEV", None)

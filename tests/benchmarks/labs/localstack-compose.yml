@@ -4,7 +4,7 @@
 # non-admin IAM user whose scoped policy nonetheless permits a privilege-
 # escalation primitive (iam:CreatePolicyVersion), then runs HEAVEN's authenticated
 # IAM audit against the LocalStack endpoint and asserts the escalation path is
-# detected live — validating the detector against a real IAM implementation, not
+# detected live, validating the detector against a real IAM implementation, not
 # a hand-built fake.
 #
 # SECURITY: binds to loopback (127.0.0.1) only; LocalStack is an in-memory mock

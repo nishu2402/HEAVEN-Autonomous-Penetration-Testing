@@ -3,43 +3,43 @@
 The web dashboard and API stay bound to **localhost**; only the *target-bound
 scanning* traffic is pushed through the operator-configured egress path. This is
 legitimate OPSEC for an **authorized** engagement (hide the assessor's real IP
-from the target, or exit from an in-scope network) — it is deliberately not
+from the target, or exit from an in-scope network), it is deliberately not
 attribution-evasion tooling: every scan still requires explicit authorization.
 
 Two mechanisms, chosen by ``HEAVEN_EGRESS_MODE``:
 
-``wireguard`` — **tunnel mode, network layer.** The complete path. A WireGuard
-    interface (``wg-quick up <conf>``) routes *every* tool transparently — nmap
+``wireguard``, **tunnel mode, network layer.** The complete path. A WireGuard
+    interface (``wg-quick up <conf>``) routes *every* tool transparently, nmap
     raw SYN/UDP/OS scans, the nuclei binary, and every in-process aiohttp/httpx
-    check — with no per-tool configuration and **no extra Python dependency**.
+    check, with no per-tool configuration and **no extra Python dependency**.
     Bringing the interface up needs root, handled through the same passwordless
     ``sudo -n`` policy nmap already uses (``HEAVEN_EGRESS_SUDO``).
 
-``http`` / ``socks5`` / ``tor`` — **proxy mode, application layer.** Covers:
-      * external tools via native flags — nuclei (``-proxy``), ffuf (``-x``);
-      * nmap via **proxychains** (TCP *connect* scans only — raw SYN/UDP/OS
+``http`` / ``socks5`` / ``tor``, **proxy mode, application layer.** Covers:
+      * external tools via native flags, nuclei (``-proxy``), ffuf (``-x``);
+      * nmap via **proxychains** (TCP *connect* scans only, raw SYN/UDP/OS
         cannot traverse a proxy, so we auto-switch to ``-sT``);
       * in-process *target* scanning over aiohttp via :func:`client_session`:
         HTTP proxies through ``trust_env``; **SOCKS5/Tor through a small built-in
         SOCKS5 connector** that speaks the RFC 1928 CONNECT handshake on a raw
-        asyncio socket — so aiohttp routes through SOCKS with **no new
+        asyncio socket, so aiohttp routes through SOCKS with **no new
         dependency** (no ``aiohttp_socks`` / ``socksio`` / ``PySocks``) and DNS
-        is resolved at the proxy (``socks5h`` semantics — no local leak). Only
+        is resolved at the proxy (``socks5h`` semantics, no local leak). Only
         *no-auth* SOCKS is honoured in-process; an auth-requiring proxy, or a
         connector that can't be built, *fails closed* under the kill-switch
         rather than leaking the real IP;
       * enrichment traffic (NVD / OSV / threat-intel / LLM over httpx) is **not**
-        target-bound and is deliberately left direct under a proxy — routing it
+        target-bound and is deliberately left direct under a proxy, routing it
         through the *target's* proxy would be wrong; ``wireguard`` covers it at
         the network layer. (This is why a SOCKS URL is never exported to
         ``*_PROXY``: httpx/requests would try to import a missing SOCKS backend
-        and crash — the built-in connector handles target aiohttp instead.)
+        and crash, the built-in connector handles target aiohttp instead.)
 
 ``off`` (default / unset) is byte-for-byte the historical behaviour: every
 helper here is a transparent no-op, so existing scans and tests are unaffected.
 
 No new dependencies. The public IP-confirmation check reaches out to a small,
-well-known set of plaintext IP-echo services purely to prove the egress works —
+well-known set of plaintext IP-echo services purely to prove the egress works,
 that is the whole point of the check and it is operator-initiated.
 """
 from __future__ import annotations
@@ -71,7 +71,7 @@ _IP_ECHO_URLS = (
     "https://ipinfo.io/ip",
 )
 
-# Hosts that must NEVER be proxied — the local dashboard/API and loopback, so a
+# Hosts that must NEVER be proxied, the local dashboard/API and loopback, so a
 # proxy can never accidentally route HEAVEN's own control plane.
 _NO_PROXY_HOSTS = "localhost,127.0.0.1,::1,0.0.0.0"  # nosec B104 # NO_PROXY list, not a bind
 
@@ -171,7 +171,7 @@ def _derive_interface(wg_config: Optional[str], explicit: str) -> Optional[str]:
 def resolve_egress(refresh: bool = False) -> EgressConfig:
     """Return the process-wide :class:`EgressConfig`, reading it from the
     environment once and caching it. ``refresh=True`` (or :func:`reset_egress`)
-    re-reads — the Settings page / ``heaven config`` call that after a change."""
+    re-reads, the Settings page / ``heaven config`` call that after a change."""
     global _cache
     if _cache is not None and not refresh:
         return _cache
@@ -241,7 +241,7 @@ def _apply_proxy_env(cfg: EgressConfig) -> None:
     **HTTP proxies only** are exported (to ``HTTP_PROXY``/``HTTPS_PROXY``/
     ``ALL_PROXY``). A **SOCKS** URL is deliberately *not* exported to any
     ``*_PROXY`` var: httpx/requests would try to import a SOCKS backend we don't
-    bundle and crash, and nothing of ours reads it via env anyway — nuclei/ffuf
+    bundle and crash, and nothing of ours reads it via env anyway, nuclei/ffuf
     take it as an explicit flag, nmap via a proxychains config, curl via
     ``--socks5-hostname``, and target aiohttp via the built-in SOCKS connector.
     ``NO_PROXY`` always shields loopback / the dashboard."""
@@ -263,7 +263,7 @@ def _apply_proxy_env(cfg: EgressConfig) -> None:
 
 def nuclei_proxy_args() -> list[str]:
     """``["-proxy", <url>]`` for the nuclei binary under a proxy mode, else
-    ``[]`` (tunnel mode needs nothing — nuclei rides the network tunnel)."""
+    ``[]`` (tunnel mode needs nothing, nuclei rides the network tunnel)."""
     cfg = resolve_egress()
     if cfg.is_proxy and cfg.proxy_url:
         return ["-proxy", cfg.proxy_url]
@@ -325,13 +325,13 @@ def proxychains_prefix() -> list[str]:
 
 
 def nmap_forces_connect_scan() -> bool:
-    """Raw SYN/UDP/OS scans can't traverse a proxy — under proxy mode nmap must
+    """Raw SYN/UDP/OS scans can't traverse a proxy, under proxy mode nmap must
     use a TCP connect scan (``-sT``). Tunnel mode keeps full raw capability."""
     return resolve_egress().is_proxy
 
 
 def tcp_proxy_available() -> bool:
-    """True when a subprocess's TCP can actually be forced through the proxy —
+    """True when a subprocess's TCP can actually be forced through the proxy,
     i.e. ``proxychains`` is installed. Always True when not in proxy mode (off /
     WireGuard need no wrapper)."""
     cfg = resolve_egress()
@@ -344,7 +344,7 @@ def port_scan_blocked() -> bool:
     """Fail-closed guard for the port scanner. Under a proxy/Tor egress with the
     kill-switch on, an nmap connect scan (or the raw-socket connect fallback)
     that *can't* be wrapped in proxychains would send packets straight from the
-    real IP — so the caller must SKIP the port scan rather than leak. nuclei and
+    real IP, so the caller must SKIP the port scan rather than leak. nuclei and
     HTTP checks still route via the proxy; a WireGuard tunnel is never blocked
     (it carries raw nmap at the network layer)."""
     cfg = resolve_egress()
@@ -368,11 +368,11 @@ def aiohttp_session_kwargs() -> dict[str, Any]:
 # ── in-process SOCKS5 connector (dependency-free) ───────────────────────────
 # aiohttp/httpx ship no SOCKS support. Rather than add aiohttp_socks / PySocks we
 # implement the tiny RFC 1928 SOCKS5 CONNECT handshake directly on a raw asyncio
-# socket and hand the tunnelled socket to aiohttp — so *target* aiohttp scans
+# socket and hand the tunnelled socket to aiohttp, so *target* aiohttp scans
 # route through socks5:// / tor with no new dependency. No-auth only (RFC 1929):
 # a local Tor / SOCKS listener needs none, and an auth-requiring proxy replies
 # "no acceptable methods" so we fail closed. The hostname is sent to the proxy
-# (socks5h semantics) — DNS never resolves locally, so it can't leak.
+# (socks5h semantics), DNS never resolves locally, so it can't leak.
 
 _SOCKS5_ERRORS = {
     0x01: "general SOCKS server failure", 0x02: "connection not allowed",
@@ -383,7 +383,7 @@ _SOCKS5_ERRORS = {
 
 
 def _socks5_addr(host: str) -> tuple[int, bytes]:
-    """Encode ``host`` as a SOCKS5 (ATYP, addr) pair — IPv4/IPv6 literal when it
+    """Encode ``host`` as a SOCKS5 (ATYP, addr) pair, IPv4/IPv6 literal when it
     parses as one, else a domain name (resolved at the proxy = no local leak)."""
     import socket as _socket
     try:
@@ -409,7 +409,7 @@ _socks_connector_cls: Optional[type] = None
 def _socks_connector_class() -> Optional[type]:
     """Build (once) an ``aiohttp.TCPConnector`` subclass that tunnels every
     connection through a SOCKS5 proxy. Returns ``None`` if aiohttp's connection
-    seam is unavailable (a future aiohttp could rename it) — the caller then
+    seam is unavailable (a future aiohttp could rename it), the caller then
     fails closed instead of leaking."""
     global _socks_connector_cls
     if _socks_connector_cls is not None:
@@ -494,7 +494,7 @@ def _socks_connector_class() -> Optional[type]:
                     tmo = getattr(timeout, "sock_connect", None)
                     coro = self._socks5_connect(req.host, port)
                     sock = await (_asyncio.wait_for(coro, tmo) if tmo else coro)
-                except Exception as exc:  # noqa: BLE001 — map to aiohttp's error
+                except Exception as exc:  # noqa: BLE001 - map to aiohttp's error
                     raise client_error(req.connection_key, OSError(str(exc))) from exc
                 try:
                     if (kwargs.get("ssl")
@@ -511,7 +511,7 @@ def _socks_connector_class() -> Optional[type]:
 
         _socks_connector_cls = _Socks5Connector
         return _socks_connector_cls
-    except Exception:  # noqa: BLE001 — any import/API mismatch → fail closed
+    except Exception:  # noqa: BLE001 - any import/API mismatch → fail closed
         logger.debug("SOCKS5 connector unavailable", exc_info=True)
         return None
 
@@ -630,7 +630,7 @@ def _is_root() -> bool:
 
 def _sudo_prefix(policy: str) -> tuple[str, ...]:
     """``sudo -n`` prefix for privileged wg-quick, mirroring nmap's policy.
-    ``sudo -n`` never prompts — it fails fast if a password would be needed."""
+    ``sudo -n`` never prompts, it fails fast if a password would be needed."""
     if policy == "never" or _is_root():
         return ()
     sudo = shutil.which("sudo")
@@ -711,7 +711,7 @@ def tunnel_down() -> dict:
 
 def tunnel_status() -> dict:
     """Parse ``wg show`` for the configured interface. Reports up/down, peer
-    count and the (public) endpoint — never the private key."""
+    count and the (public) endpoint, never the private key."""
     cfg = resolve_egress()
     iface = cfg.wg_interface
     if not shutil.which("wg"):
@@ -795,7 +795,7 @@ async def _curl_socks_ip(proxy_url: str, timeout: float) -> Optional[str]:
 
 async def _aiohttp_socks_ip(cfg: EgressConfig, timeout: float) -> Optional[str]:
     """Fetch the public IP through the SOCKS proxy using the *same* built-in
-    connector real scans use — the most faithful leak check, and it needs no curl.
+    connector real scans use, the most faithful leak check, and it needs no curl.
     Returns ``None`` if the connector can't be built or nothing answers."""
     connector = _make_socks_connector(cfg, None)
     if connector is None:
@@ -839,7 +839,7 @@ async def confirm_egress(timeout: float = 10.0) -> dict:
 
     Returns ``{mode, ok, public_ip, baseline_ip, changed, via, detail}``. ``ok``
     means the path is usable AND (for armed modes) the exit IP differs from the
-    direct baseline — i.e. traffic really is leaving via the egress.
+    direct baseline, i.e. traffic really is leaving via the egress.
     """
     cfg = resolve_egress()
     base = await baseline_ip(timeout)

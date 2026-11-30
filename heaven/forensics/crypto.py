@@ -1,14 +1,14 @@
-"""HEAVEN — offline hash / cryptography analysis.
+"""HEAVEN: offline hash / cryptography analysis.
 
 Covers the CEH/CPENT offline-crypto workflow on operator-supplied material:
 
-* **Hash identification** — recognise the algorithm from format/length.
-* **Offline dictionary cracking** — recover plaintext for raw hashes
+* **Hash identification**, recognise the algorithm from format/length.
+* **Offline dictionary cracking**, recover plaintext for raw hashes
   (MD5/SHA1/SHA256/SHA512/NTLM) and Unix crypt (``$1$``/``$5$``/``$6$``/bcrypt)
   using a bundled small wordlist plus any operator-supplied wordlist. Parses
   ``/etc/shadow`` and ``user:hash`` dumps so a whole file can be cracked.
-* **Weak-hash flagging** — unsalted MD5/SHA1 password storage.
-* **Encoded-text decoding** — base64 / base32 / hex / ROT13.
+* **Weak-hash flagging**, unsalted MD5/SHA1 password storage.
+* **Encoded-text decoding**, base64 / base32 / hex / ROT13.
 
 Cracking is bounded (small default wordlist; the operator points at a bigger
 one for depth) and, like everything in HEAVEN, honest: a plaintext is reported
@@ -28,7 +28,7 @@ from heaven.utils.logger import get_logger
 
 logger = get_logger("forensics.crypto")
 
-# A tiny built-in wordlist — enough to demonstrate weak passwords. Operators
+# A tiny built-in wordlist, enough to demonstrate weak passwords. Operators
 # point --wordlist at rockyou.txt etc. for real depth.
 _BUILTIN_WORDLIST = [
     "password", "123456", "12345678", "123456789", "qwerty", "abc123",
@@ -144,9 +144,9 @@ def _ntlm(password: str) -> str:
     raw = password.encode("utf-16le")
     try:
         # usedforsecurity=False: this hashes candidate passwords to CRACK a
-        # captured NTLM (MD4) hash — modelling the attacker, not protecting data.
+        # captured NTLM (MD4) hash, modelling the attacker, not protecting data.
         return hashlib.new("md4", raw, usedforsecurity=False).hexdigest()
-    except (ValueError, Exception):  # noqa: BLE001 — md4 often missing
+    except (ValueError, Exception):  # noqa: BLE001 - md4 often missing
         return _md4(raw).hex()
 
 
@@ -166,10 +166,10 @@ def crack_hash(h: str, wordlist: list[str]) -> Optional[dict]:
     s = h.strip()
     low = s.lower()
 
-    # Unix crypt ($id$...) — verify via the crypt module.
+    # Unix crypt ($id$...), verify via the crypt module.
     if s.startswith("$"):
         try:
-            import crypt  # noqa: S415 — verification only, deprecated on 3.13
+            import crypt  # noqa: S415 - verification only, deprecated on 3.13
         except ImportError:
             crypt = None
         if crypt is not None:

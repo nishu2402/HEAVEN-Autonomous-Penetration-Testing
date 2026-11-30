@@ -1,8 +1,8 @@
-"""HEAVEN — `heaven config` : manage API keys & integration settings.
+"""HEAVEN: `heaven config` : manage API keys & integration settings.
 
 The CLI counterpart of the web-UI **Settings** page. Both read and write the
 same ``.env`` (via :mod:`heaven.settings_catalog`), so a key set here shows up
-in the browser and vice-versa — one source of truth.
+in the browser and vice-versa, one source of truth.
 
   heaven config list                 # every key, grouped, with set/unset state
   heaven config get GEMINI_API_KEY   # masked value + where to get it

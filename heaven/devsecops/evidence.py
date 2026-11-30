@@ -1,9 +1,9 @@
 """
-HEAVEN — Evidence Package Generator.
+HEAVEN: Evidence Package Generator.
 
 Every finding HEAVEN produces should ship with the exact request that proved
 it, the response excerpt, and a curl command an operator can paste into a
-terminal to reproduce. No "trust the scanner" — show the work.
+terminal to reproduce. No "trust the scanner", show the work.
 
 The evidence-package format is what goes into the operator-facing report and
 into the engagement DB. It is JSON-serialisable, rendering-independent, and
@@ -60,7 +60,7 @@ class EvidencePackage:
     # non-HTTP finding (DNS/TLS/DB/SMB/host service) carries a class-appropriate
     # `repro_command` (openssl s_client / dig / nmap / redis-cli …) or, when no
     # single command reproduces it, an honest `repro_note`. Exactly one of the
-    # three reproduction shapes is populated — never a bogus curl on a DB finding.
+    # three reproduction shapes is populated, never a bogus curl on a DB finding.
     curl_command: str = ""
     raw_http_request: str = ""
     repro_command: str = ""
@@ -124,7 +124,7 @@ class EvidencePackage:
         """Render the candidate-CVE awareness table for a version-undetermined
         ``potential_vulnerable_service`` finding. Names every CVE known for the
         product with its published score, the affected-version range it *requires*,
-        and whether a public exploit exists — full awareness, nothing asserted as
+        and whether a public exploit exists, full awareness, nothing asserted as
         present. Empty for any other finding."""
         details = self.evidence_data.get("candidate_details") or []
         if not details:
@@ -174,7 +174,7 @@ class EvidencePackage:
 
         # The proof. Only findings that actually made an HTTP request get an
         # HTTP request/response/curl block. DNS, mail, TLS, exposed-service and
-        # other host-level findings never issued a `GET` — rendering a fabricated
+        # other host-level findings never issued a `GET`, rendering a fabricated
         # `GET example.com` → `HTTP 0 (0 bytes)` with a bogus `curl` command made
         # every such finding look fake. Those get a plain "Observed" block built
         # from their real evidence instead.
@@ -196,7 +196,7 @@ class EvidencePackage:
             lines.append("")
 
             # Only claim a response when we actually captured one. A status of 0
-            # means the probe never completed — don't dress that up as "HTTP 0".
+            # means the probe never completed, don't dress that up as "HTTP 0".
             if self.response_status > 0:
                 size = f" ({self.response_size_bytes} bytes)" if self.response_size_bytes else ""
                 lines.append(f"**Response:** HTTP {self.response_status}{size}")
@@ -216,13 +216,13 @@ class EvidencePackage:
                     lines.extend(_fenced_block(body))
                 lines.append("")
         else:
-            # Non-HTTP finding — render the real observed evidence.
+            # Non-HTTP finding, render the real observed evidence.
             if self.description:
                 lines.append(self.description)
                 lines.append("")
             # The candidate-CVE table (version-undetermined "potential" finding)
-            # is rendered as its own structured block below, so keep it — and the
-            # keys it supersedes — out of the flat key/value "Observed" dump.
+            # is rendered as its own structured block below, so keep it, and the
+            # keys it supersedes, out of the flat key/value "Observed" dump.
             _CANDIDATE_KEYS = {"candidate_details", "candidate_cves",
                                "how_to_confirm", "verification"}
             observed = {k: v for k, v in self.evidence_data.items()
@@ -288,7 +288,7 @@ def _apply_payload(method: str, url: str, body: str,
     """Fold a proof payload into the URL (GET) or body (non-GET).
 
     Returns ``(final_url, final_body)`` so curl and the raw HTTP request are
-    always built from the *same* faithful transaction — the operator gets the
+    always built from the *same* faithful transaction, the operator gets the
     same request whichever they paste.
     """
     final_url, final_body = url, body
@@ -456,7 +456,7 @@ def build_repro_command(vuln_type: str, target: str,
     Picks a read-only, class-appropriate command (``openssl s_client``, ``dig``,
     ``nmap``, ``redis-cli`` …) that re-observes the same evidence that proved the
     finding. When no single command reproduces it, returns an honest note and an
-    empty command — never a fabricated curl. `evidence` may carry a concrete
+    empty command, never a fabricated curl. `evidence` may carry a concrete
     ``port``/``service`` to make the command precise.
     """
     ev = evidence or {}
@@ -578,7 +578,7 @@ def package_finding(finding: dict, scan_id: str = "") -> EvidencePackage:
     from heaven.devsecops.vuln_kb import lookup as _kb_lookup
     _kb = _kb_lookup(vuln_type)
     # Prefer the detector's own description (e.g. "SPF uses '?all' (neutral)")
-    # over the generic class description — it carries the concrete observation.
+    # over the generic class description, it carries the concrete observation.
     _description = (finding.get("description", "") or evidence.get("description", "")
                     or _kb.get("description", ""))
     _impact = evidence.get("impact", "") or _kb.get("impact", "")
@@ -674,10 +674,10 @@ def package_finding(finding: dict, scan_id: str = "") -> EvidencePackage:
         pkg.collected_at = str(_rec.get("collected_at") or pkg.timestamp)
         pkg.tool_version = str(_rec.get("tool_version") or "")
         pkg.collection_method = str(_rec.get("collection_method") or _coc.collection_method(finding))
-    except Exception:  # noqa: BLE001 — integrity is additive, never block packaging  # nosec B110
+    except Exception:  # noqa: BLE001 - integrity is additive, never block packaging  # nosec B110
         pass
 
-    # Reproduction is chosen dynamically per finding — never a bogus curl on a
+    # Reproduction is chosen dynamically per finding, never a bogus curl on a
     # finding that made no HTTP request. An HTTP finding gets a faithful curl +
     # a raw HTTP request (Burp paste); everything else gets a class-appropriate
     # command (openssl/dig/nmap/redis-cli/…) or an honest "observed via …" note.
@@ -717,7 +717,7 @@ def export_findings_markdown(findings: list[dict], engagement_name: str = "",
     a control-coverage mapping section is appended (evidence view, not an
     attestation).
     When ``leads`` (honest sub-confirmation observations) are supplied, a
-    "Leads for manual review" appendix is added — clearly separated from the
+    "Leads for manual review" appendix is added, clearly separated from the
     findings, never scored as findings, so a weak-but-real signal is handed to a
     human instead of dropped.
     """
@@ -738,7 +738,7 @@ def export_findings_markdown(findings: list[dict], engagement_name: str = "",
             block = _auth_md(authorization)
             if block:
                 out.append(block)
-        except Exception:  # noqa: BLE001 — additive  # nosec B110
+        except Exception:  # noqa: BLE001 - additive  # nosec B110
             pass
 
     # Severity histogram
@@ -760,7 +760,7 @@ def export_findings_markdown(findings: list[dict], engagement_name: str = "",
         qw = render_quick_wins_markdown(findings)
         if qw:
             out.append(qw)
-    except Exception:  # noqa: BLE001 — economics is additive  # nosec B110
+    except Exception:  # noqa: BLE001 - economics is additive  # nosec B110
         pass
 
     # Per-finding sections, sorted by severity then confidence
@@ -807,7 +807,7 @@ def export_findings_markdown(findings: list[dict], engagement_name: str = "",
             section = render_manifest_markdown(findings)
             if section:
                 out.append(section)
-        except Exception:  # noqa: BLE001 — manifest is additive  # nosec B110
+        except Exception:  # noqa: BLE001 - manifest is additive  # nosec B110
             pass
 
     return "\n".join(out)
@@ -923,7 +923,7 @@ def export_findings_bugbounty(findings: list[dict], engagement_name: str = "",
         out.append(pkg.description or title)
         out.append("")
 
-        # Steps to reproduce — the copy-paste proof.
+        # Steps to reproduce, the copy-paste proof.
         out.append(steps_heading)
         out.append("")
         if pkg.is_http:

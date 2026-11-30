@@ -1,4 +1,4 @@
-"""HEAVEN — Agent Fleet.
+"""HEAVEN: Agent Fleet.
 
 A role-based multi-agent engine that wraps HEAVEN's existing per-mode scanners.
 Roles PROPOSE work; deterministic oracles VERIFY it; only confirmed results become

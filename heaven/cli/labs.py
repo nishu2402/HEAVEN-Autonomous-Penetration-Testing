@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven labs`: the lab-matrix ledger (what proves what).
+"""HEAVEN: `heaven labs`: the lab-matrix ledger (what proves what).
 
 Prints, per scan mode, the reproducible vulnerable lab that proves its
 detectors live, and the honest status of each. ``--check`` runs the same

@@ -1,5 +1,5 @@
 """End-to-end proof that ONE passive-OSINT enrichment of the recon blob feeds
-EVERY downstream stage — the "single chokepoint" design.
+EVERY downstream stage, the "single chokepoint" design.
 
 Models the exact certifiedhacker miss: an active scan that returned only SSH,
 while the public Shodan/InternetDB record shows 80/443 + MySQL 5.7.44. After
@@ -81,7 +81,7 @@ def test_chokepoint_exposed_database(monkeypatch):
 
 def test_chokepoint_eol(monkeypatch):
     host = _enrich_certifiedhacker(monkeypatch)
-    # Static table alone covers MySQL < 8.0 — no live feed needed here.
+    # Static table alone covers MySQL < 8.0, no live feed needed here.
     res = _run(scan_eol_from_net({"hosts": [host]}, dynamic=False))
     assert any("MySQL" in f["title"] for f in res["findings"])
 
@@ -92,7 +92,7 @@ def test_chokepoint_cve_mapping(monkeypatch):
     passive = [v for v in vulns if v.get("source") == "passive:internetdb"]
     # Passive OSINT CVEs collapse to ONE unverified, low "potential" finding per
     # host (not N high look-alike-confirmed rows): they are Shodan associations
-    # for the host's IP — unverified from our vantage, often on shared hosting —
+    # for the host's IP, unverified from our vantage, often on shared hosting,
     # so they must never inflate the confirmed/high count.
     assert len(passive) == 1
     v = passive[0]

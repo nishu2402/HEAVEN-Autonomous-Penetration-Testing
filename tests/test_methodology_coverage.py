@@ -1,8 +1,8 @@
 """Regression tests for the live methodology-coverage source of truth.
 
-`heaven/methodology.py` turns the static mapping docs — the OWASP/NIST/PTES
+`heaven/methodology.py` turns the static mapping docs, the OWASP/NIST/PTES
 pen-test methodologies and the compliance/control frameworks (Cyber Essentials,
-ISO 27001, PCI DSS, CIS v8, NIST CSF, SOC 2) — into a structured matrix and
+ISO 27001, PCI DSS, CIS v8, NIST CSF, SOC 2), into a structured matrix and
 overlays the active engagement's real findings. It is the
 single source consumed by the API (`/api/methodology`), the CLI
 (`heaven methodology coverage`) and the React page, so these tests lock in the
@@ -22,7 +22,7 @@ def test_all_standards_parse_with_computed_summaries() -> None:
     for s in stds:
         summ = s["summary"]
         # The summary is computed from the rows, so it must be internally
-        # consistent — never hand-typed drift.
+        # consistent, never hand-typed drift.
         assert summ["total"] == summ["automated"] + summ["partial"] + summ["manual"]
         assert summ["covered"] == summ["automated"] + summ["partial"]
         assert summ["total"] > 0
@@ -138,7 +138,7 @@ def test_compliance_frameworks_parse_with_consistent_summaries() -> None:
         assert summ["total"] == summ["automated"] + summ["partial"] + summ["manual"]
         assert summ["covered"] == summ["automated"] + summ["partial"]
         # New honest contract: every *counted* (technically-assessable) control is
-        # automated by a real detector — 0 partial, 0 manual. The governance /
+        # automated by a real detector, 0 partial, 0 manual. The governance /
         # physical / endpoint controls a remote scanner cannot evidence are not
         # counted; they are carried per theme as an honest "out-of-band
         # (analyst-attested)" note, never fabricated as AUTO.
@@ -160,8 +160,26 @@ def test_new_vuln_types_resolve_to_real_detectors() -> None:
     assert "access_control" in M.modules_for_vuln("broken_access_control")
 
 
+def test_hexbrain_web_client_detectors_are_mapped() -> None:
+    # The six confirmation-based web/client detectors added in 4.5 each map to the
+    # module that emits them, so their findings light the WSTG / compliance rows
+    # that name that module instead of lighting nothing.
+    assert M.modules_for_vuln("prompt_injection") == ("injection_scanner",)
+    assert M.modules_for_vuln("xslt_injection") == ("injection_scanner",)
+    assert M.modules_for_vuln("latex_injection") == ("injection_scanner",)
+    assert M.modules_for_vuln("dom_clobbering") == ("client_audit",)
+    assert M.modules_for_vuln("gwt_rpc_surface") == ("client_audit",)
+    assert M.modules_for_vuln("xsleak_oracle") == ("misconfig_scanner",)
+    # End to end: a client-side finding lights a real WSTG client-side row.
+    built = M.build([{"vuln_type": "dom_clobbering", "severity": "low",
+                      "target": "http://t"}])
+    owasp = next(s for s in built["standards"] if s["name"] == "owasp_testing_guide")
+    rows = {r["id"]: r for c in owasp["categories"] for r in c["rows"]}
+    assert rows["WSTG-CLNT-01"]["exercised"] is True
+
+
 def test_prefix_fallback_for_open_ended_families() -> None:
-    # SAST emits sast_<rule> at runtime — a fixed dict can't enumerate it.
+    # SAST emits sast_<rule> at runtime, a fixed dict can't enumerate it.
     assert M.modules_for_vuln("sast_sql_injection") == ("sast_runner",)
     assert M.modules_for_vuln("sast_hardcoded_secret") == ("sast_runner",)
     assert M.modules_for_vuln("wordpress_plugin_outdated") == ("cms_scanner",)
@@ -191,7 +209,7 @@ def test_vulnerability_finding_lights_the_patch_management_controls() -> None:
 def test_organizational_controls_never_fabricate_coverage() -> None:
     # Governance/organizational controls a remote scanner cannot evidence must
     # NOT be fabricated as automated. They are pulled out of the counted rows and
-    # carried honestly as an out-of-band (analyst-attested) prose note — even
+    # carried honestly as an out-of-band (analyst-attested) prose note, even
     # when unrelated findings are present.
     built = M.build([
         {"vuln_type": "vulnerable_service"},

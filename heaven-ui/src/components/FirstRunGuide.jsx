@@ -1,4 +1,4 @@
-// HEAVEN — first-run guide
+// HEAVEN: first-run guide
 //
 // A dismissible getting-started checklist on the Dashboard. Steps auto-check
 // from real engagement state (scope targets / scans / findings), so a new

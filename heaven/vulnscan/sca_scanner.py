@@ -1,5 +1,5 @@
 """
-HEAVEN — Software Composition Analysis (SCA).
+HEAVEN: Software Composition Analysis (SCA).
 
 Parses dependency manifests / lockfiles into a list of pinned packages and
 cross-references them against OSV.dev (see :mod:`heaven.vulnscan.osv_client`).
@@ -9,14 +9,14 @@ CPE search or HEAVEN's inline CVE table, but they are exactly what OSV catalogs.
 
 Two entry points:
 
-* :func:`scan_path` — walk a local codebase, parse every manifest it finds,
+* :func:`scan_path`, walk a local codebase, parse every manifest it finds,
   and report vulnerable dependencies. This is classic SCA (``heaven sca ./app``).
-* :func:`scan_manifest_text` — parse a single manifest whose *contents* HEAVEN
+* :func:`scan_manifest_text`, parse a single manifest whose *contents* HEAVEN
   captured remotely (e.g. an exposed ``/requirements.txt`` or
   ``/package-lock.json`` found by deep-recon) and report on it.
 
 Supported ecosystems: PyPI, npm, Go, Maven, RubyGems, Packagist, crates.io.
-Parsers are deliberately tolerant — a manifest we can't parse is skipped, never
+Parsers are deliberately tolerant, a manifest we can't parse is skipped, never
 fatal.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 # A pom.xml comes from the *scanned* project, which may be hostile, so parse it
-# with defusedxml — stdlib ElementTree is vulnerable to entity-expansion and
+# with defusedxml, stdlib ElementTree is vulnerable to entity-expansion and
 # external-DTD (billion-laughs / XXE-SSRF / local file read on the analyst host).
 from defusedxml.ElementTree import fromstring as _safe_xml_fromstring
 
@@ -54,9 +54,9 @@ _SKIP_DIRS = {
 def _parse_requirements_txt(text: str) -> list[tuple[str, str]]:
     """Parse a pip ``requirements.txt``.
 
-    Handles exact pins (``name==1.2.3``) and — consistently with the other
+    Handles exact pins (``name==1.2.3``) and, consistently with the other
     Python-ecosystem parsers here (``pyproject.toml``, ``Pipfile``,
-    ``package.json``) — version floors/ranges (``name>=1.2``, ``~=``, ``!=``,
+    ``package.json``), version floors/ranges (``name>=1.2``, ``~=``, ``!=``,
     ``name>=1.2,<2``) by reducing the specifier to its first concrete version
     token via :func:`_concrete_version`. A floor pinned at a known-vulnerable
     release is itself a finding (installs may resolve to it), and OSV
@@ -116,7 +116,7 @@ def _parse_poetry_lock(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_package_lock(text: str) -> list[tuple[str, str]]:
-    """npm ``package-lock.json`` — handles v1 (dependencies) and v2/v3 (packages)."""
+    """npm ``package-lock.json``, handles v1 (dependencies) and v2/v3 (packages)."""
     out: list[tuple[str, str]] = []
     try:
         data = json.loads(text)
@@ -147,7 +147,7 @@ def _parse_package_lock(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_yarn_lock(text: str) -> list[tuple[str, str]]:
-    """yarn.lock v1 — ``"pkg@range":`` blocks followed by ``version "x.y.z"``."""
+    """yarn.lock v1, ``"pkg@range":`` blocks followed by ``version "x.y.z"``."""
     out: list[tuple[str, str]] = []
     current_names: list[str] = []
     for raw in text.splitlines():
@@ -188,7 +188,7 @@ def _parse_composer_lock(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_gemfile_lock(text: str) -> list[tuple[str, str]]:
-    """Gemfile.lock — the ``specs:`` block lists ``name (version)``."""
+    """Gemfile.lock, the ``specs:`` block lists ``name (version)``."""
     out: list[tuple[str, str]] = []
     in_specs = False
     for raw in text.splitlines():
@@ -206,7 +206,7 @@ def _parse_gemfile_lock(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_go_sum(text: str) -> list[tuple[str, str]]:
-    """go.sum — ``module vX.Y.Z[/go.mod] hash``. Dedupe module@version."""
+    """go.sum, ``module vX.Y.Z[/go.mod] hash``. Dedupe module@version."""
     seen: set[tuple[str, str]] = set()
     out: list[tuple[str, str]] = []
     for raw in text.splitlines():
@@ -236,7 +236,7 @@ def _parse_cargo_lock(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_nuget_lock(text: str) -> list[tuple[str, str]]:
-    """NuGet ``packages.lock.json`` — resolved versions per target framework."""
+    """NuGet ``packages.lock.json``, resolved versions per target framework."""
     out: list[tuple[str, str]] = []
     try:
         data = json.loads(text)
@@ -252,11 +252,11 @@ def _parse_nuget_lock(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_pom_xml(text: str) -> list[tuple[str, str]]:
-    """Maven pom.xml — ``groupId:artifactId`` @ version (skip property versions)."""
+    """Maven pom.xml, ``groupId:artifactId`` @ version (skip property versions)."""
     out: list[tuple[str, str]] = []
     try:
         root = _safe_xml_fromstring(text)
-    except Exception:  # noqa: BLE001 — ParseError or a defused entity/DTD rejection → skip
+    except Exception:  # noqa: BLE001 - ParseError or a defused entity/DTD rejection → skip
         return out
     ns = ""
     if root.tag.startswith("{"):
@@ -275,8 +275,8 @@ def _concrete_version(spec: str) -> str:
 
     OSV matches a *specific* version against an advisory's affected ranges, so a
     lockfile pin is ideal. For a manifest that only carries a range (``^4.17.0``,
-    ``>=1.2,<2``) we take the first concrete version token — typically the lowest
-    satisfying / installed version — which OSV then range-matches precisely. An
+    ``>=1.2,<2``) we take the first concrete version token, typically the lowest
+    satisfying / installed version, which OSV then range-matches precisely. An
     unparseable / URL / git spec yields "" and is skipped.
     """
     m = re.search(r"(\d+(?:\.\d+){0,3}(?:[.\-][0-9A-Za-z]+)?)", spec or "")
@@ -284,7 +284,7 @@ def _concrete_version(spec: str) -> str:
 
 
 def _parse_pyproject_toml(text: str) -> list[tuple[str, str]]:
-    """pyproject.toml — PEP 621 ``[project]`` deps and Poetry dep tables."""
+    """pyproject.toml, PEP 621 ``[project]`` deps and Poetry dep tables."""
     out: list[tuple[str, str]] = []
     try:
         data = tomllib.loads(text)
@@ -336,7 +336,7 @@ def _parse_pipfile(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_package_json(text: str) -> list[tuple[str, str]]:
-    """package.json — dependency ranges reduced to a concrete version for OSV."""
+    """package.json, dependency ranges reduced to a concrete version for OSV."""
     out: list[tuple[str, str]] = []
     try:
         data = json.loads(text)
@@ -354,7 +354,7 @@ def _parse_package_json(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_go_mod(text: str) -> list[tuple[str, str]]:
-    """go.mod — direct ``require`` module versions (single-line and block form)."""
+    """go.mod, direct ``require`` module versions (single-line and block form)."""
     out: list[tuple[str, str]] = []
     in_block = False
     for raw in text.splitlines():
@@ -377,7 +377,7 @@ def _parse_go_mod(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_gradle(text: str) -> list[tuple[str, str]]:
-    """build.gradle / .kts — ``group:artifact:version`` coordinates."""
+    """build.gradle / .kts, ``group:artifact:version`` coordinates."""
     out: list[tuple[str, str]] = []
     for m in re.finditer(
             r"""['"]([A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+):([0-9][A-Za-z0-9_.\-]*)['"]""",
@@ -387,7 +387,7 @@ def _parse_gradle(text: str) -> list[tuple[str, str]]:
 
 
 def _parse_csproj(text: str) -> list[tuple[str, str]]:
-    """*.csproj — ``<PackageReference Include=".." Version=".." />``."""
+    """*.csproj, ``<PackageReference Include=".." Version=".." />``."""
     out: list[tuple[str, str]] = []
     for m in re.finditer(r'<PackageReference\s+[^>]*?Include="([^"]+)"[^>]*?Version="([^"]+)"', text):
         out.append((m.group(1), m.group(2)))
@@ -453,7 +453,7 @@ def is_supported_manifest(filename: str) -> bool:
             or Path(filename).suffix.lower() in _SUFFIX_PARSERS)
 
 
-# Public list of manifest filenames HEAVEN can parse — used by the orchestrator
+# Public list of manifest filenames HEAVEN can parse, used by the orchestrator
 # to probe a web target for *exposed* manifests worth auditing against OSV.
 SUPPORTED_MANIFEST_NAMES: tuple[str, ...] = tuple(_MANIFEST_PARSERS.keys())
 
@@ -510,7 +510,7 @@ def _dedupe_vulns(vulns: list[OSVVuln]) -> list[OSVVuln]:
 
     OSV commonly returns several records for one underlying CVE (a GHSA record
     with a CVSS vector *and* a PYSEC record without one). Reporting the same CVE
-    twice — once ``high``, once ``info`` — is noise, so for each
+    twice, once ``high``, once ``info``, is noise, so for each
     (package, version, CVE) group we keep a single best record: the one with the
     highest CVSS score, merging aliases and a fixed version from the rest.
     Records with no CVE alias are keyed by their OSV id.
@@ -612,7 +612,7 @@ async def scan_manifest_text(filename: str, text: str, *,
     """Parse one manifest's captured text and report vulnerable dependencies.
 
     Used when HEAVEN discovers an *exposed* manifest during recon and captured
-    its body — the ``target`` (e.g. the URL) is stamped onto each finding.
+    its body, the ``target`` (e.g. the URL) is stamped onto each finding.
     """
     packages = parse_manifest(filename, text)
     for p in packages:
@@ -631,7 +631,7 @@ async def _dep_confusion_findings(root: str,
     Harvests the codebase's own package names and private-registry configuration
     so workspace/monorepo packages are suppressed and a genuine private-feed
     setup escalates severity, then checks each remaining dependency for a
-    definitive public-registry 404. Any failure degrades to an empty list — the
+    definitive public-registry 404. Any failure degrades to an empty list, the
     confusion check never breaks an SCA run.
     """
     try:
@@ -648,7 +648,7 @@ async def _dep_confusion_findings(root: str,
             private_registry=sig["private_registry"],
             private_registry_signals=sig["signals"],
         )
-    except Exception:  # noqa: BLE001 — supply-chain audit is best-effort
+    except Exception:  # noqa: BLE001 - supply-chain audit is best-effort
         logger.debug("dependency-confusion audit failed", exc_info=True)
         return []
 

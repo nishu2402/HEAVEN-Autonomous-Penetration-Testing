@@ -149,7 +149,7 @@ def _bare_gateway() -> LLMGateway:
 
 
 def test_quota_error_fails_fast_without_retry() -> None:
-    """A 429/quota error must NOT be retried — the caller should get a fast
+    """A 429/quota error must NOT be retried, the caller should get a fast
     failure and fall back (e.g. remediation → KB), not wait out 3 attempts."""
     gw = _bare_gateway()
     calls = {"n": 0}
@@ -162,13 +162,13 @@ def test_quota_error_fails_fast_without_retry() -> None:
     gw._dispatch = boom  # type: ignore[assignment]
     resp = gw.complete(LLMRequest(prompt="hi"))
     assert not resp.ok()
-    assert calls["n"] == 1                          # fail fast — one attempt only
+    assert calls["n"] == 1                          # fail fast, one attempt only
     assert resp.error and "RESOURCE_EXHAUSTED" in resp.error
     assert "exhausted retries" not in resp.error    # message reflects the fast-fail
 
 
 def test_overload_error_is_retried_once_then_stops() -> None:
-    """A 503/504 overload is transient, so it IS retried — but only once (not the
+    """A 503/504 overload is transient, so it IS retried, but only once (not the
     full budget): re-sending the same request to a busy provider rarely clears it,
     and an interactive caller must not wait out 3x the timeout."""
     gw = _bare_gateway()
@@ -186,7 +186,7 @@ def test_overload_error_is_retried_once_then_stops() -> None:
 
 
 def test_generic_transient_is_retried_full_budget() -> None:
-    """A non-overload transient (connection reset) still gets the full retry budget —
+    """A non-overload transient (connection reset) still gets the full retry budget,
     the one-retry cap is specific to overload/deadline errors, not all retryables."""
     gw = _bare_gateway()
     calls = {"n": 0}

@@ -1,5 +1,5 @@
 """
-HEAVEN — CTF Flag Extractor & Solver
+HEAVEN: CTF Flag Extractor & Solver
 Automatically identifies CTF environments, extracts flags from banners/responses,
 and provides structured answers. Cross-platform.
 """

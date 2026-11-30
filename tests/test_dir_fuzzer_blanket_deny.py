@@ -105,7 +105,7 @@ def test_collapse_scopes_per_host():
 
 def test_collapse_drops_byte_uniform_deny_below_min():
     # cPanel :2078 regression: a control-panel port answers every guessed path with
-    # the SAME 36-byte 401. Only ~6 wordlist names matched — below _DENY_MIN (10) —
+    # the SAME 36-byte 401. Only ~6 wordlist names matched, below _DENY_MIN (10),
     # yet the byte-for-byte uniformity across DISTINCT names is itself proof of a
     # blanket policy (the ffuf backend has no per-base wildcard probe to catch it).
     findings = [_ac(p, 36, status=401, host="certifiedhacker.com:2078")
@@ -125,7 +125,7 @@ def test_collapse_keeps_two_uniform_protected_paths():
 
 def test_collapse_keeps_uniform_run_of_unknown_sizes():
     # The uniformity rule must key on a REAL size bucket, never the -1 "size unknown"
-    # sentinel — three findings with no captured size are not a proven blanket deny.
+    # sentinel, three findings with no captured size are not a proven blanket deny.
     findings = [{"target": f"https://h/p{i}", "vuln_type": "sensitive_file",
                  "evidence": {"status_code": 401, "path": f"/p{i}"}} for i in range(5)]
     out = DirectoryFuzzer._collapse_blanket_deny(findings)
@@ -141,7 +141,7 @@ def _ff(path: str, status: int = 200, body: str = "", host: str = "h") -> dict:
 
 def test_drop_apache_dotht_deny():
     # Apache's universal <Files ~ "^\.ht"> rule 403s every .ht* path whether or not
-    # it exists, so a 401/403 there is the global deny, never a disclosure — but a
+    # it exists, so a 401/403 there is the global deny, never a disclosure, but a
     # 200 (a real leaked .htaccess carrying its bytes) survives.
     findings = [_ff("/.htaccess", 403, "<title>403 Forbidden</title>"),
                 _ff("/.htpasswd", 403, "<title>403 Forbidden</title>"),
@@ -189,12 +189,12 @@ def _make_server(handler_fn: Callable[[str], tuple[int, bytes]]):
     # Threaded: the native engine fans out ~510 probes concurrently, which would
     # overflow a single-threaded server's tiny accept backlog and silently drop
     # connections (masking the test). ThreadingTCPServer serves every accepted
-    # probe on its own thread — but the OS-level accept backlog
+    # probe on its own thread, but the OS-level accept backlog
     # (``request_queue_size``, default 5) is the real bottleneck: under that burst
     # of concurrent connects the listen queue overflows and the kernel drops SYNs,
     # silently losing a probe. In isolation the accept loop keeps up, but under
     # full-suite CPU contention it falls behind and a probe (e.g. /config.php) is
-    # lost — a load-dependent flake. Defer activation so the backlog is raised
+    # lost, a load-dependent flake. Defer activation so the backlog is raised
     # before listen().
     srv = socketserver.ThreadingTCPServer(
         ("127.0.0.1", 0), _H, bind_and_activate=False)

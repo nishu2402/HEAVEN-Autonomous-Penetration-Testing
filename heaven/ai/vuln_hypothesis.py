@@ -1,5 +1,5 @@
 """
-HEAVEN — LLM vulnerability-hypothesis agent (propose → verify).
+HEAVEN: LLM vulnerability-hypothesis agent (propose → verify).
 
 This sits between recon and vuln-scanning and answers a different question than
 the other AI layers: *given what we observe, which vulnerability classes are
@@ -9,7 +9,7 @@ only the confirmed findings.
 
 The honesty guarantee is the whole point: the model never produces a finding.
 It only decides which deterministic probe to point where. Every reported result
-comes from :mod:`heaven.vulnscan` running a genuine oracle — so the LLM can
+comes from :mod:`heaven.vulnscan` running a genuine oracle, so the LLM can
 widen coverage ("try SSTI on the templated `name` field") without ever letting
 an unverified guess into a report.
 

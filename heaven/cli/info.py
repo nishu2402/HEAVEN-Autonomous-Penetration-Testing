@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven info` command."""
+"""HEAVEN: `heaven info` command."""
 
 from __future__ import annotations
 

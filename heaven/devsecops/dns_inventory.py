@@ -1,13 +1,13 @@
 """
-DNS Enumeration Inventory — the records / subdomains / mail-infrastructure view.
+DNS Enumeration Inventory, the records / subdomains / mail-infrastructure view.
 
 Single source of truth for turning the raw per-domain DNS enumeration dicts
 (produced by :func:`heaven.recon.dns_recon.enumerate_dns`) into a clean,
 deduplicated inventory that the CLI, the web API/UI and every report format all
-render identically — the exact counterpart of :mod:`heaven.devsecops.inventory`
+render identically, the exact counterpart of :mod:`heaven.devsecops.inventory`
 for the host/service view.
 
-Everything here is derived straight from authoritative DNS answers — no record,
+Everything here is derived straight from authoritative DNS answers, no record,
 subdomain or mail server is invented. A subdomain appears only because it
 actually resolved.
 """

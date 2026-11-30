@@ -1,5 +1,5 @@
 """
-HEAVEN — Cyber Kill Chain (Lockheed Martin) Mapping & Coverage Reporting.
+HEAVEN: Cyber Kill Chain (Lockheed Martin) Mapping & Coverage Reporting.
 
 This is a *defensive reporting* module. It maps findings (vulnerabilities,
 misconfigurations, exposed services) onto the seven Lockheed Cyber Kill Chain
@@ -10,13 +10,13 @@ This module DOES NOT execute kill chain phases. It does not weaponize, deliver,
 install, or exfiltrate. It only categorizes findings for reporting.
 
 Phases (Lockheed CKC v1):
-  1. Reconnaissance   — info gathering (exposed services, leaks, OSINT)
-  2. Weaponization    — attacker-side; HEAVEN flags conditions that make this easy
-  3. Delivery         — entry vectors (phishing exposure, exposed upload endpoints)
-  4. Exploitation     — vulns that grant code execution or auth bypass
-  5. Installation     — persistence enablers (writable webroots, weak SSH, etc.)
-  6. Command & Control — outbound channels, exposed mgmt interfaces, weak egress filtering
-  7. Actions on Objectives — data exposure (open S3, public DBs, exfil paths)
+  1. Reconnaissance, info gathering (exposed services, leaks, OSINT)
+  2. Weaponization, attacker-side; HEAVEN flags conditions that make this easy
+  3. Delivery, entry vectors (phishing exposure, exposed upload endpoints)
+  4. Exploitation, vulns that grant code execution or auth bypass
+  5. Installation, persistence enablers (writable webroots, weak SSH, etc.)
+  6. Command & Control, outbound channels, exposed mgmt interfaces, weak egress filtering
+  7. Actions on Objectives, data exposure (open S3, public DBs, exfil paths)
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def _token_present(needle: str, haystack: str) -> bool:
     for a plain source-code-disclosure or resource-exhaustion finding. Only the
     LEFT boundary is required, so trailing variation is still tolerated
     (``missing_security_header`` resolves ``missing_security_headers``, ``sql``
-    resolves ``sql_injection``) — that suffix tolerance is the whole point of the
+    resolves ``sql_injection``), that suffix tolerance is the whole point of the
     substring pass; only the mid-token collisions are removed."""
     return re.search(rf"(?<![a-z0-9]){re.escape(needle)}", haystack) is not None
 
@@ -90,7 +90,7 @@ VULN_KILLCHAIN_MAP: dict[str, list[KillChainPhase]] = {
     "missing_email_authentication": [KillChainPhase.DELIVERY],  # SPF/DKIM/DMARC gap
     "open_redirect": [KillChainPhase.DELIVERY],
     "subdomain_takeover": [KillChainPhase.DELIVERY],
-    # Exploitation — code execution / auth bypass
+    # Exploitation, code execution / auth bypass
     "sqli": [KillChainPhase.EXPLOITATION, KillChainPhase.ACTIONS_ON_OBJECTIVES],
     "xss": [KillChainPhase.EXPLOITATION, KillChainPhase.DELIVERY],
     "ssrf": [KillChainPhase.EXPLOITATION, KillChainPhase.RECONNAISSANCE,
@@ -166,7 +166,7 @@ VULN_KILLCHAIN_MAP: dict[str, list[KillChainPhase]] = {
     "misconfig": [KillChainPhase.RECONNAISSANCE, KillChainPhase.DELIVERY],
     # ── Real scanner vuln_type slugs that previously fell through to the
     # Reconnaissance default (grounded by grepping *every* emitter in
-    # heaven/vulnscan, heaven/recon, heaven/cloud — not guessed). Each maps to
+    # heaven/vulnscan, heaven/recon, heaven/cloud, not guessed). Each maps to
     # the phase(s) the *exposure* enables. Reporting-only: the module never
     # executes a phase; it maps the enabling condition to where it belongs.
     # Injection / RCE / privilege → Exploitation (+ Installation for footholds)
@@ -230,9 +230,9 @@ VULN_KILLCHAIN_MAP: dict[str, list[KillChainPhase]] = {
     "graphql_dos": [KillChainPhase.EXPLOITATION, KillChainPhase.ACTIONS_ON_OBJECTIVES],
     "graphql_complexity": [KillChainPhase.EXPLOITATION, KillChainPhase.ACTIONS_ON_OBJECTIVES],
     "graphql_batching": [KillChainPhase.EXPLOITATION, KillChainPhase.ACTIONS_ON_OBJECTIVES],
-    # Email / DNS security posture — negative controls enable the email/DNS
+    # Email / DNS security posture, negative controls enable the email/DNS
     # delivery/spoofing vector. Positive-posture findings ("spf present",
-    # "dnssec enabled") are deliberately NOT mapped here — calling a *good*
+    # "dnssec enabled") are deliberately NOT mapped here, calling a *good*
     # control an attacker enabler would be a fabrication; they stay Recon.
     "spf_missing": [KillChainPhase.DELIVERY],
     "dkim_missing": [KillChainPhase.DELIVERY],
@@ -282,22 +282,22 @@ MITRE_TO_KILLCHAIN: dict[str, KillChainPhase] = {
     "T1098": KillChainPhase.INSTALLATION, "T1136": KillChainPhase.INSTALLATION,
     "T1543": KillChainPhase.INSTALLATION, "T1547": KillChainPhase.INSTALLATION,
     "T1574": KillChainPhase.INSTALLATION,
-    # Privilege Escalation — keep with installation/exploitation depending on technique
+    # Privilege Escalation, keep with installation/exploitation depending on technique
     "T1068": KillChainPhase.EXPLOITATION, "T1548": KillChainPhase.EXPLOITATION,
-    # Defense Evasion — straddles, default to installation (attacker hiding)
+    # Defense Evasion, straddles, default to installation (attacker hiding)
     "T1027": KillChainPhase.INSTALLATION, "T1070": KillChainPhase.INSTALLATION,
     "T1140": KillChainPhase.INSTALLATION, "T1562": KillChainPhase.INSTALLATION,
-    # Credential Access — usually post-exploitation, keep with exploitation
+    # Credential Access, usually post-exploitation, keep with exploitation
     "T1003": KillChainPhase.EXPLOITATION, "T1110": KillChainPhase.EXPLOITATION,
     "T1552": KillChainPhase.EXPLOITATION, "T1555": KillChainPhase.EXPLOITATION,
     "T1557": KillChainPhase.EXPLOITATION,
-    # Discovery — kill chain doesn't have a discrete phase; map to recon
+    # Discovery, kill chain doesn't have a discrete phase; map to recon
     "T1083": KillChainPhase.RECONNAISSANCE, "T1087": KillChainPhase.RECONNAISSANCE,
     "T1018": KillChainPhase.RECONNAISSANCE, "T1046": KillChainPhase.RECONNAISSANCE,
-    # Lateral Movement — installation-ish (attacker establishing footholds)
+    # Lateral Movement, installation-ish (attacker establishing footholds)
     "T1021": KillChainPhase.INSTALLATION, "T1080": KillChainPhase.INSTALLATION,
     "T1550": KillChainPhase.INSTALLATION,
-    # Collection — pre-exfil, group with Actions-on-Objectives
+    # Collection, pre-exfil, group with Actions-on-Objectives
     "T1005": KillChainPhase.ACTIONS_ON_OBJECTIVES,
     "T1530": KillChainPhase.ACTIONS_ON_OBJECTIVES,
     "T1602": KillChainPhase.ACTIONS_ON_OBJECTIVES,
@@ -357,7 +357,7 @@ class KillChainAnalyzer:
         """Resolve which kill chain phase(s) a finding lights up."""
         phases: set[KillChainPhase] = set()
 
-        # 1. Mapping by vuln_type / type — exact first, then substring so the
+        # 1. Mapping by vuln_type / type, exact first, then substring so the
         # many real scanner vuln_types ("blind_sql_injection", "ssl_weak_cipher",
         # "missing_security_headers", …) resolve to a phase instead of falling
         # through to the Reconnaissance default.
@@ -373,12 +373,12 @@ class KillChainAnalyzer:
         # 2. By MITRE technique ID if present
         tech = finding.get("mitre_technique") or finding.get("technique") or ""
         if tech:
-            # Normalise — strip sub-technique suffix for top-level lookup
+            # Normalise, strip sub-technique suffix for top-level lookup
             base = tech.split(".")[0].strip().upper()
             if base in MITRE_TO_KILLCHAIN:
                 phases.add(MITRE_TO_KILLCHAIN[base])
 
-        # 3. Heuristic — keyword in description / title
+        # 3. Heuristic, keyword in description / title
         text = " ".join([
             str(finding.get("title", "")),
             str(finding.get("description", "")),
@@ -387,7 +387,7 @@ class KillChainAnalyzer:
         # 3a. Strong post-exploitation signals ALWAYS add Installation + C2, even
         # when the vuln_type already mapped a phase. A backdoor / bindshell / web
         # shell is both an implanted foothold (Installation) and an interactive
-        # command channel (Command & Control) — the enabling exposure this module
+        # command channel (Command & Control), the enabling exposure this module
         # maps to a phase; it never claims to have executed one. Without this the
         # C2 phase stays dark on a host riddled with backdoors: Metasploitable's
         # vsftpd 2.3.4 / UnrealIRCd command-execution backdoors and its 1524 root
@@ -429,12 +429,12 @@ class KillChainAnalyzer:
             tech = f.get("mitre_technique") or f.get("technique") or ""
 
             if not phases:
-                # Couldn't categorise — log for visibility, default to Recon
+                # Couldn't categorise, log for visibility, default to Recon
                 logger.debug(f"Could not map finding to kill chain phase: "
                              f"{f.get('title', f.get('type', 'unknown'))}")
                 phases = [KillChainPhase.RECONNAISSANCE]
 
-            # Resolve a useful title — fall back chain to make the
+            # Resolve a useful title, fall back chain to make the
             # "Attack workflow" output meaningful.
             title = (f.get("title") or f.get("vuln_type") or f.get("type")
                      or f.get("cve_id") or "Unknown finding")
@@ -515,7 +515,7 @@ class KillChainAnalyzer:
 
 
 def analyze_findings(findings: Iterable[dict]) -> dict:
-    """Convenience wrapper — single call to get a full kill chain report."""
+    """Convenience wrapper, single call to get a full kill chain report."""
     analyzer = KillChainAnalyzer()
     analyzer.ingest(findings)
     return analyzer.report()

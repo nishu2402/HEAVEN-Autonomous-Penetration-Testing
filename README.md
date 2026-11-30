@@ -4,7 +4,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/heaven-poster.svg"/>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/heaven-poster-light.svg"/>
-  <img src="docs/assets/heaven-poster.svg" width="100%" alt="HEAVEN: Autonomous Penetration-Testing Framework · Recon → ML Risk Scoring → Verified Exploitation → Reporting · 3931 tests · 71 CLI commands · 112 API routes · 33 UI pages · 15 scan modes · hybrid CVSS ML predictor R²=0.99 · LLM observe→plan→act with deterministic fallback (no API key required)"/>
+  <img src="docs/assets/heaven-poster.svg" width="100%" alt="HEAVEN: Autonomous Penetration-Testing Framework · Recon → ML Risk Scoring → Verified Exploitation → Reporting · 4097 tests · 71 CLI commands · 113 API routes · 33 UI pages · 15 scan modes · hybrid CVSS ML predictor R²=0.99 · LLM observe→plan→act with deterministic fallback (no API key required)"/>
 </picture>
 </p>
 
@@ -14,7 +14,7 @@
 
   <p>
     <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.11+-FF36AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+"/></a>
-    <a href="#api"><img src="https://img.shields.io/badge/API-FastAPI_112_Routes-7400B8?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/></a>
+    <a href="#api"><img src="https://img.shields.io/badge/API-FastAPI_113_Routes-7400B8?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI"/></a>
     <a href="https://github.com/nishu2402/HEAVEN-Autonomous-Penetration-Testing/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/nishu2402/HEAVEN-Autonomous-Penetration-Testing/ci.yml?style=for-the-badge&logo=pytest&logoColor=black&label=Tests" alt="CI status"/></a>
     <a href="https://github.com/nishu2402/HEAVEN-Autonomous-Penetration-Testing/releases/latest"><img src="https://img.shields.io/github/v/release/nishu2402/HEAVEN-Autonomous-Penetration-Testing?style=for-the-badge&logo=github&logoColor=white&label=Release&color=B8FF00" alt="Latest release"/></a>
     <a href="#api-keys"><img src="https://img.shields.io/badge/LLM-Anthropic_%7C_OpenAI_%7C_Gemini-FF6E00?style=for-the-badge&logo=openai&logoColor=white" alt="LLM providers"/></a>
@@ -22,7 +22,7 @@
   </p>
 
   <p>
-    <a href="#structure"><img src="https://img.shields.io/badge/Modules-252-FF36AB?style=flat-square&logo=python&logoColor=white" alt="Modules"/></a>
+    <a href="#structure"><img src="https://img.shields.io/badge/Modules-253-FF36AB?style=flat-square&logo=python&logoColor=white" alt="Modules"/></a>
     <a href="#cli"><img src="https://img.shields.io/badge/CLI_Commands-71-7400B8?style=flat-square&logo=gnubash&logoColor=white" alt="CLI"/></a>
     <a href="#web-ui"><img src="https://img.shields.io/badge/UI_Pages-33-B8FF00?style=flat-square&logo=react&logoColor=black" alt="UI"/></a>
     <a href="#architecture"><img src="https://img.shields.io/badge/DB-PostgreSQL_%2B_SQLite-00D2FF?style=flat-square&logo=postgresql&logoColor=black" alt="DB"/></a>
@@ -103,7 +103,7 @@ It runs three ways from the **same engagement dataset**:
 
 - **CLI**: 71 commands for scriptable, CI-friendly workflows.
 - **Web UI**: a 33-page React command centre (scan launcher, live findings, combined risk, kill-chain, reports).
-- **REST + WebSocket API**: 112 RBAC-protected routes for automation and integration.
+- **REST + WebSocket API**: 113 RBAC-protected routes for automation and integration.
 
 <div align="center">
 <img width="760" alt="HEAVEN: Autonomous Penetration Testing Platform v4.5.0" src="docs/screenshots/Heaven_Autonomous_Penetration_Testing_Platform.png" />
@@ -122,11 +122,11 @@ It runs three ways from the **same engagement dataset**:
 
 | Metric | Value |
 |---|---|
-| 🧪 **Tests** | 3931 tests (pytest matrix: Python 3.11 / 3.12) |
+| 🧪 **Tests** | 4097 tests (pytest matrix: Python 3.11 / 3.12) |
 | 📈 **Benchmark** | Verified against **live DVWA**: autonomous authenticated SQLi/LFI/cmdi detection → [**Results**](docs/BENCHMARK_RESULTS.md) |
-| 🧩 **Modules** | 252 |
+| 🧩 **Modules** | 253 |
 | ⌨️ **CLI Commands** | 71 |
-| 🌐 **API Routes** | 112 RBAC-protected routes |
+| 🌐 **API Routes** | 113 RBAC-protected routes |
 | 🖥️ **UI Pages** | 33 (React + Vite, dark glassmorphic) |
 | 🗄️ **Database** | PostgreSQL (async, 29-table schema) + zero-config SQLite fallback |
 | 🤖 **AI / LLM** | Observe→plan→act loop · recon agent · attack-chain planner · **vuln-hypothesis agent (LLM proposes, real detectors verify)** · FP review · knowledge graph |
@@ -262,13 +262,18 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 The installer is **fully unattended**: the external-tool step never blocks on a
 password prompt and every download is bounded by a timeout
 (`HEAVEN_TOOL_INSTALL_TIMEOUT`, default 900s), so it can't hang. Tools install
-with your package manager: **brew** (macOS), **apt / dnf / pacman** (Linux), or
-**winget / choco / scoop** (Windows), falling back to **pip / go**. Each has an
-in-house fallback, so nothing is mandatory; they just unlock full power.
+with your package manager: **brew** (macOS), **apt / dnf / pacman / zypper / apk**
+(Linux), or **winget / choco / scoop** (Windows), falling back to **pip / go**. Each has an
+in-house fallback, so nothing is mandatory; they just unlock full power. The same
+step also fetches the Playwright browser bundle and the **SecLists** wordlists
+(the big content-discovery lists the directory fuzzer sweeps when you scan with
+`HEAVEN_WORDLIST=auto`), so there is no separate clone or `playwright install` to
+remember. Nothing is global: SecLists lands in `~/.seclists` (no sudo).
 
 Env toggles: `HEAVEN_SKIP_TOOLS=1` skips the external tools, `HEAVEN_CORE_ONLY=1`
-skips the optional feature packs (`-SkipTools` / `-CoreOnly` / `-SkipUI` on
-Windows). To uninstall: `./scripts/uninstall.sh` (or `scripts\uninstall.ps1`).
+skips the optional feature packs, `HEAVEN_SKIP_SECLISTS=1` skips just the SecLists
+download (`-SkipTools` / `-CoreOnly` / `-SkipUI` on Windows). To uninstall:
+`./scripts/uninstall.sh` (or `scripts\uninstall.ps1`).
 
 **Updating:** once installed, `heaven update` brings HEAVEN itself up to the
 latest released version: a fast-forward `git pull` (the install is an editable
@@ -288,12 +293,13 @@ capability; only the external binaries are a separate, idempotent step:
 ```bash
 pip install -e .              # everything runtime: CLI, API, web UI, scanning, recon,
                               # reports, lateral, cloud, scheduling, ML, AI SDK, SQLite, auth
-heaven install-tools          # the external scanner binaries (nmap, sqlmap, ffuf, …)
+heaven install-tools          # scanner binaries (nmap, sqlmap, ffuf, …) + browser + SecLists
 ```
 
 `heaven install-tools` is idempotent (skips what's already present), can target
-specific tools (`heaven install-tools sqlmap ffuf`) or preview with `--dry-run`,
-and `heaven doctor` shows what's missing. The only remaining opt-ins are dev
+specific tools (`heaven install-tools sqlmap ffuf`, or `heaven install-tools
+seclists` for just the wordlists) or preview with `--dry-run`, and `heaven
+doctor` shows what's missing. The only remaining opt-ins are dev
 tooling and alternate LLM providers (`pip install -e ".[anthropic]"` /
 `".[openai]"`). Gemini ships by default. The old feature extras (`.[recon]`,
 `.[reports]`, …) still resolve as backward-compatible aliases.
@@ -659,7 +665,7 @@ share one engagement DB and persist the identical findings a single process woul
 <img src="https://capsule-render.vercel.app/api?type=rect&height=4&color=0:7400B8,50:00D2FF,100:B8FF00"/>
 </p>
 
-112 RBAC-protected routes on port 8443. Interactive docs at `/docs`.
+113 RBAC-protected routes on port 8443. Interactive docs at `/docs`.
 
 ```bash
 # Health (no auth)
@@ -815,7 +821,7 @@ The models (~6 MB vector + ~2 MB description) aren't bundled in the wheel or git
 </p>
 
 ```
-heaven/                   ← Python package (252 modules)
+heaven/                   ← Python package (253 modules)
 ├── recon/                network · web · DNS · cloud · containers/K8s · AD · IoT · Git · email
 ├── vulnscan/             injection · IDOR · API · misconfig (CORS/JWT/cookies) · OOB SSRF/XXE · OAST collaborator · SSL · Nuclei · exploit-proof · exploitdb · SAST · FP-suppress
 ├── postex/               privesc enum engines - Linux (GTFOBins) + Windows (services/privileges/AIE) · loot harvester · session/kill-chain · BloodHound · lateral movement · credential reuse
@@ -825,11 +831,11 @@ heaven/                   ← Python package (252 modules)
 ├── devsecops/            PDF/compliance reports · vuln KB · SBOM · diff · alerting · ticketing
 ├── db/                   PostgreSQL (async ORM, 29-table schema) + SQLite fallback
 ├── security/             JWT RBAC · AES-256-GCM vault · HMAC audit log
-├── api/                  FastAPI server + WebSocket (112 routes)
+├── api/                  FastAPI server + WebSocket (113 routes)
 └── cli/                  Click CLI - one module per command group (71 commands)
 
 heaven-ui/                React + Vite web console (33 pages)
-tests/                    3931 pytest tests + native & DVWA benchmark suites
+tests/                    4097 pytest tests + native & DVWA benchmark suites
 docs/                     QUICKSTART · methodology (OWASP/NIST/PTES + CE/ISO27001/PCI/CIS/CSF/SOC2)
 data/models/              NVD_model.pkl · MODEL_CARD.md
 scripts/                  install.sh · uninstall.sh · install.ps1 · uninstall.ps1 (Windows)
@@ -848,7 +854,7 @@ scripts/                  install.sh · uninstall.sh · install.ps1 · uninstall
 pip install -e ".[dev]"
 ruff check heaven/ tests/      # lint
 mypy heaven/                   # type-check
-pytest tests/                  # full suite, ~3.5 min (3931 tests)
+pytest tests/                  # full suite, ~3.5 min (4097 tests)
 heaven self-audit              # security self-check
 ```
 
@@ -918,7 +924,7 @@ By using HEAVEN you agree you are solely responsible for ensuring you have prope
 </p>
 
 <p align="center">
-<strong>3931 tests · 252 modules · 71 CLI commands · 112 API routes · 33 UI pages · PostgreSQL + SQLite · MIT</strong>
+<strong>4097 tests · 253 modules · 71 CLI commands · 113 API routes · 33 UI pages · PostgreSQL + SQLite · MIT</strong>
 </p>
 
 <p align="center">

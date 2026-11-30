@@ -48,8 +48,8 @@ function observedEntries(ev) {
 }
 
 // Finding classes that are tied to a specific published CVE (a version of a
-// product). Everything else — misconfigurations, missing headers, weak TLS,
-// email/DNS policy, exposure — is a class of issue, not a CVE, so a blank CVE is
+// product). Everything else, misconfigurations, missing headers, weak TLS,
+// email/DNS policy, exposure, is a class of issue, not a CVE, so a blank CVE is
 // correct and expected there rather than a bug.
 const CVE_BEARING = new Set([
   "vulnerable_service", "outdated_software", "known_vulnerability",
@@ -148,7 +148,7 @@ export default function FindingDetail() {
     }
   }
 
-  // Save the note WITHOUT changing status — the fix for notes silently
+  // Save the note WITHOUT changing status, the fix for notes silently
   // vanishing when the operator didn't also flip a status button.
   async function saveNotes() {
     setSavingNotes(true);
@@ -345,7 +345,7 @@ export default function FindingDetail() {
         </div>
       )}
 
-      {/* Active confirmation — controlled exploit proof + optional LLM FP review */}
+      {/* Active confirmation, controlled exploit proof + optional LLM FP review */}
       <ExploitAndReviewActions id={id} finding={f} onChange={load} />
 
       {/* Exploit-DB lookup (only when finding has a CVE) */}
@@ -405,7 +405,7 @@ export default function FindingDetail() {
         </div>
       </div>
 
-      {/* Reproduce — dynamic per finding: HTTP curl + raw request, else class-appropriate command */}
+      {/* Reproduce, dynamic per finding: HTTP curl + raw request, else class-appropriate command */}
       {(ev.curl_command || ev.raw_http_request || ev.repro_command || ev.repro_note) && (
         <div className="card">
           <div className="card-title">Reproduce</div>
@@ -456,7 +456,7 @@ export default function FindingDetail() {
         </div>
       )}
 
-      {/* Request / Response — only for real HTTP transactions */}
+      {/* Request / Response, only for real HTTP transactions */}
       {ev.is_http && (ev.request_url || ev.response_status > 0 || ev.response_excerpt) && (
         <div className="card">
           <div className="card-title">Proof of issue</div>
@@ -498,7 +498,7 @@ export default function FindingDetail() {
         </div>
       )}
 
-      {/* Observed evidence — non-HTTP findings (banners, ports, records). This is
+      {/* Observed evidence, non-HTTP findings (banners, ports, records). This is
           the proof for host/DNS/TLS/service findings that made no HTTP request:
           the concrete facts HEAVEN captured, shown in full so the reader can
           judge the finding the way they would in a real pentest report. */}
@@ -545,7 +545,7 @@ export default function FindingDetail() {
         </div>
       )}
 
-      {/* Candidate CVEs — version-undetermined "potential" finding. Full
+      {/* Candidate CVEs, version-undetermined "potential" finding. Full
           awareness of what the service MIGHT be vulnerable to (with the exact
           affected version each requires), none asserted as confirmed. */}
       {ev.evidence_data?.candidate_details?.length > 0 && (
@@ -603,7 +603,7 @@ export default function FindingDetail() {
         </div>
       )}
 
-      {/* Remediation — static KB text + on-demand AI-tailored guidance */}
+      {/* Remediation, static KB text + on-demand AI-tailored guidance */}
       <RemediationCard id={id} staticText={ev.remediation} />
 
 
@@ -647,7 +647,7 @@ function RemediationCard({ id, staticText }) {
   const norm = (s) => (s || "").replace(/\s+/g, " ").trim();
   // The AI button only adds value when the engine returns genuinely AI-tailored
   // text that DIFFERS from the KB text already on screen. Without an LLM key the
-  // engine returns the very same KB text — rendering it again as "AI-tailored
+  // engine returns the very same KB text, rendering it again as "AI-tailored
   // remediation" is exactly the duplicate the operator was seeing. So: only show
   // an AI block when it's truly tailored; otherwise show a clear note (and, if we
   // had no KB text at all, the returned text once) pointing at Settings.
@@ -700,9 +700,9 @@ function RemediationCard({ id, staticText }) {
 }
 
 // ── Sub-component: renders the structured active-confirmation verdict ──
-// The backend returns an honest status for EVERY finding class — a fresh proof,
+// The backend returns an honest status for EVERY finding class, a fresh proof,
 // an already-evidenced finding, a probe that couldn't reproduce, or a class with
-// no safe automated proof — each shown distinctly instead of a blunt "no".
+// no safe automated proof, each shown distinctly instead of a blunt "no".
 
 const VERDICT = {
   confirmed:         { label: "Confirmed", color: "var(--green)", icon: "✓" },

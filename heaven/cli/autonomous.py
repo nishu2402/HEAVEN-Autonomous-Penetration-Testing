@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven autonomous` (iterative agent-loop pen-test).
+"""HEAVEN: `heaven autonomous` (iterative agent-loop pen-test).
 
 Replaces the fixed DAG with an LLM-driven observe → plan → act loop. The
 operator points HEAVEN at one or more seed targets, sets a budget, and
@@ -6,7 +6,7 @@ the loop decides each iteration what to do next based on findings so far.
 
 Falls back to a deterministic rule-based planner when no LLM API key is
 configured, so the command runs end-to-end on a fresh install with no
-secrets — the LLM upgrade just makes the planning smarter.
+secrets, the LLM upgrade just makes the planning smarter.
 """
 
 from __future__ import annotations
@@ -115,7 +115,7 @@ def autonomous(
     store = EngagementStore(db_path)
     try:
         store.create_engagement(name=engagement)
-    except Exception:  # noqa: BLE001 — already exists / best-effort
+    except Exception:  # noqa: BLE001 - already exists / best-effort
         logger.debug("engagement create was a no-op / already exists", exc_info=True)
 
     _print(f"[bold magenta]⚙ AUTONOMOUS LOOP[/bold magenta] ·  "
@@ -143,7 +143,7 @@ def autonomous(
     _print("")
     _print("[bold magenta]══ AUTONOMOUS RUN REPORT ══[/bold magenta]")
 
-    # Executive summary — the professional headline.
+    # Executive summary, the professional headline.
     if out_dict.get("executive_summary"):
         _print("")
         _print("[bold]Executive summary[/bold]")

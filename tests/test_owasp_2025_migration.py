@@ -1,4 +1,4 @@
-"""Tests for the OWASP Top 10:2025 migration — the canonical crosswalk, the
+"""Tests for the OWASP Top 10:2025 migration, the canonical crosswalk, the
 report's dynamic per-finding CVSS, and multi-step remediation rendering."""
 
 from __future__ import annotations

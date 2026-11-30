@@ -33,7 +33,7 @@ def test_owasp_wstg_is_fully_automated() -> None:
     assert summ["automated"] == 86
     assert summ["partial"] == 0
     assert summ["manual"] == 0
-    # Business Logic stays a prose note (analyst-led) — not fabricated as AUTO.
+    # Business Logic stays a prose note (analyst-led), not fabricated as AUTO.
     busl = next((c for c in owasp["categories"] if c["code"] == "BUSL"), None)
     assert busl is not None and busl["rows"] == []
     assert "analyst-led" in busl["note"].lower()
@@ -118,6 +118,9 @@ def test_overlay_lights_formerly_manual_rows_on_real_findings() -> None:
     "sensitive_cache_control", "session_token_in_url", "long_session_timeout",
     "padding_oracle", "ssi_injection", "smtp_header_injection",
     "open_registration", "security_question_reset", "alt_channel_auth_weakness",
+    # The six confirmation-based web/client detectors added in 4.5.
+    "prompt_injection", "xslt_injection", "latex_injection", "dom_clobbering",
+    "gwt_rpc_surface", "xsleak_oracle",
 ])
 def test_new_slugs_have_full_taxonomy(vt: str) -> None:
     e = enrich_finding({"vuln_type": vt, "target": "http://t", "severity": "medium",

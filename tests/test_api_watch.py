@@ -1,6 +1,6 @@
 """API tests for Watch-mode endpoints.
 
-run_watch is mocked so no real scan runs — these prove the web launcher's
+run_watch is mocked so no real scan runs, these prove the web launcher's
 validation, job registry, channel reporting, and stop/404 paths. Mirrors the
 auth-disabled TestClient fixture used by test_api_chat.py.
 """
@@ -79,7 +79,7 @@ def test_start_ok_mocked(client, monkeypatch):
     from heaven.utils.watcher import WatchSummary
 
     async def fake_run_watch(config, base_config, *, on_iteration=None):
-        # No real scan — return an empty summary immediately.
+        # No real scan, return an empty summary immediately.
         return WatchSummary()
 
     monkeypatch.setattr(watcher_mod, "run_watch", fake_run_watch)

@@ -1,4 +1,4 @@
-"""Cyber Kill Chain — real phase coverage.
+"""Cyber Kill Chain, real phase coverage.
 
 The reported gap: many of the ``vuln_type`` slugs HEAVEN's scanners actually
 emit (``cmdi``, ``missing_authentication``, ``database_exposed``,
@@ -9,7 +9,7 @@ Reconnaissance bucket and the Weaponization / Installation / Command-&-Control
 phases stayed structurally dark.
 
 These tests lock the fix: each real slug resolves to its correct phase(s), and a
-realistic finding set lights every reachable phase — not just Recon.
+realistic finding set lights every reachable phase, not just Recon.
 """
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def test_database_exposed_is_actions_on_objectives():
 
 def test_docker_api_exposed_lights_command_and_control():
     # "docker" key matches the docker_api_exposed / docker_socket_exposed slugs
-    # by substring — the C2 phase an exposed control plane enables.
+    # by substring, the C2 phase an exposed control plane enables.
     phases = _phases_for("docker_api_exposed")
     assert KillChainPhase.COMMAND_AND_CONTROL in phases
 
@@ -165,7 +165,7 @@ def _phases_for_finding(finding: dict) -> set[KillChainPhase]:
 def test_backdoor_service_lights_installation_and_c2():
     """A vsftpd/UnrealIRCd command-execution backdoor classifies as a generic
     ``vulnerable_service`` (Weaponization + Exploitation); the backdoor language
-    must ALSO light Installation + Command & Control — otherwise the C2 phase
+    must ALSO light Installation + Command & Control, otherwise the C2 phase
     stays dark on Metasploitable, a host defined by its backdoors."""
     phases = _phases_for_finding({
         "vuln_type": "vulnerable_service", "severity": "critical",

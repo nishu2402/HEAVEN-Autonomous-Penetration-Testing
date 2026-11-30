@@ -1,8 +1,8 @@
 """Phase 1 tests: the existing agents adopted as fleet roles (registry).
 
 Every role must (a) propose the right tasks from a given blackboard state, (b)
-degrade honestly with no brain — deterministic roles still work, pure-enrichment
-roles add nothing rather than guessing — and (c) keep an emitted scan's mode in
+degrade honestly with no brain, deterministic roles still work, pure-enrichment
+roles add nothing rather than guessing, and (c) keep an emitted scan's mode in
 lockstep with the active scan mode. No live LLM is used: the brain is a hermetic
 fake and the one enriched path is exercised by monkeypatching the underlying
 agent, so these tests prove the ROLE logic, not the provider.

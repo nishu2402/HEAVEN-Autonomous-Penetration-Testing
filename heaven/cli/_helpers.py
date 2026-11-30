@@ -1,5 +1,5 @@
 """
-HEAVEN — CLI shared helpers
+HEAVEN: CLI shared helpers
 Pure helpers used across the heaven.cli subcommands. No click dependency.
 """
 
@@ -38,7 +38,7 @@ def emit_json(data: Any) -> None:
     print(json.dumps(data, indent=2, default=str))
 
 
-# Target validation regex — single-escaped (these are normal Python strings, not raw)
+# Target validation regex, single-escaped (these are normal Python strings, not raw)
 _IP_REGEX = re.compile(r"^(\d{1,3}\.){3}\d{1,3}(/\d{1,2})?$")
 _HOST_REGEX = re.compile(r"^[a-zA-Z0-9]([a-zA-Z0-9\-\.]{0,253}[a-zA-Z0-9])?$")
 _URL_REGEX = re.compile(r"^https?://[^\s/$.?#][^\s]*$", re.IGNORECASE)
@@ -176,7 +176,7 @@ def set_current_engagement(name: str) -> Path:
     try:
         from heaven.engagement import set_active_engagement
         set_active_engagement(name.strip())
-    except Exception:  # noqa: BLE001 — pointer sync is best-effort
+    except Exception:  # noqa: BLE001 - pointer sync is best-effort
         logger.debug("suppressed non-fatal exception", exc_info=True)
     return _CONTEXT_FILE
 
@@ -200,7 +200,7 @@ def resolve_engagement_name(explicit: Optional[str] = None) -> Optional[str]:
 
     The web-pointer fallback keeps name-based readers (``heaven doctor`` /
     ``status``) consistent with the DB-path resolver (:func:`_engagement_db_path`):
-    after ``heaven demo`` — which sets only the web pointer — ``heaven findings``
+    after ``heaven demo``, which sets only the web pointer, ``heaven findings``
     and ``heaven doctor`` must agree on which engagement is active.
     """
     if explicit:
@@ -216,7 +216,7 @@ def resolve_engagement_name(explicit: Optional[str] = None) -> Optional[str]:
         active = get_active_engagement()
         if active:
             return active
-    except Exception:  # noqa: BLE001 — no pointer just means "nothing active"
+    except Exception:  # noqa: BLE001 - no pointer just means "nothing active"
         logger.debug("suppressed non-fatal exception", exc_info=True)
     return None
 
@@ -234,7 +234,7 @@ def _engagement_dirs() -> list[Path]:
     try:
         from heaven.config import get_config
         dirs.append(get_config().data_dir / "engagements")
-    except Exception:  # noqa: BLE001 — config import/parse issues fall back below
+    except Exception:  # noqa: BLE001 - config import/parse issues fall back below
         dirs.append(Path("data") / "engagements")
     dirs.append(Path("engagements"))
     return dirs
@@ -301,7 +301,7 @@ def _engagement_db_path(name: Optional[str] = None) -> Path:
         active = get_active_engagement()
         if active:
             return _resolve_engagement_name(active)
-    except Exception:  # noqa: BLE001 — no pointer just means "use the default"
+    except Exception:  # noqa: BLE001 - no pointer just means "use the default"
         logger.debug("suppressed non-fatal exception", exc_info=True)
     return Path("engagement.db")
 

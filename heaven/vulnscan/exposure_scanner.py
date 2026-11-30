@@ -1,9 +1,9 @@
-"""HEAVEN — exposed-file & secret discovery (content-verified, FP-safe).
+"""HEAVEN: exposed-file & secret discovery (content-verified, FP-safe).
 
 Cheap, high-accuracy findings that a payload-fuzzing scanner misses: a
 world-readable ``.git`` directory, a leaked ``.env``, a published JavaScript
 source map that hands an attacker your original source, an editor/backup copy of
-a server-side file. These are *disclosure* bugs — no injection, no callback — so
+a server-side file. These are *disclosure* bugs, no injection, no callback, so
 the discipline that keeps them false-positive free is **content verification**:
 a probe is only a finding when the response body actually *is* the sensitive
 artefact (a git config, a dotenv file, a JSON source map), never merely because
@@ -59,7 +59,7 @@ class _Resp:
     ctype: str
 
 
-# ── content verifiers — each returns True only for the genuine artefact ──────
+# ── content verifiers, each returns True only for the genuine artefact ──────
 
 def _v_git_head(r: _Resp) -> bool:
     b = r.body.strip()

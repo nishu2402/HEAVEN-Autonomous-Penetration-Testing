@@ -1,14 +1,14 @@
-"""`heaven completion` — shell tab-completion end to end.
+"""`heaven completion`, shell tab-completion end to end.
 
 Two things are proven here:
 
-* the **option-completion fix** — rich-click's ``patch()`` introduces a second
+* the **option-completion fix**, rich-click's ``patch()`` introduces a second
   ``click.core.Option`` class, so Click's own completion loop
   (``isinstance(param, Option)``) used to match zero options and option/flag
   names silently never completed. ``apply_rich_click`` now skips patching while
   completion is running, restoring native completion. The subprocess tests
   exercise the *real* completion path (``_HEAVEN_COMPLETE=...``);
-* the **one-command installer** (``heaven completion --install``) — the rc-block
+* the **one-command installer** (``heaven completion --install``), the rc-block
   upsert is idempotent, backed up, and cleanly removable, so a user goes from
   "Tab does nothing" to working completion without hand-editing dotfiles.
 """
@@ -38,7 +38,7 @@ def test_shell_completion_active_detects_complete_env(monkeypatch):
 
 def test_apply_rich_click_skipped_during_completion(monkeypatch):
     # With completion active, patching is skipped so Click keeps its native
-    # class identity — the precise condition that makes option completion work.
+    # class identity, the precise condition that makes option completion work.
     monkeypatch.setenv("_HEAVEN_COMPLETE", "zsh_complete")
     assert apply_rich_click() is False
 
@@ -124,7 +124,7 @@ def test_do_install_writes_script_and_wires_rc(tmp_path, monkeypatch):
 def test_do_install_fish_needs_no_rc(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     C._do_install("fish", dry_run=False)
-    # fish auto-loads this directory — no rc edit required.
+    # fish auto-loads this directory, no rc edit required.
     assert (tmp_path / ".config" / "fish" / "completions" / "heaven.fish").exists()
 
 
@@ -135,7 +135,7 @@ def test_powershell_is_a_supported_install_shell():
 
 
 def test_powershell_script_is_native_argument_completer():
-    # No Click backend for PowerShell — we emit our own completer that reuses
+    # No Click backend for PowerShell, we emit our own completer that reuses
     # Click's zsh_complete protocol at runtime. Generated without a subprocess.
     script = C._generate_script("powershell")
     assert "Register-ArgumentCompleter" in script

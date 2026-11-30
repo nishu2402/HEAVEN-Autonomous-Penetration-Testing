@@ -1,11 +1,11 @@
-"""HEAVEN — `heaven vault` : AES-256-GCM encrypted credential store.
+"""HEAVEN: `heaven vault` : AES-256-GCM encrypted credential store.
 
 An optional, encrypted-at-rest home for the same API keys and tokens the
 Settings page / `heaven config` manage in ``.env``. The two coexist: every
 secret in HEAVEN is read from ``os.environ``, and an unlocked vault populates
 ``os.environ`` for the process, so a key kept in the vault drives the scanner,
 the LLM gateway, NVD enrichment and SIEM/ticketing exactly as a ``.env`` value
-would — but it never touches the disk in plaintext.
+would, but it never touches the disk in plaintext.
 
   heaven vault init                    # create the vault (prompts a master password)
   heaven vault import-env --purge      # move plaintext .env secrets into the vault

@@ -1,5 +1,5 @@
 """
-HEAVEN — AI Decision Engine (The Autonomous Brain)
+HEAVEN: AI Decision Engine (The Autonomous Brain)
 Decision-layer heuristics + classical statistics that drive scan ordering
 and confidence calibration:
 
@@ -10,7 +10,7 @@ and confidence calibration:
 The numeric priors (service vuln rates, payload effectiveness, calibration
 curve, etc.) are loaded from `data/models/priors_bootstrap.json` at import
 time. The shipped file is hand-curated bootstrap data, not trained from
-scans — replace it with the output of `heaven train-priors` once you have
+scans, replace it with the output of `heaven train-priors` once you have
 enough engagement history (see `data/models/priors_bootstrap.json` for the
 schema). If the file is missing or invalid, the in-code _DEFAULTS fall back
 in so the engine never crashes on a fresh install.
@@ -151,12 +151,12 @@ class TargetBelief:
 class BayesianPrioritiser:
     """
     Decides WHICH target to attack next using Bayesian inference.
-    Updates beliefs as scan data comes in — like a pentester's intuition.
+    Updates beliefs as scan data comes in, like a pentester's intuition.
     """
 
     # Prior P(vulnerable | service). Loaded from data/models/priors_bootstrap.json
     # so it can be retrained without code changes. Shipped defaults are
-    # hand-curated, not learned — see module docstring.
+    # hand-curated, not learned, see module docstring.
     SERVICE_PRIORS = _PRIORS["service_priors"]
 
     # Value multiplier per service category (impact if compromised).

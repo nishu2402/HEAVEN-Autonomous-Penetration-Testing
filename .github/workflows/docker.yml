@@ -1,4 +1,4 @@
-name: Docker — build & push to GHCR
+name: Docker, build & push to GHCR
 
 # Trigger:
 #   - Push to main → build :main + :sha tag
@@ -21,7 +21,7 @@ permissions:
 
 # Don't let two runs for the same ref build the same image in parallel; a newer
 # push supersedes an older in-flight build for that ref. main and a tag are
-# different refs, so a tagged release still builds alongside the main build —
+# different refs, so a tagged release still builds alongside the main build,
 # the per-ref cache scopes below keep those two from colliding.
 concurrency:
   group: docker-${{ github.ref }}

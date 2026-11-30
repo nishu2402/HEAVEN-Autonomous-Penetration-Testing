@@ -1,26 +1,26 @@
-"""HEAVEN — Authenticated cloud IAM / RBAC privilege audit (read-only).
+"""HEAVEN: Authenticated cloud IAM / RBAC privilege audit (read-only).
 
 Multi-cloud, credential-in / read-only-out: point it at whichever cloud you hold
 keys for (``audit_cloud_iam(provider=…)`` dispatches to AWS / GCP / Azure) and it
-audits the *identity* you are authenticated as, from the inside — over-broad
-grants and public / primitive role bindings — never touching the secret itself.
+audits the *identity* you are authenticated as, from the inside, over-broad
+grants and public / primitive role bindings, never touching the secret itself.
 
 **AWS** (this file's original and deepest audit): when valid AWS credentials are
-supplied (via the **standard AWS credential chain** — ``AWS_ACCESS_KEY_ID`` /
+supplied (via the **standard AWS credential chain**, ``AWS_ACCESS_KEY_ID`` /
 ``AWS_SECRET_ACCESS_KEY`` env vars, a shared ``~/.aws/credentials`` profile, or
 an instance/role), this audits the *identity* you are authenticated as:
 
-  • Who am I?         — STS ``GetCallerIdentity`` (account, ARN, principal type)
-  • What can I do?    — the caller's attached / inline IAM policy documents,
+  • Who am I?, STS ``GetCallerIdentity`` (account, ARN, principal type)
+  • What can I do?, the caller's attached / inline IAM policy documents,
                         flagged when they grant ``*:*`` (full administrator)
-  • Account hygiene   — root access keys present, weak / missing password
+  • Account hygiene, root access keys present, weak / missing password
                         policy, users without MFA, stale access keys
 
-Everything here is **strictly READ-ONLY** — STS ``GetCallerIdentity`` plus IAM
+Everything here is **strictly READ-ONLY**, STS ``GetCallerIdentity`` plus IAM
 ``List*`` / ``Get*``. HEAVEN never reads or logs the secret key: boto3 resolves
 it from the environment, and only the (non-secret) account id / ARN is ever
-surfaced. A least-privileged key returns few or no findings — the desired
-outcome — because every finding fires only on **positive evidence** (a policy
+surfaced. A least-privileged key returns few or no findings, the desired
+outcome, because every finding fires only on **positive evidence** (a policy
 that literally grants ``*``/``*``, a console user with zero MFA devices, an
 access key past its rotation window), so false positives are near zero. Every
 IAM call is wrapped so a key with partial read permissions still yields partial
@@ -117,7 +117,7 @@ def _policy_doc_is_admin(document: Any) -> bool:
 # Security Labs' `aws_escalate` and Pacu's `iam__privesc_scan` use). Each
 # primitive lists the action(s) that TOGETHER enable one escalation path; a
 # principal whose own effective Allow set covers every action in any one group
-# can perform it. Detection is READ-ONLY and deterministic — HEAVEN never
+# can perform it. Detection is READ-ONLY and deterministic, HEAVEN never
 # executes the escalation, it reports only that the identity's policy permits it.
 @dataclass(frozen=True)
 class _PrivescPrimitive:
@@ -132,7 +132,7 @@ class _PrivescPrimitive:
     # privilege-escalation path when iam:PassRole is granted on an *unrestricted*
     # Resource (``*`` or ``...:role/*``), so the principal can pass ANY role,
     # including an administrator one. When iam:PassRole is scoped to specific
-    # role ARNs (the AWS-recommended mitigation) the detector stays quiet — it
+    # role ARNs (the AWS-recommended mitigation) the detector stays quiet, it
     # cannot prove the one passable role is privileged. The pure action-set
     # detector has no Resource information, so it assumes unrestricted unless the
     # caller (which does have the policy documents) says otherwise.
@@ -255,7 +255,7 @@ def _action_matches(pattern: str, action: str) -> bool:
 
 def _statement_actions(document: Any, effect: str) -> set[str]:
     """Collect every Action pattern granted with the given Effect (``Allow`` /
-    ``Deny``) across a policy document's statements. NotAction is ignored — its
+    ``Deny``) across a policy document's statements. NotAction is ignored, its
     inverse semantics are unsafe to approximate for an escalation claim."""
     out: set[str] = set()
     if not isinstance(document, dict):
@@ -300,7 +300,7 @@ def _resource_is_unrestricted_passrole(resource: str) -> bool:
     Only the clearest unrestricted forms count (precision-first): a bare ``*`` or
     a role wildcard ``arn:aws:iam::<acct-or-*>:role/*``. A specific role ARN, or a
     narrower wildcard such as ``.../role/app-*`` or a path wildcard
-    ``.../role/team/*``, is treated as scoped and does NOT count — the AWS
+    ``.../role/team/*``, is treated as scoped and does NOT count, the AWS
     PassRole mitigation is exactly this kind of scoping, and the detector cannot
     prove a privileged role matches a narrower pattern."""
     r = resource.strip()
@@ -341,7 +341,7 @@ def detect_iam_privesc(allow_patterns: set[str],
                        ) -> list[_PrivescPrimitive]:
     """Pure detector: given a principal's effective Allow (and optional Deny)
     action patterns, return the privilege-escalation primitives its own policy
-    permits. Read-only and deterministic — no AWS calls, no side effects.
+    permits. Read-only and deterministic, no AWS calls, no side effects.
 
     ``passrole_unrestricted`` reports whether ``iam:PassRole`` is granted on an
     unrestricted Resource. The pure action-set detector has no Resource
@@ -426,7 +426,7 @@ def caller_identity(sts_client: Any) -> dict[str, str]:
     principal_name}``, or ``{}`` when the call fails (invalid / absent creds)."""
     try:
         resp = sts_client.get_caller_identity()
-    except Exception as e:  # noqa: BLE001 — any failure means "not authenticated"
+    except Exception as e:  # noqa: BLE001 - any failure means "not authenticated"
         logger.debug("STS GetCallerIdentity failed: %s", e)
         return {}
     arn = str(resp.get("Arn", ""))
@@ -509,7 +509,7 @@ def _inline_admin_policies(iam: Any, list_fn: Any, get_fn: Any,
 
 def _collect_principal_policy_docs(iam: Any, kind: str, name: str) -> list[Any]:
     """Gather every policy document applying to a user/role: attached managed
-    (default version) + inline. Best-effort and read-only — a missing permission
+    (default version) + inline. Best-effort and read-only, a missing permission
     just yields fewer documents. ``kind`` is ``'user'`` or ``'role'``."""
     docs: list[Any] = []
     if kind == "user":
@@ -630,7 +630,7 @@ def _audit_user_hygiene(iam: Any, user: str, account: str) -> list[dict]:
     try:
         iam.get_login_profile(UserName=user)
         has_console = True
-    except Exception:  # noqa: BLE001 — NoSuchEntity == no console access
+    except Exception:  # noqa: BLE001 - NoSuchEntity == no console access
         has_console = False
     if has_console:
         try:
@@ -681,7 +681,7 @@ def _audit_user_hygiene(iam: Any, user: str, account: str) -> list[dict]:
 
 def _audit_account(iam: Any, account: str) -> list[dict]:
     """Account-wide IAM hygiene: root access keys + password policy. Each check
-    is best-effort — a caller without account-read permission simply gets fewer
+    is best-effort, a caller without account-read permission simply gets fewer
     findings, never an error."""
     findings: list[dict] = []
     target = f"aws:{account}"
@@ -725,7 +725,7 @@ def _audit_account(iam: Any, account: str) -> list[dict]:
                 remediation="Set a password policy with a 14+ character minimum, "
                             "complexity requirements, rotation, and reuse "
                             "prevention."))
-    except Exception as e:  # noqa: BLE001 — NoSuchEntity == no custom policy at all
+    except Exception as e:  # noqa: BLE001 - NoSuchEntity == no custom policy at all
         msg = str(e)
         if "NoSuchEntity" in msg or "not set" in msg.lower():
             findings.append(_finding(
@@ -750,7 +750,7 @@ def audit_aws_iam(profile: Optional[str] = None,
     Credentials come from the standard AWS chain (env vars / shared profile /
     instance role); pass ``profile`` to select a named profile. ``endpoint_url``
     points STS + IAM at an AWS-compatible endpoint (LocalStack / a custom
-    partition) instead of public AWS — useful for a seeded lab or an isolated
+    partition) instead of public AWS, useful for a seeded lab or an isolated
     account. Returns a dict ``{authenticated, account, arn, principal_type,
     findings, ...}``. Never raises: an absent SDK or absent/invalid credentials
     yields ``authenticated=False`` with an empty ``findings`` list.
@@ -817,7 +817,7 @@ async def recon_aws_iam(profile: Optional[str] = None,
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# GCP IAM audit (read-only) — google-api-python-client + Application Default Creds
+# GCP IAM audit (read-only), google-api-python-client + Application Default Creds
 # ═══════════════════════════════════════════════════════════════════════════
 # Primitive roles grant coarse, project-wide privilege across every service; the
 # ``allUsers`` / ``allAuthenticatedUsers`` members expose a binding to the public.
@@ -831,7 +831,7 @@ _GCP_PUBLIC_MEMBERS = {
 def _gcp_iam_policy_findings(policy: dict, proj: str) -> list[dict]:
     """Turn a project ``getIamPolicy`` response into HEAVEN findings: public
     bindings (allUsers/allAuthenticatedUsers) and primitive Owner/Editor grants.
-    Both fire only on positive evidence in the returned policy — no guessing."""
+    Both fire only on positive evidence in the returned policy, no guessing."""
     findings: list[dict] = []
     for binding in policy.get("bindings", []):
         role = str(binding.get("role", ""))
@@ -884,7 +884,7 @@ def audit_gcp_iam(project: Optional[str] = None, **_: Any) -> dict[str, Any]:
 
     Credentials come from Application Default Credentials (the
     ``GOOGLE_APPLICATION_CREDENTIALS`` service-account key, or ``gcloud`` ADC).
-    HEAVEN never reads or logs the key material — only the (non-secret) project
+    HEAVEN never reads or logs the key material, only the (non-secret) project
     id / service-account email is surfaced. Never raises: an absent SDK or absent
     credentials yields ``authenticated=False``."""
     result: dict[str, Any] = {
@@ -949,7 +949,7 @@ async def recon_gcp_iam(project: Optional[str] = None, **_: Any) -> dict[str, An
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Azure RBAC audit (read-only) — azure-identity + azure-mgmt-authorization
+# Azure RBAC audit (read-only), azure-identity + azure-mgmt-authorization
 # ═══════════════════════════════════════════════════════════════════════════
 # Built-in roles that confer broad control at subscription scope.
 _AZURE_PRIVILEGED_ROLES = {"Owner", "Contributor", "User Access Administrator"}
@@ -1005,7 +1005,7 @@ def _azure_rbac_findings(client: Any, sub: str) -> list[dict]:
                 "3. Review and remove stale privileged principals."),
             evidence_role=name, evidence_assignment_count=n))
 
-    # Legacy classic administrators (co-admins) — a long-standing over-grant.
+    # Legacy classic administrators (co-admins), a long-standing over-grant.
     try:
         classic = list(client.classic_administrators.list())
     except Exception as e:  # noqa: BLE001
@@ -1032,7 +1032,7 @@ def audit_azure_iam(subscription: Optional[str] = None, **_: Any) -> dict[str, A
     """Read-only RBAC audit of the currently-authenticated Azure identity.
 
     Credentials come from ``DefaultAzureCredential`` (env service principal, az
-    CLI, or managed identity). HEAVEN never reads or logs the secret — only the
+    CLI, or managed identity). HEAVEN never reads or logs the secret, only the
     (non-secret) subscription id is surfaced. Never raises: an absent SDK or
     absent credentials yields ``authenticated=False``."""
     import os
@@ -1051,7 +1051,7 @@ def audit_azure_iam(subscription: Optional[str] = None, **_: Any) -> dict[str, A
 
     try:
         cred = DefaultAzureCredential()
-        # Construction is lazy — a bad or absent credential only fails on first
+        # Construction is lazy, a bad or absent credential only fails on first
         # use. Force a real token acquisition here so we never *claim* an
         # authenticated audit we cannot actually perform (never overclaim).
         cred.get_token("https://management.azure.com/.default")

@@ -1,4 +1,4 @@
-"""HEAVEN — curated software/firmware currency dataset.
+"""HEAVEN: curated software/firmware currency dataset.
 
 `eol_scanner.py` flags software that is *end-of-life* (via a curated table) and
 software that is *behind its latest patch* (via the live endoflife.date feed's
@@ -136,7 +136,7 @@ def _openssh_finding(target: str, obs: tuple[int, ...]) -> Optional[dict]:
     obs_label = ".".join(str(x) for x in obs)
     obs_date = _OPENSSH_RELEASES.get(obs_label)
     if not obs_date:
-        # Version older/newer than our history map — be conservative and skip
+        # Version older/newer than our history map, be conservative and skip
         # rather than invent an age.
         return None
     age = _months_between(obs_date, _DATASET_ANCHOR)

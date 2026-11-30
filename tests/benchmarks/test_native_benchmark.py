@@ -68,11 +68,11 @@ def test_native_benchmark_scores() -> None:
     print("=" * 64)
 
     # ── Floors. The native target is a controlled surface with a COMPLETE ground
-    #    truth (every real finding HEAVEN emits — including the werkzeug server
-    #    header leak — is labelled), so the honest bar is a perfect score: every
+    #    truth (every real finding HEAVEN emits, including the werkzeug server
+    #    header leak, is labelled), so the honest bar is a perfect score: every
     #    required vuln found AND zero unmatched findings. Any unmatched finding is
-    #    therefore a genuine regression — either a real false positive to fix or a
-    #    real finding to add to the ground truth — and must fail the benchmark. ──
+    #    therefore a genuine regression, either a real false positive to fix or a
+    #    real finding to add to the ground truth, and must fail the benchmark. ──
     assert result.recall == 1.0, (
         f"missed required GT: detected {sorted(result.detected_required_ids)} "
         f"of {result.total_required}"

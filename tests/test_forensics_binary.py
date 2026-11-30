@@ -12,7 +12,7 @@ from heaven.forensics.binary import _shannon, analyze_binary
 
 def _make_elf_exec_stack() -> bytes:
     """A minimal 64-bit x86-64 ELF (ET_EXEC) with one PT_GNU_STACK program
-    header marked RWX — i.e. an executable stack (NX disabled)."""
+    header marked RWX, i.e. an executable stack (NX disabled)."""
     e_ident = b"\x7fELF" + bytes([2, 1, 1, 0]) + b"\x00" * 8
     phoff = 64
     phentsize = 56
@@ -93,7 +93,7 @@ def test_missing_file_errors():
 def test_real_macho_binary_parses():
     r = analyze_binary("/bin/ls")
     rep = r["report"]
-    # /bin/ls is Mach-O on macOS, ELF on Linux — either way it must parse.
+    # /bin/ls is Mach-O on macOS, ELF on Linux, either way it must parse.
     assert rep["format"] in ("macho", "elf")
     assert rep["bits"] in (32, 64)
     assert rep["arch"]

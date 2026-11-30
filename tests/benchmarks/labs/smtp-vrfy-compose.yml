@@ -5,7 +5,7 @@
 # differential correctly stays silent there (a true negative). This lab completes
 # the EMAIL surface: a real aiosmtpd SMTP server with VRFY left ENABLED answers
 # 250 for a user that exists in its real local-user set and 550 for one that does
-# not — the classic sendmail-style account-enumeration misconfiguration. HEAVEN's
+# not, the classic sendmail-style account-enumeration misconfiguration. HEAVEN's
 # non-intrusive probe (VRFY postmaster vs VRFY <random>) detects
 # smtp_user_enumeration live.
 #

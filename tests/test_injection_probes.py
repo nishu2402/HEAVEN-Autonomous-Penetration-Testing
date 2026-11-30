@@ -88,7 +88,7 @@ async def test_cmdi_detected_on_real_echo_execution(monkeypatch):
 @pytest.mark.asyncio
 async def test_cmdi_not_flagged_on_log_reflecting_other_markers(monkeypatch):
     """A log/aggregation page echoing a DIFFERENT request's echo payload must NOT
-    be flagged as command injection — the live DVWA ids_log.php false positive.
+    be flagged as command injection, the live DVWA ids_log.php false positive.
     A unique per-request marker means another request's marker can't match."""
     other = ij._CMDI_MARK + "deadbeef"               # a marker from some other request
 

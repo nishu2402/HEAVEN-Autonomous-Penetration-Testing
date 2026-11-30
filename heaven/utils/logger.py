@@ -1,5 +1,5 @@
 """
-HEAVEN — Structured Logging with Graceful Rich Fallback
+HEAVEN: Structured Logging with Graceful Rich Fallback
 Provides HUD-style terminal logging with severity coloring and structured JSON output.
 Falls back to standard logging if Rich is not installed.
 """
@@ -13,7 +13,7 @@ import sys
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-# Graceful Rich import — fallback to stdlib if not installed
+# Graceful Rich import, fallback to stdlib if not installed
 try:
     from rich.console import Console
     from rich.logging import RichHandler
@@ -124,7 +124,7 @@ def get_logger(name: str) -> logging.Logger:
 # anyone who can read the log could replay it until it expires. Redact the value
 # of any secret-ish query parameter from access-log records before they are
 # formatted. NOTE: this only covers HEAVEN's own log; the token still rides the
-# URL, so it can also reach browser history and any upstream reverse-proxy log —
+# URL, so it can also reach browser history and any upstream reverse-proxy log,
 # put HEAVEN behind TLS and treat those logs as sensitive.
 _QS_SECRET_RE = re.compile(
     r"(?i)\b(token|access_token|refresh_token|api_key|apikey|password|secret)="

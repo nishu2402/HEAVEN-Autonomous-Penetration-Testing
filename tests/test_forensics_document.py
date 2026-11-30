@@ -1,7 +1,7 @@
 """Tests for the offline document analyzer (PDF / OOXML / OLE / RTF).
 
-Every fixture is a real file built byte-by-byte — including a valid OLE
-compound file whose VBA module source is MS-OVBA compressed — so the analyzer
+Every fixture is a real file built byte-by-byte, including a valid OLE
+compound file whose VBA module source is MS-OVBA compressed, so the analyzer
 and its CFB/OVBA parsers are exercised for real, not mocked.
 """
 

@@ -1,11 +1,11 @@
 """
-HEAVEN — Scan-scoped HTTP proof capture.
+HEAVEN: Scan-scoped HTTP proof capture.
 
 Every web detector proves a finding by sending a request and reading the
 response, but historically only a few of them stored that response in the
 finding's evidence. The rest left ``evidence`` without a ``status`` or a
 ``response_body``, so the report and UI rendered a misleading
-``Response: HTTP 0 (0 bytes) — (no response captured)`` for a finding that was,
+``Response: HTTP 0 (0 bytes), (no response captured)`` for a finding that was,
 in fact, proved by a real transaction.
 
 This module is the single, low-touch fix. A detector's fetch helper calls
@@ -20,8 +20,8 @@ The store lives in a :class:`contextvars.ContextVar` so it is scan-scoped and
 concurrency-safe: the orchestrator installs a fresh store for the run, every
 ``asyncio`` task spawned within inherits the same dict object (context copies
 the reference, and detectors *mutate* it rather than reassign the var), and the
-store is discarded when the scan context ends. Outside a scan context — a unit
-test calling a detector directly — :func:`record` is a graceful no-op.
+store is discarded when the scan context ends. Outside a scan context, a unit
+test calling a detector directly, :func:`record` is a graceful no-op.
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ _STORE: contextvars.ContextVar[Optional[dict[str, tuple[int, str]]]] = (
     contextvars.ContextVar("heaven_proof_capture", default=None)
 )
 
-# Keep the stored body bounded — evidence excerpts are truncated for display
+# Keep the stored body bounded, evidence excerpts are truncated for display
 # anyway, and a chatty target must not grow the store without limit.
 _MAX_BODY = 4000
 _MAX_ENTRIES = 2000
@@ -58,7 +58,7 @@ def end(token: Optional[contextvars.Token] = None) -> None:
         else:
             _STORE.set(None)
     except (LookupError, ValueError):
-        # Token from a different context — best-effort clear instead.
+        # Token from a different context, best-effort clear instead.
         _STORE.set(None)
 
 
@@ -70,7 +70,7 @@ def active() -> bool:
 def record(url: str, status: int, body: str) -> None:
     """Record the proof transaction for ``url``. No-op outside a scan scope.
 
-    Empty transactions (``status<=0`` and no body — a dead or timed-out probe)
+    Empty transactions (``status<=0`` and no body, a dead or timed-out probe)
     are never recorded: an unproved URL must not masquerade as a captured
     response."""
     store = _STORE.get()
@@ -142,7 +142,7 @@ def attach(finding: dict) -> bool:
         # (e.g. a later race/POST probe that got a 405), not the proof of THIS
         # finding. Attaching its body would show a response that contradicts the
         # finding's own status (a status-200 detection with a "405 Method Not
-        # Allowed" body), so skip it — an absent body is more honest than a
+        # Allowed" body), so skip it, an absent body is more honest than a
         # mismatched one.
         if has_status and status > 0 and _as_int(recorded_status) not in (None, status):
             continue

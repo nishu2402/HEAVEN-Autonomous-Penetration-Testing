@@ -1,11 +1,11 @@
 """Single source of truth for HEAVEN's Docker-free native **API** benchmark.
 
 The API analogue of ``native/runner.py``: it drives the REAL API scanner
-(``heaven/vulnscan/api_scanner.py`` — ``scan_api_targets``) against a faithful,
+(``heaven/vulnscan/api_scanner.py``, ``scan_api_targets``) against a faithful,
 in-process reproduction of an OWASP-API-Top-10-vulnerable service
 (``native/api_app.py``) and scores the run with the SAME precision / recall / F1
 metrics layer the web and network benchmarks use. It needs no Docker, no network
-egress, and ~1 s — so the API tier gets an always-on, reproducible number too.
+egress, and ~1 s, so the API tier gets an always-on, reproducible number too.
 
 Both the always-on regression test (``test_api_benchmark.py``) and the
 ``heaven benchmark --tier api`` command call :func:`run_api_benchmark`, so the CLI
@@ -61,7 +61,7 @@ def run_api_benchmark(*, write_report: bool = True) -> APIBenchmarkRun:
 
     Requires the optional ``[dev]`` extras (flask / aiohttp / pyyaml). When
     ``write_report`` is set (the default) a publication-style markdown report is
-    written to ``tests/benchmarks/reports/api_benchmark.md`` — the same file the
+    written to ``tests/benchmarks/reports/api_benchmark.md``, the same file the
     web Benchmark page renders for the API tier.
     """
     from tests.benchmarks.native.api_app import serve

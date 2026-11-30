@@ -1,4 +1,4 @@
-// HEAVEN — Command palette (⌘K / Ctrl+K quick launcher)
+// HEAVEN: Command palette (⌘K / Ctrl+K quick launcher)
 //
 // Why: the full CLI/UI/API surface is too large to reach by mouse. Every
 // modern pro tool (Linear, Slack, Vercel, GitHub) has this. Press ⌘K (mac)
@@ -116,7 +116,7 @@ export function CommandPalette() {
 
   useGlobalHotkey(toggle);
 
-  // Escape to close — only when open
+  // Escape to close, only when open
   useEffect(() => {
     if (!open) return;
     function onKey(ev) {

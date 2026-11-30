@@ -1,4 +1,4 @@
-"""Tests for the NVD v2 client — the CVE-enrichment fix.
+"""Tests for the NVD v2 client, the CVE-enrichment fix.
 
 Regression guard for the bug where NVD lookups returned zero results: the client
 queried ``cpeName`` (which 404s on the wildcard CPEs HEAVEN generates) instead of
@@ -145,8 +145,8 @@ def test_version_bounded_false_when_no_version_queried():
 
 def test_search_404_bad_key_falls_back_keyless():
     """A 404 WITH a key that becomes 200 WITHOUT it proves the key is rejected.
-    HEAVEN must then degrade gracefully — serve the keyless result and keep
-    running keyless — instead of silently returning zero CVEs for the product."""
+    HEAVEN must then degrade gracefully, serve the keyless result and keep
+    running keyless, instead of silently returning zero CVEs for the product."""
     payload = {"vulnerabilities": [{"cve": {
         "id": "CVE-2021-41773",
         "descriptions": [{"lang": "en", "value": "Apache path traversal"}],
@@ -168,7 +168,7 @@ def test_search_404_bad_key_falls_back_keyless():
 
 def test_search_404_both_does_not_blame_key():
     """A 404 that persists WITHOUT the key is an unmatchable query (e.g. a CPE
-    NVD cannot parse), NOT an auth problem — the valid key must not be blamed."""
+    NVD cannot parse), NOT an auth problem, the valid key must not be blamed."""
     client = NVDClient()
     client.api_key = "good-key"
     client._client = _FakeClient(_FakeResp(404))           # keyed -> 404

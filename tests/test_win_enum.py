@@ -1,7 +1,7 @@
 """Tests for the self-contained Windows post-exploitation enum engine.
 
 All tests drive the pure parser :func:`parse_windows_enumeration` with canned
-command output — no live host, no SSH.
+command output, no live host, no SSH.
 """
 
 from __future__ import annotations

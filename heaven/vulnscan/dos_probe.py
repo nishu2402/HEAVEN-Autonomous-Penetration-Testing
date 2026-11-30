@@ -1,5 +1,5 @@
 """
-HEAVEN — Denial-of-Service (DoS/DDoS) susceptibility probe.
+HEAVEN: Denial-of-Service (DoS/DDoS) susceptibility probe.
 
 This module answers the CEH/CPENT "Denial-of-Service" domain **honestly and
 safely**: it identifies whether a target is *abusable* as a reflection/
@@ -9,7 +9,7 @@ and never tries to actually take a service down.
 
 Two classes of check, both single-shot and read-only:
 
-1. **Reflection / amplification reflectors** — for each well-known UDP reflector
+1. **Reflection / amplification reflectors**, for each well-known UDP reflector
    protocol we send exactly ONE small, benign request and measure the size of
    the reflected reply. The *bandwidth amplification factor* (BAF = response
    bytes / request bytes) is the real, measured evidence that the host could be
@@ -17,12 +17,12 @@ Two classes of check, both single-shot and read-only:
    NTP monlist (CVE-2013-5211), DNS open-resolver, SSDP/UPnP, memcached
    (CVE-2018-1000115), CLDAP, chargen, QOTD, RIPv1 and NetBIOS name service.
 
-2. **Slow-HTTP susceptibility** — a single connection that sends a partial
+2. **Slow-HTTP susceptibility**, a single connection that sends a partial
    request header and measures whether the server tolerates a very slow / never-
    completed header (the pre-condition for a Slowloris / slow-read attack). One
    socket, closed immediately; this is a susceptibility signal, not an attack.
 
-Everything here is a *susceptibility assessment* — the finding is "this host can
+Everything here is a *susceptibility assessment*, the finding is "this host can
 be abused / is exposed", with the measured amplification factor or header-timeout
 as proof. Nothing is written to the target and no flood is generated.
 
@@ -41,15 +41,15 @@ from heaven.utils.logger import get_logger
 
 logger = get_logger("vulnscan.dos_probe")
 
-# Per-probe wait for a reflected UDP datagram. Short — a real reflector on the
+# Per-probe wait for a reflected UDP datagram. Short, a real reflector on the
 # path answers in well under a second; anything slower we treat as "no reflector".
 _UDP_TIMEOUT = 2.5
 # Slow-HTTP: how long we let the server hold a partial-header connection open
 # before we call it susceptible. This window MUST exceed the common header-read
-# timeouts, or a server that *does* protect itself — just on a longer clock — is
+# timeouts, or a server that *does* protect itself, just on a longer clock, is
 # falsely flagged: nginx's client_header_timeout defaults to 60s and Apache's
 # mod_reqtimeout header stage to ~20-40s. An 8s window (the earlier value) tripped
-# on nginx-default and Apache-default alike — essentially every server that lacks a
+# on nginx-default and Apache-default alike, essentially every server that lacks a
 # sub-8s timeout, which is almost all of them (verified live: certifiedhacker's
 # nginx and scanme's Apache both "held" 8s though both enforce a real, longer
 # timeout). A genuinely susceptible server (Apache prefork with no mod_reqtimeout,
@@ -94,13 +94,13 @@ def _dns_qname(name: str) -> bytes:
 
 
 def _ntp_monlist_request() -> bytes:
-    """NTP mode-7 (private) MON_GETLIST_1 — the classic monlist amplifier."""
+    """NTP mode-7 (private) MON_GETLIST_1, the classic monlist amplifier."""
     # LI/VN/Mode = 0x17 (VN=2, mode=7), auth/seq=0, impl=3 (XNTPD), req=42 (0x2a)
     return b"\x17\x00\x03\x2a" + b"\x00" * 4
 
 
 def _ntp_readvar_request() -> bytes:
-    """NTP mode-6 (control) READVAR — a smaller amplifier than monlist, present on
+    """NTP mode-6 (control) READVAR, a smaller amplifier than monlist, present on
     servers that have monlist disabled but still answer control queries."""
     # LI/VN/Mode = 0x16 (VN=2, mode=6), op=2 (readvar), seq/status/assoc = 0
     return b"\x16\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
@@ -112,14 +112,14 @@ def _dns_any_request() -> bytes:
     txid = os.urandom(2)
     flags = b"\x01\x00"                         # RD=1 (recursion desired)
     counts = struct.pack(">HHHH", 1, 0, 0, 0)   # qd=1
-    # Query the root name servers (a benign, well-known large answer set) — ANY
+    # Query the root name servers (a benign, well-known large answer set), ANY
     # so an open resolver returns the full root NS record set.
     question = _dns_qname(".") + struct.pack(">HH", 255, 1)  # QTYPE=ANY, QCLASS=IN
     return txid + flags + counts + question
 
 
 def _ssdp_msearch_request() -> bytes:
-    """SSDP/UPnP unicast M-SEARCH ssdp:all — a UPnP device answers with its full
+    """SSDP/UPnP unicast M-SEARCH ssdp:all, a UPnP device answers with its full
     service list, amplifying the small request."""
     return (
         b"M-SEARCH * HTTP/1.1\r\n"
@@ -131,7 +131,7 @@ def _ssdp_msearch_request() -> bytes:
 
 
 def _memcached_stats_request() -> bytes:
-    """memcached UDP `stats` — CVE-2018-1000115. The 8-byte UDP frame header plus
+    """memcached UDP `stats`, CVE-2018-1000115. The 8-byte UDP frame header plus
     `stats\\r\\n` reflects a large stats block."""
     # frame header: request id, sequence number, total datagrams, reserved
     return b"\x00\x01\x00\x00\x00\x01\x00\x00" + b"stats\r\n"
@@ -156,7 +156,7 @@ def _ripv1_request() -> bytes:
 
 
 def _netbios_nbstat_request() -> bytes:
-    """NetBIOS Name Service node-status (NBSTAT) query for '*' — reflects the
+    """NetBIOS Name Service node-status (NBSTAT) query for '*', reflects the
     host's registered name table."""
     txid = os.urandom(2)
     header = txid + b"\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00"
@@ -172,7 +172,7 @@ def _netbios_nbstat_request() -> bytes:
 
 
 def _cldap_rootdse_request() -> bytes:
-    """Connectionless LDAP (CLDAP) searchRequest for the rootDSE — a well-known
+    """Connectionless LDAP (CLDAP) searchRequest for the rootDSE, a well-known
     amplifier against Active Directory / LDAP servers."""
     def _tlv(tag: int, val: bytes) -> bytes:
         return bytes([tag]) + bytes([len(val)]) + val
@@ -198,7 +198,7 @@ def _cldap_rootdse_request() -> bytes:
 
 def _valid_udp_reply(data: bytes) -> bool:
     """A reflected reply is only interesting if the peer actually answered with
-    payload — an ICMP-port-unreachable surfaces as an exception, not data."""
+    payload, an ICMP-port-unreachable surfaces as an exception, not data."""
     return bool(data)
 
 
@@ -344,7 +344,7 @@ async def _slow_http_susceptible(host: str, port: int, use_tls: bool,
     """Open ONE connection, send an incomplete request header, and measure how
     long the server keeps it open without responding. Returns the tolerated hold
     time in seconds if the server is susceptible (held the partial header for the
-    full window without dropping it), else None. Single socket, closed at once —
+    full window without dropping it), else None. Single socket, closed at once,
     this is a susceptibility signal, not an attack."""
     reader = writer = None
     try:
@@ -424,8 +424,8 @@ def _slow_http_finding(host: str, port: int, use_tls: bool, held: float) -> dict
             "capec": "CAPEC-469",
             "proof": (
                 f"Sent an incomplete HTTP request header to {scheme}://{host}:{port} "
-                f"and the server kept the connection open {held:.0f}s — past the "
-                f"common header-read-timeout ceiling — without dropping it."
+                f"and the server kept the connection open {held:.0f}s, past the "
+                f"common header-read-timeout ceiling, without dropping it."
             ),
         },
     )
@@ -498,7 +498,7 @@ async def scan_dos_targets(
     measure the amplification factor, and for every discovered web endpoint we run
     a single slow-HTTP header-timeout check. Returns ``{"findings": [...]}``.
 
-    Nothing is flooded and nothing is written to any target — each check is a
+    Nothing is flooded and nothing is written to any target, each check is a
     single, read-only susceptibility probe.
     """
     net_data = net_data or {}
@@ -510,7 +510,7 @@ async def scan_dos_targets(
         host_ports = [(str(t), set()) for t in targets]
     host_ports = host_ports[:max_hosts]
 
-    # 1. UDP reflector / amplification sweep — one packet per (host, vector).
+    # 1. UDP reflector / amplification sweep, one packet per (host, vector).
     async def _scan_host_reflectors(ip: str, open_ports: set[int]) -> None:
         async def _one(refl: _Reflector) -> None:
             # If a TCP port scan saw the port closed we still probe UDP (UDP state
@@ -521,7 +521,7 @@ async def scan_dos_targets(
             req_len, resp_len, factor = res
             # Only report a genuine amplifier. A reply the same size or smaller is
             # an error/echo (e.g. a DNS server REFUSING our query), not a usable
-            # DDoS reflector — reporting it would be a false positive. The known
+            # DDoS reflector, reporting it would be a false positive. The known
             # high-BAF vectors with a named CVE (NTP monlist, memcached) qualify as
             # soon as they answer with real payload; the rest must show BAF ≥ 2×.
             if not _is_usable_reflector(refl, factor):

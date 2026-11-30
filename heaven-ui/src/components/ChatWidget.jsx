@@ -1,4 +1,4 @@
-// HEAVEN — floating AI assistant widget.
+// HEAVEN: floating AI assistant widget.
 //
 // A launcher pinned to the bottom-right of every authenticated page. Opens a
 // compact chat panel that shares the same useChat logic + ChatPanel as the full

@@ -1,4 +1,4 @@
-"""HEAVEN — Agent Fleet core types (roles, tasks, shared state).
+"""HEAVEN: Agent Fleet core types (roles, tasks, shared state).
 
 The fleet is a set of *roles*. A role observes the shared :class:`FleetState`
 (read from the engagement blackboard) and PROPOSES :class:`AgentTask` units of
@@ -9,7 +9,7 @@ plain data contracts every role and the scheduler share, so it has no heavy
 imports and is safe to load anywhere.
 
 Design invariants encoded here (see the approved plan):
-  * A role emits ``AgentTask``s, never findings — the honesty gate lives in the
+  * A role emits ``AgentTask``s, never findings, the honesty gate lives in the
     executor, not in the role.
   * ``AgentTask.requires_auth`` flags exploit / post-exploitation work so the
     scheduler can refuse it unless the operator passed ``--i-have-authorization``.
@@ -64,7 +64,7 @@ class AgentTask:
 
 
 def noop(role: str, rationale: str) -> AgentTask:
-    """A clean, explained 'nothing to do' — never a silent stop."""
+    """A clean, explained 'nothing to do', never a silent stop."""
     return AgentTask(kind=KIND_NOOP, role=role, rationale=rationale, estimated_value=0.0)
 
 
@@ -122,7 +122,7 @@ class AgentRole(Protocol):
 
 def serves_mode(role: AgentRole, mode: str) -> bool:
     """Whether ``role`` runs under the active scan mode. Empty ``modes`` = all;
-    ``full`` runs every role — the same semantics as the orchestrator's
+    ``full`` runs every role, the same semantics as the orchestrator's
     ``add_task(modes=...)`` gate, so agent coverage tracks scanner coverage."""
     if mode == "full":
         return True

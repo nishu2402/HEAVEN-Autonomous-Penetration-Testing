@@ -1,26 +1,26 @@
 """
-HEAVEN — HTTP/2 cleartext (h2c) request-smuggling / access-control bypass.
+HEAVEN: HTTP/2 cleartext (h2c) request-smuggling / access-control bypass.
 
 A reverse proxy that inspects only the initial HTTP/1.1 request but forwards an
 ``Upgrade: h2c`` to a backend that speaks HTTP/2-over-cleartext ends up piping
 raw bytes between client and backend once the backend answers ``101 Switching
 Protocols``. From that point the client speaks HTTP/2 **directly to the backend**
-— past every access-control rule the proxy enforced on the HTTP/1.1 layer. This
+past every access-control rule the proxy enforced on the HTTP/1.1 layer. This
 is h2c smuggling (Bishop Fox, 2020): the same tunnelling trick as WebSocket
 smuggling, but to an h2c backend, and it bypasses path allow/deny-lists, auth
 gateways and internal-only routing.
 
 Two tunnelling variants are probed:
 
-* **h2c upgrade** — the HTTP/1.1 ``Connection: Upgrade`` / ``Upgrade: h2c``
+* **h2c upgrade**, the HTTP/1.1 ``Connection: Upgrade`` / ``Upgrade: h2c``
   handshake. A ``101`` from behind the proxy means the proxy forwarded the
   upgrade and is now in byte-pipe mode.
-* **h2c prior-knowledge** — the raw HTTP/2 connection preface sent with no
+* **h2c prior-knowledge**, the raw HTTP/2 connection preface sent with no
   upgrade at all; a proxy that blindly streams the connection to an h2c backend
   tunnels it just the same.
 
 **This detector confirms, it does not merely indicate.** A bare "the server
-accepted an h2c upgrade" is *not* reported — a direct h2c origin legitimately
+accepted an h2c upgrade" is *not* reported, a direct h2c origin legitimately
 does that and is not vulnerable. A finding fires only on a proven
 access-control **differential**: a path the proxy denies over HTTP/1.1
 (``401``/``403`` or a redirect to login) that becomes reachable (``2xx``) when
@@ -60,7 +60,7 @@ except ImportError:  # pragma: no cover - exercised via the libs-absent path
 # The HTTP/2 connection preface a client must send first (RFC 9113 §3.4).
 _PREFACE = b"PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"
 
-# Paths a reverse proxy commonly guards while the backend serves them openly —
+# Paths a reverse proxy commonly guards while the backend serves them openly,
 # the high-value targets for an access-control-bypass differential. Recon-
 # discovered 403 paths are added to this set per scan.
 _DEFAULT_GUARDED_PATHS: tuple[str, ...] = (
@@ -85,7 +85,7 @@ def _ssl_context() -> ssl.SSLContext:
     """A permissive client context (scanning posture: self-signed is common).
 
     ALPN advertises only ``http/1.1`` so the front-end hands us an HTTP/1.1
-    connection to upgrade — we deliberately do NOT negotiate ``h2`` directly
+    connection to upgrade, we deliberately do NOT negotiate ``h2`` directly
     (that would be ordinary HTTP/2, not the h2c tunnel we are testing).
     """
     ctx = ssl.create_default_context()
@@ -120,7 +120,7 @@ async def _read_http1_head(reader: Any, timeout: float) -> tuple[int, bytes]:
 async def _http1_get_status(host: str, port: int, use_tls: bool, authority: str,
                             path: str, timeout: float,
                             opener: Any = None) -> Optional[int]:
-    """A plain HTTP/1.1 GET straight through the front-end — the proxy baseline."""
+    """A plain HTTP/1.1 GET straight through the front-end, the proxy baseline."""
     try:
         reader, writer = await _open(host, port, use_tls, timeout, opener)
     except Exception:  # noqa: BLE001 - unreachable origin is not a finding
@@ -174,7 +174,7 @@ async def _read_status_for_stream(reader: Any, writer: Any, stream_id: int,
     SETTINGS frames are acknowledged; non-target frames are skipped. HPACK is
     stateful across the whole connection, so EVERY HEADERS block is decoded with
     one persistent decoder (an h2c upgrade answers the implicit stream 1 before
-    our stream, and its dynamic-table insertions are referenced later) — decoding
+    our stream, and its dynamic-table insertions are referenced later), decoding
     only the target stream desynchronises the table and corrupts the status. A
     GOAWAY, EOF, or any parse error ends the read with ``None`` (no finding). The
     whole read is bounded by ``timeout``.
@@ -224,7 +224,7 @@ async def _tunnel_status_upgrade(host: str, port: int, use_tls: bool, scheme: st
                                  opener: Any = None) -> tuple[Optional[int], bool]:
     """h2c-UPGRADE variant: GET / with Upgrade: h2c, then request ``path`` over h2.
 
-    Returns ``(status, upgraded)`` — ``upgraded`` is whether a ``101`` tunnel was
+    Returns ``(status, upgraded)``, ``upgraded`` is whether a ``101`` tunnel was
     established at all (recorded as evidence even when no bypass is proven).
     """
     try:
@@ -310,7 +310,7 @@ def _finding(origin: str, variant: str, bypassed: list[dict[str, Any]],
         "target": origin,
         "vuln_type": "h2c_smuggling",
         "severity": "high",
-        "title": f"HTTP/2 cleartext (h2c) smuggling — access-control bypass ({variant})",
+        "title": f"HTTP/2 cleartext (h2c) smuggling: access-control bypass ({variant})",
         "confidence": 0.9,
         # Unauthenticated access-control bypass reaching a proxy-protected path:
         # network, low complexity, no privileges; high confidentiality, some
@@ -400,7 +400,7 @@ async def _scan_origin(origin: str, guarded_paths: list[str], timeout: float,
         if control_status is None:
             continue                       # tunnel did not yield an HTTP/2 response
         if _is_success(control_status):
-            logger.debug("h2c %s on %s: catch-all backend (control 2xx) — suppressed",
+            logger.debug("h2c %s on %s: catch-all backend (control 2xx), suppressed",
                          variant, origin)
             continue                       # catch-all backend → no reliable differential
 
@@ -437,7 +437,7 @@ async def scan_h2c_smuggling(origins: list[str], *,
 
     ``restricted_paths`` (e.g. paths recon saw answer 403) are probed in addition
     to a built-in list of commonly-guarded paths. ``opener`` injects a transport
-    for testing — ``await opener(host, port, use_tls) -> (reader, writer)``.
+    for testing, ``await opener(host, port, use_tls) -> (reader, writer)``.
     Returns confirmed-differential findings only; never raises into a scan.
     """
     if not _H2_OK:

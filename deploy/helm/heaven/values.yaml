@@ -1,4 +1,4 @@
-# HEAVEN — Helm chart values
+# HEAVEN: Helm chart values
 #
 # Defaults: single-replica deployment on ClusterIP. Ingress opt-in.
 # PostgreSQL is optional (HEAVEN uses SQLite by default).
@@ -36,7 +36,7 @@ resources:
     cpu: 2000m
     memory: 4Gi
 
-# Security context — non-root, read-only FS, dropped capabilities
+# Security context, non-root, read-only FS, dropped capabilities
 podSecurityContext:
   fsGroup: 1000
 
@@ -90,7 +90,7 @@ persistence:
   mountPath: /app/data
 
 # ─────────────────────────────────────────────────────────────
-# Secrets — created in a Kubernetes Secret, mounted as env vars
+# Secrets, created in a Kubernetes Secret, mounted as env vars
 # Set these via --set or a values.yaml override; do NOT commit them.
 # ─────────────────────────────────────────────────────────────
 secrets:

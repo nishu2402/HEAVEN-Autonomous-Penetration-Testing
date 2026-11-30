@@ -1,5 +1,5 @@
 """
-HEAVEN — Attack Chain Engine (Kill Chain Automator)
+HEAVEN: Attack Chain Engine (Kill Chain Automator)
 The brain of an expert pentester: automatically discovers and chains
 vulnerabilities into full attack paths from initial access to crown jewels.
 
@@ -299,7 +299,7 @@ KNOWN_CHAIN_PATTERNS = [
 class AttackChainEngine:
     """
     Automatically discovers and chains vulnerabilities into attack paths.
-    This is the expert pentester's brain — it connects dots that scanners miss.
+    This is the expert pentester's brain, it connects dots that scanners miss.
     """
 
     def __init__(self):
@@ -372,7 +372,7 @@ class AttackChainEngine:
             matched_chains = self._match_pattern(pattern)
             self.chains.extend(matched_chains)
 
-        # Strategy 2: Graph traversal — find all paths from external entry to high-value targets
+        # Strategy 2: Graph traversal, find all paths from external entry to high-value targets
         entry_nodes = [n for n in self.nodes
                        if n.tactic in (TacticPhase.INITIAL_ACCESS, TacticPhase.RECON)]
         crown_nodes = [n for n in self.nodes

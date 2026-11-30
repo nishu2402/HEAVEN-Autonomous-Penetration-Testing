@@ -1,4 +1,4 @@
-"""Active Directory scanner depth — the fixes that make an AD scan of a bare DC
+"""Active Directory scanner depth, the fixes that make an AD scan of a bare DC
 IP produce real findings instead of skipping: domain auto-derivation, pre-auth
 SMB findings (signing/relay, SMBv1, null session), machine-account-quota, and
 taxonomy on AD findings."""

@@ -1,5 +1,5 @@
 """
-HEAVEN — OSV.dev client (Open Source Vulnerability database).
+HEAVEN: OSV.dev client (Open Source Vulnerability database).
 
 NVD's CPE matching is poor for language-ecosystem packages (npm, PyPI, Go,
 Maven, …). OSV.dev is purpose-built for exactly that: give it a batch of
@@ -145,14 +145,14 @@ def _extract_fixed_version(record: dict, ecosystem: str, name: str,
     OSV ranges carry a ``type``: ``ECOSYSTEM``/``SEMVER`` events are real release
     versions, but ``GIT`` events are *commit hashes*. Some advisories (e.g.
     urllib3 PYSEC-2023-192) list a GIT range first, so blindly taking the first
-    ``fixed`` event surfaced a 40-char commit SHA as the "fixed version" — which
+    ``fixed`` event surfaced a 40-char commit SHA as the "fixed version", which
     then produced nonsense remediation ("Upgrade to 644124e… or later"). Only
     accept a version-bearing range, and reject anything that looks like a commit
     SHA as a final backstop.
 
     When an advisory patches several branches (e.g. urllib3 1.26.18 *and* 2.0.7),
-    recommend the *nearest* safe upgrade — the smallest fixed version strictly
-    greater than the installed one — so a 1.24.1 install is told to go to 1.26.18,
+    recommend the *nearest* safe upgrade, the smallest fixed version strictly
+    greater than the installed one, so a 1.24.1 install is told to go to 1.26.18,
     not jumped to a new major. Falls back to the first ecosystem version.
     """
     candidates: list[str] = []
@@ -177,7 +177,7 @@ def _extract_fixed_version(record: dict, ecosystem: str, name: str,
                            key=_version_key)
             if above:
                 return above[0]  # nearest safe upgrade
-        except Exception:  # noqa: BLE001 — never let ordering break extraction
+        except Exception:  # noqa: BLE001 - never let ordering break extraction
             logger.debug("nearest-fix ordering failed for installed=%s", installed,
                          exc_info=True)
     return candidates[0]
@@ -195,8 +195,8 @@ def _record_has_severity(record: dict) -> bool:
     GitHub/NVD enrich an advisory's CVSS vector + CWE *after* first publication,
     so a record cached in an advisory's first hours can be severity-less. Such a
     stale cache is what makes a finding fall back to its generic vuln-class CVSS
-    (a Critical-shaped class vector) instead of the advisory's real — often far
-    lower — score. Treat "no CVSS entry AND no qualitative label" as incomplete
+    (a Critical-shaped class vector) instead of the advisory's real, often far
+    lower, score. Treat "no CVSS entry AND no qualitative label" as incomplete
     so :meth:`OSVClient._fetch_detail` knows to attempt a refresh.
     """
     if record.get("severity"):
@@ -247,7 +247,7 @@ class OSVClient:
         cached = self._load_cached(osv_id)
         # A complete cached record is authoritative (OSV records are immutable by
         # id). But a record cached *before* its advisory was scored is severity-
-        # less — refresh it so a re-scan picks up the CVSS/CWE that GitHub/NVD
+        # less, refresh it so a re-scan picks up the CVSS/CWE that GitHub/NVD
         # have since added, instead of permanently pinning the stale class-CVSS
         # fallback. Offline, we keep the incomplete cached copy rather than drop
         # the advisory entirely.

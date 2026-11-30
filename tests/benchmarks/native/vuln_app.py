@@ -3,23 +3,23 @@
 Why this exists
 ---------------
 The Docker DVWA image is amd64 and only runs under QEMU emulation on arm64 Macs,
-where it is slow and crash-prone — useless for *iterating* on scanner heuristics.
+where it is slow and crash-prone, useless for *iterating* on scanner heuristics.
 This module reproduces the exact behaviours HEAVEN's injection scanner cares
 about, natively and deterministically, with **no Docker and no MySQL**:
 
-* ``/vulnerabilities/sqli/``  — DVWA's classic ``id`` SQLi, faithful to the real
+* ``/vulnerabilities/sqli/``, DVWA's classic ``id`` SQLi, faithful to the real
   thing including **MySQL comment semantics**: a bare ``--`` is *not* a comment
   (it must be ``-- `` with trailing whitespace, or ``#``). This is the subtle
   real-world behaviour that silently defeated HEAVEN's boolean oracle against
   DVWA, so the repro would be worthless without it.
-* ``/vulnerabilities/xss_r/`` — reflected XSS (unescaped echo).
-* ``/vulnerabilities/xss_d/`` — echo that is HTML-escaped (a *reflection* that is
+* ``/vulnerabilities/xss_r/``, reflected XSS (unescaped echo).
+* ``/vulnerabilities/xss_d/``, echo that is HTML-escaped (a *reflection* that is
   NOT an injection); used to prove the scanner does not raise SQLi/XSS false
   positives on pages that merely mirror input.
 
 The "database" is a 5-row in-memory table evaluated through a comment-aware
 processor that mimics MySQL, then executed on SQLite. String interpolation makes
-it genuinely injectable (that is the whole point — it is a *test target*).
+it genuinely injectable (that is the whole point, it is a *test target*).
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ class _MySQLSyntaxError(Exception):
     """Stand-in for the DBMS error DVWA surfaces on a broken query."""
 
 
-# The literal error string DVWA/MySQL prints — matched by HEAVEN's
+# The literal error string DVWA/MySQL prints, matched by HEAVEN's
 # SQLI_ERROR_PATTERNS ("you have an error in your sql syntax").
 _MYSQL_ERR = (
     "You have an error in your SQL syntax; check the manual that corresponds "
@@ -146,7 +146,7 @@ _INDEX = _PAGE.format(
     )
 )
 
-# A fake /etc/passwd — enough to trip HEAVEN's LFI content patterns (root:...:0:0:).
+# A fake /etc/passwd, enough to trip HEAVEN's LFI content patterns (root:...:0:0:).
 _ETC_PASSWD = (
     "root:x:0:0:root:/root:/bin/bash\n"
     "daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n"
@@ -187,7 +187,7 @@ _SQLI_FORM = (
 
 
 def _fetch_url(url: str, limit: int = 512) -> str:
-    """Naive server-side fetch of a user-supplied URL — the SSRF sink itself.
+    """Naive server-side fetch of a user-supplied URL, the SSRF sink itself.
 
     A vulnerable app trusts the URL and connects out; that outbound request is
     exactly what an OAST collaborator observes. Only http(s)/file are honoured so
@@ -222,7 +222,7 @@ def _resolve_xxe(xml: str) -> str:
     return re.sub(rf"&{re.escape(name)};", leaked, xml)
 
 
-# Deliberately weak HMAC secret — the whole point of the target is that a JWT
+# Deliberately weak HMAC secret, the whole point of the target is that a JWT
 # signed with it is trivially crackable, and that an alg:none forgery is accepted.
 _JWT_SECRET = "secret"
 
@@ -253,7 +253,7 @@ def create_app() -> Flask:
         if rid is None or request.args.get("Submit") is None:
             return _PAGE.format(body=_SQLI_FORM)
         # DVWA echoes the raw id (reflection) then the query result rows. The raw
-        # echo means the injected payload appears verbatim — exactly the case the
+        # echo means the injected payload appears verbatim, exactly the case the
         # scanner's reflection-stripping must see through.
         parts = [_SQLI_FORM, f"<pre>ID: {rid}<br>"]
         try:
@@ -270,7 +270,7 @@ def create_app() -> Flask:
     def sqli_blind() -> str:
         # Blind SQLi: the query result is NOT shown and DB errors are SUPPRESSED
         # (an error looks identical to "no match"). The only observable signal is
-        # exists/missing, so detection depends entirely on the boolean oracle —
+        # exists/missing, so detection depends entirely on the boolean oracle,
         # which in turn depends on payloads that comment correctly on MySQL
         # ("-- " / "#"). A bare "--" would error on both branches, collapse the
         # oracle, and go undetected. Nothing is reflected here.
@@ -309,7 +309,7 @@ def create_app() -> Flask:
         # OS Command Injection: shell_exec("ping -c 4 " + ip). No reflection.
         # Faithful to DVWA, whose ping form POSTs `ip` + `Submit` and reads
         # $_REQUEST['ip']. Modelling it as a POST form (not GET) exercises the
-        # scanner's POST-form command-injection path — the real-world case a
+        # scanner's POST-form command-injection path, the real-world case a
         # GET-only model silently skipped. request.values mirrors $_REQUEST
         # (GET+POST); the POST form is what the crawler hands the scanner, so the
         # injected `;id` reaches the shell over POST exactly as on real DVWA.
@@ -343,7 +343,7 @@ def create_app() -> Flask:
     @app.route("/vulnerabilities/ssrf/")
     def ssrf() -> str:
         # Server-Side Request Forgery: the app fetches a user-supplied URL. A
-        # correct detector proves it out-of-band — the fetch hits the collaborator.
+        # correct detector proves it out-of-band, the fetch hits the collaborator.
         form = ('<form action="#" method="GET">'
                 'URL: <input type="text" name="url">'
                 '<input type="submit" name="Submit" value="Submit"></form>')
@@ -376,7 +376,7 @@ def create_app() -> Flask:
 
     @app.route("/api/data")
     def api_data():
-        # CORS misconfiguration: reflect *any* Origin and allow credentials — a
+        # CORS misconfiguration: reflect *any* Origin and allow credentials, a
         # classic cross-origin data-theft primitive.
         origin = request.headers.get("Origin", "")
         resp = make_response('{"ok": true, "secret": "s3cr3t"}')

@@ -1,8 +1,8 @@
-"""HEAVEN — external-tool catalog + cross-platform installer.
+"""HEAVEN: external-tool catalog + cross-platform installer.
 
 HEAVEN shells out to a handful of best-of-breed security binaries (nmap,
 nuclei, sqlmap, ffuf, searchsploit, semgrep, docker). Every one of them has an
-in-house fallback so the scanner *runs* without them — but with them installed
+in-house fallback so the scanner *runs* without them, but with them installed
 HEAVEN operates at full power (real SQLi exploitation proof, content fuzzing,
 Exploit-DB PoC lookup, SAST, template checks). This module is the single source
 of truth for:
@@ -44,6 +44,8 @@ class ToolSpec:
     apt: Optional[str] = None       # Debian/Ubuntu package
     dnf: Optional[str] = None       # Fedora/RHEL package
     pacman: Optional[str] = None    # Arch package
+    zypper: Optional[str] = None    # openSUSE / SLES package
+    apk: Optional[str] = None       # Alpine package
     winget: Optional[str] = None    # Windows winget package id
     choco: Optional[str] = None     # Windows Chocolatey package
     scoop: Optional[str] = None     # Windows Scoop package
@@ -57,7 +59,7 @@ class ToolSpec:
 TOOLS: list[ToolSpec] = [
     ToolSpec(
         name="nmap", purpose="Network port/service scanning",
-        brew="nmap", apt="nmap", dnf="nmap", pacman="nmap",
+        brew="nmap", apt="nmap", dnf="nmap", pacman="nmap", zypper="nmap", apk="nmap",
         winget="Insecure.Nmap", choco="nmap", scoop="nmap",
         url="https://nmap.org/download.html",
     ),
@@ -91,10 +93,10 @@ TOOLS: list[ToolSpec] = [
     ToolSpec(
         name="docker", purpose="Container/Kubernetes recon + DVWA benchmark",
         # macOS: the `docker` formula installs the CLI client HEAVEN shells out to
-        # (a daemon — Docker Desktop / colima — is only needed to actually run
+        # (a daemon, Docker Desktop / colima, is only needed to actually run
         # containers, which the container recon degrades gracefully without).
         brew="docker",
-        apt="docker.io", dnf="docker", pacman="docker",
+        apt="docker.io", dnf="docker", pacman="docker", zypper="docker", apk="docker",
         winget="Docker.DockerDesktop", choco="docker-desktop", scoop="docker",
         url="https://docs.docker.com/get-docker/",
     ),
@@ -134,8 +136,10 @@ def _pkg_manager() -> Optional[str]:
                 return mgr
         return None
     if sys.platform.startswith("linux"):
-        # Homebrew on Linux is valid too, but prefer the native manager.
-        for mgr in ("apt-get", "dnf", "pacman"):
+        # Homebrew on Linux is valid too, but prefer the native manager. zypper
+        # (openSUSE / SLES) and apk (Alpine) sit after the big three so a box that
+        # somehow has more than one still picks its primary first.
+        for mgr in ("apt-get", "dnf", "pacman", "zypper", "apk"):
             if shutil.which(mgr):
                 return mgr
         if shutil.which("brew"):
@@ -162,6 +166,14 @@ def build_install_command(spec: ToolSpec) -> Optional[list[str]]:
         return ["sudo", "dnf", "install", "-y", spec.dnf]
     if mgr == "pacman" and spec.pacman:
         return ["sudo", "pacman", "-S", "--noconfirm", spec.pacman]
+    if mgr == "zypper" and spec.zypper:
+        # --non-interactive (the global flag) auto-answers every prompt; it is the
+        # robust non-interactive form across zypper versions.
+        return ["sudo", "zypper", "--non-interactive", "install", spec.zypper]
+    if mgr == "apk" and spec.apk:
+        # `apk add` is already non-interactive; sudo matches the other Linux
+        # branches (fast-failed to sudo -n when there is no TTY).
+        return ["sudo", "apk", "add", spec.apk]
     if mgr == "winget" and spec.winget:
         return ["winget", "install", "-e", "--id", spec.winget,
                 "--accept-package-agreements", "--accept-source-agreements",
@@ -170,7 +182,7 @@ def build_install_command(spec: ToolSpec) -> Optional[list[str]]:
         return ["choco", "install", "-y", spec.choco]
     if mgr == "scoop" and spec.scoop:
         return ["scoop", "install", spec.scoop]
-    # 2) pip — reliable, cross-platform, lands next to the `heaven` script
+    # 2) pip, reliable, cross-platform, lands next to the `heaven` script
     if spec.pip and (shutil.which("pip") or shutil.which("pip3") or sys.executable):
         return [sys.executable, "-m", "pip", "install", "--upgrade", spec.pip]
     # 3) go toolchain
@@ -191,7 +203,7 @@ def install_hint(spec: ToolSpec) -> str:
         if cmd[:3] == [sys.executable, "-m", "pip"]:
             return "pip install " + " ".join(cmd[4:])
         return " ".join(cmd)
-    # No usable command on this host — offer the recipes that fit this OS so we
+    # No usable command on this host, offer the recipes that fit this OS so we
     # never suggest `apt` on macOS or a Homebrew cask on a headless Linux box.
     parts = []
     if sys.platform == "darwin":
@@ -213,6 +225,10 @@ def install_hint(spec: ToolSpec) -> str:
             parts.append(f"apt install {spec.apt}")
         if spec.dnf:
             parts.append(f"dnf install {spec.dnf}")
+        if spec.zypper:
+            parts.append(f"zypper install {spec.zypper}")
+        if spec.apk:
+            parts.append(f"apk add {spec.apk}")
         if spec.brew:
             parts.append(f"brew install {spec.brew}")
         if spec.pip:
@@ -273,7 +289,7 @@ def install_tools(
 def _install_timeout() -> int:
     """Per-tool install timeout in seconds. Override with
     ``HEAVEN_TOOL_INSTALL_TIMEOUT`` (e.g. on a very slow link). A hard cap is the
-    single most important guard against a 'stuck' install — no one command can
+    single most important guard against a 'stuck' install, no one command can
     block the whole run forever."""
     raw = os.environ.get("HEAVEN_TOOL_INSTALL_TIMEOUT", "900")
     try:
@@ -297,7 +313,7 @@ def _install_env() -> dict:
 
 def _noninteractive_sudo(cmd: list[str]) -> list[str]:
     """When there is no interactive terminal, make sudo fail fast (``-n``) rather
-    than block forever on a password prompt — the classic cause of a 'stuck'
+    than block forever on a password prompt, the classic cause of a 'stuck'
     install in piped (``curl | bash``) or CI runs. With a real TTY, leave sudo
     alone so the operator can authenticate normally."""
     if cmd[:1] == ["sudo"] and cmd[1:2] != ["-n"]:
@@ -312,7 +328,7 @@ def _noninteractive_sudo(cmd: list[str]) -> list[str]:
 
 def _run_install(spec: ToolSpec, cmd: list[str], on_output: Optional[object]) -> InstallResult:
     """Run one install command with a hard timeout, non-interactive package
-    managers and a fast-fail sudo — then re-verify the tool landed on PATH.
+    managers and a fast-fail sudo, then re-verify the tool landed on PATH.
 
     Live output (when ``on_output`` is given) is streamed line-by-line so a long
     download still shows progress instead of looking frozen; a watchdog timer
@@ -325,7 +341,7 @@ def _run_install(spec: ToolSpec, cmd: list[str], on_output: Optional[object]) ->
     # Run the child in its own process group (POSIX) / new group (Windows) so the
     # watchdog can kill the WHOLE tree. An install command like ``sh -c "apt …"``
     # forks helpers; killing only the shell leaves those children alive, still
-    # holding the stdout pipe open — the read loop below would then block until
+    # holding the stdout pipe open, the read loop below would then block until
     # they exit on their own, defeating the timeout entirely.
     popen_kwargs: dict[str, Any] = {}
     if os.name == "posix":
@@ -358,7 +374,7 @@ def _run_install(spec: ToolSpec, cmd: list[str], on_output: Optional[object]) ->
                 os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
             else:
                 proc.kill()
-        except Exception:  # noqa: BLE001 — process may already be gone
+        except Exception:  # noqa: BLE001 - process may already be gone
             try:
                 proc.kill()
             except Exception:  # noqa: BLE001

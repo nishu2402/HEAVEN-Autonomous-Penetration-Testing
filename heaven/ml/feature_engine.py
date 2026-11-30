@@ -1,5 +1,5 @@
 """
-HEAVEN — ML Feature Engineering
+HEAVEN: ML Feature Engineering
 Constructs feature vectors from scan data for the risk prediction model.
 """
 
@@ -156,7 +156,7 @@ def _cvss_from_finding(vuln_data: dict) -> float:
     """Derive a realistic CVSS baseline from severity + vuln_type."""
     # A real published per-finding score wins. Check every key a CVE source may
     # use ("cvss"/"cvss_score" from cve_mapper/live-feed, "cvss_base" from the
-    # canonical path) plus evidence — otherwise the inline-DB score lands under
+    # canonical path) plus evidence, otherwise the inline-DB score lands under
     # "cvss" and is ignored, collapsing every vulnerable_service onto one class
     # vector.
     ev = vuln_data.get("evidence") if isinstance(vuln_data.get("evidence"), dict) else {}
@@ -175,7 +175,7 @@ def _cvss_from_finding(vuln_data: dict) -> float:
         if key in vt or vt in key:
             return score
     # Before falling back to a flat per-severity constant, compute the real base
-    # score from the class's curated CVSS vector — genuinely per-class, not flat.
+    # score from the class's curated CVSS vector, genuinely per-class, not flat.
     with contextlib.suppress(Exception):  # KB optional; fall back to severity
         from heaven.devsecops.vuln_kb import cvss_vector_for
         from heaven.utils.cvss import base_score_from_vector
@@ -190,7 +190,7 @@ def extract_features(vuln_data: dict) -> VulnFeatures:
     """Extract feature vector from vulnerability data dict."""
     features = {}
 
-    # Base CVSS — derived from severity/vuln_type when raw cvss_base is absent
+    # Base CVSS, derived from severity/vuln_type when raw cvss_base is absent
     features["cvss_base_score"] = _cvss_from_finding(vuln_data) / 10.0
 
     # CVSS vector components
@@ -218,7 +218,7 @@ def extract_features(vuln_data: dict) -> VulnFeatures:
     # Chain potential
     features["chain_potential"] = vuln_data.get("chain_score", 0.0)
 
-    # Honeypot (inverted — high honeypot score = lower risk)
+    # Honeypot (inverted, high honeypot score = lower risk)
     features["honeypot_score_inv"] = 1.0 - vuln_data.get("honeypot_score", 0.0)
 
     # Network context

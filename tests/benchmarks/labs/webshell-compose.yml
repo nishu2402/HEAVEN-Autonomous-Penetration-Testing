@@ -2,7 +2,7 @@
 #
 # A plain nginx static file server whose webroot holds INERT webshell-signature
 # decoys (webshell-root/README.txt). There is deliberately NO PHP interpreter:
-# every decoy is served verbatim as text, so nothing in this lab can execute —
+# every decoy is served verbatim as text, so nothing in this lab can execute,
 # it proves the DETECTOR, not an exploit. HEAVEN's read-only webshell sweep
 # (scan_malware_targets) GETs the known shell paths and flags each hit via both
 # its named-shell signatures and the generic YARA path.

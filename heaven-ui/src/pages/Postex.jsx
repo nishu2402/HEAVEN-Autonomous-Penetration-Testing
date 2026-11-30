@@ -1,5 +1,5 @@
-// HEAVEN — Post-Exploitation triggers (linpeas / bloodhound / cred-reuse)
-// Wraps POST /api/postex/{module}/run. Admin-only — refuses to run for non-admin.
+// HEAVEN: Post-Exploitation triggers (linpeas / bloodhound / cred-reuse)
+// Wraps POST /api/postex/{module}/run. Admin-only, refuses to run for non-admin.
 
 import React, { useState } from "react";
 import NavIcon from "../components/NavIcons.jsx";
@@ -23,8 +23,8 @@ export default function PostexPage() {
   const [bodyText, setBodyText] = useState(EXAMPLES.full);
   const [authorized, setAuthorized] = useState(false);
   // The post-ex run is a long, blocking request. Tracking it in the global jobs
-  // store (instead of local state) means it keeps running — and keeps its result
-  // — when you navigate to another page and come back. `formError` stays local
+  // store (instead of local state) means it keeps running, and keeps its result
+  //, when you navigate to another page and come back. `formError` stays local
   // because it's pre-flight validation, not part of the running job.
   const { loading, result, error, start, clear } = useJob("postex");
   const [formError, setFormError] = useState(null);

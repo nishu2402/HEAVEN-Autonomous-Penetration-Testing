@@ -1,4 +1,4 @@
-"""HEAVEN — Engagement and scope management CLI groups (`engage` and `scope`)."""
+"""HEAVEN: Engagement and scope management CLI groups (`engage` and `scope`)."""
 
 from __future__ import annotations
 
@@ -101,7 +101,7 @@ def engage_list() -> None:
             stats = EngagementStore(seen[name]).stats()
             findings = stats.get("total_findings", 0)
             scans = stats.get("scans_run", 0)
-        except Exception:  # noqa: BLE001 — skip unreadable/locked DBs
+        except Exception:  # noqa: BLE001 - skip unreadable/locked DBs
             findings = scans = 0
         marker = "[green]●[/green]" if name == active else " "
         tag = " [dim](sample)[/dim]" if name == DEMO_DB_NAME else ""

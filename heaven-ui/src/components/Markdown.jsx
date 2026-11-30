@@ -1,4 +1,4 @@
-// HEAVEN — lightweight, dependency-free Markdown renderer.
+// HEAVEN: lightweight, dependency-free Markdown renderer.
 //
 // Renders GitHub-flavoured Markdown (headings, alignment-aware pipe tables,
 // lists, links, inline code and bold) without pulling in react-markdown +
@@ -6,7 +6,7 @@
 // dangerouslySetInnerHTML. The one attribute sink is a link href: this
 // component also renders untrusted LLM output (chat replies, AI remediation /
 // plan reasoning, gap summaries), so a model-emitted `[x](javascript:...)`
-// link must never become a live href — every href is scheme-allowlisted
+// link must never become a live href, every href is scheme-allowlisted
 // through safeHref() before it reaches the DOM.
 
 import React from "react";
@@ -67,7 +67,7 @@ function parseBlocks(md) {
   while (i < lines.length) {
     const line = lines[i];
 
-    // Fenced code block — consume verbatim until the closing fence. Must be
+    // Fenced code block, consume verbatim until the closing fence. Must be
     // checked first so its contents are never parsed as Markdown. Content is
     // de-indented by the opening fence's indent (fences are often nested under
     // a list item) so code doesn't render with spurious leading whitespace.

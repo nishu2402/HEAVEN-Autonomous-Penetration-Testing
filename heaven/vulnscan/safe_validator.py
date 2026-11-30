@@ -1,5 +1,5 @@
 """
-HEAVEN — Advanced Vulnerability Validator
+HEAVEN: Advanced Vulnerability Validator
 Full-spectrum vulnerability validation with WAF/IDS evasion, obfuscated payloads,
 active injection testing (SQLi, XSS, SSRF, SSTI, CORS, Open Redirect, CRLF, XXE).
 Generates remediation patches for all confirmed findings.
@@ -125,7 +125,7 @@ async def validate_sqli(session: aiohttp.ClientSession, url: str, param: str,
                 data={param: fv} if method != "GET" else None, timeout=timeout)
 
             # TRUE payload must look like the baseline AND the FALSE payload
-            # must diverge from it — both conditions, or it is not SQLi.
+            # must diverge from it, both conditions, or it is not SQLi.
             true_like_base = (true_status == base_status) and _len_similar(len(true_body), base_len)
             false_unlike_base = (false_status != base_status) or not _len_similar(len(false_body), base_len)
             payloads_differ = (true_status != false_status) or abs(len(true_body) - len(false_body)) > 50
@@ -176,7 +176,7 @@ async def validate_sqli(session: aiohttp.ClientSession, url: str, param: str,
         "' AND (SELECT * FROM (SELECT(SLEEP(3)))a)--",
     ]
 
-    # Baseline timing — a naturally slow endpoint must not be flagged. Take the
+    # Baseline timing, a naturally slow endpoint must not be flagged. Take the
     # max of two benign requests so a single slow sample doesn't lower the bar.
     async def _timed_request(value: str) -> float:
         t0 = time.time()
@@ -192,7 +192,7 @@ async def validate_sqli(session: aiohttp.ClientSession, url: str, param: str,
         elapsed = await _timed_request(payload)
         # Delay must clearly exceed the baseline (the SLEEP is 3 s).
         if elapsed > baseline_ms + 2500:
-            # Reproduce once — a one-off slow response is not a vuln.
+            # Reproduce once, a one-off slow response is not a vuln.
             elapsed2 = await _timed_request(payload)
             if elapsed2 > baseline_ms + 2500:
                 result.result = "confirmed"
@@ -591,7 +591,7 @@ async def validate_findings(scan_id: str = "", findings: Optional[list[dict[Any,
             # `validated_findings` so the report path never shows them, but they
             # are returned separately so the aggregation chokepoint
             # (dedup_findings) can drop the raw candidate that shares their
-            # identity — otherwise a rejected finding leaks back in via its
+            # identity, otherwise a rejected finding leaks back in via its
             # un-suppressed candidate copy.
             if val_res["suppressed"]:
                 suppressed.append(val_res)

@@ -1,4 +1,4 @@
-"""HEAVEN — tests for the shared settings catalog + the /api/settings surface.
+"""HEAVEN: tests for the shared settings catalog + the /api/settings surface.
 
 Covers the single-source-of-truth contract: the catalog masks secrets, rejects
 unknown keys, persists to .env *and* os.environ, and the API exposes exactly the
@@ -90,7 +90,7 @@ def test_mask_short_and_empty():
 
 
 def test_catalog_matches_init_optional_keys():
-    # The wizard derives its optional prompts from the catalog — guard the link.
+    # The wizard derives its optional prompts from the catalog, guard the link.
     from heaven.settings_catalog import VALID_KEYS
     from heaven.cli.init import _ENV_KEYS_ORDER
     assert VALID_KEYS <= set(_ENV_KEYS_ORDER)
@@ -118,7 +118,7 @@ def test_unset_env_var_missing_file_is_noop(tmp_path):
 
 
 # ══════════════════════════════════════════════════════════════════
-# API — /api/settings
+# API, /api/settings
 # ══════════════════════════════════════════════════════════════════
 
 @pytest.fixture

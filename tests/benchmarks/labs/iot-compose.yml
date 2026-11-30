@@ -1,11 +1,11 @@
 # HEAVEN benchmark: IoT device lab
 #
 # Three genuinely-insecure IoT services HEAVEN's real protocol probes confirm:
-#   * Mosquitto with anonymous access enabled (MQTT :1883) — probe_mqtt gets a
+#   * Mosquitto with anonymous access enabled (MQTT :1883), probe_mqtt gets a
 #     CONNACK return code 0 (anonymous accepted) -> critical CWE-306.
-#   * A real pymodbus server with no authentication (Modbus/TCP :502) —
+#   * A real pymodbus server with no authentication (Modbus/TCP :502),
 #     probe_modbus gets a valid Read-Device-Identification reply -> critical.
-#   * A real MediaMTX RTSP server (RTSP :554) — probe_rtsp gets a valid
+#   * A real MediaMTX RTSP server (RTSP :554), probe_rtsp gets a valid
 #     RTSP/1.0 DESCRIBE response, confirming a live streaming/camera service
 #     (the class of exposed IP-camera surface IoT assessments look for).
 #

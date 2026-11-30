@@ -1,5 +1,5 @@
 """
-HEAVEN — Shodan Passive Intelligence
+HEAVEN: Shodan Passive Intelligence
 Passive host/domain lookup via Shodan API (no active probing).
 """
 

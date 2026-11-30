@@ -1,4 +1,4 @@
-// HEAVEN — Dynamic live CVE lookup (NVD + CIRCL)
+// HEAVEN: Dynamic live CVE lookup (NVD + CIRCL)
 // Mirrors `heaven cve <product> [version]` from the CLI. Answers the
 // "the vulnerability is not in my local DB" question: any product/version is
 // looked up live against NVD + CIRCL, merged/de-duped, and version-confirmed.

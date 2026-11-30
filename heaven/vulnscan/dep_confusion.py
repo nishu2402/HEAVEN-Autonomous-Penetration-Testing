@@ -1,5 +1,5 @@
 """
-HEAVEN — Dependency-confusion (substitution) auditor.
+HEAVEN: Dependency-confusion (substitution) auditor.
 
 The SCA scanner (:mod:`heaven.vulnscan.sca_scanner`) answers "is a dependency I
 *have* known-vulnerable". This module answers the different, supply-chain
@@ -7,7 +7,7 @@ question a real red-teamer asks next: "is a dependency I *depend on* claimable
 by somebody else on the public registry". That is the dependency-confusion
 attack (Alex Birsan, 2021): a build that lists an internal package name and can
 still reach the public registry will happily pull an attacker's package of the
-same name — straight to remote code execution on the developer's machine or the
+same name, straight to remote code execution on the developer's machine or the
 CI runner.
 
 The observable, non-destructive signal is precise: a package that a manifest
@@ -19,7 +19,7 @@ False-positive discipline (this is the whole game):
 
 * **Definitive-absence only.** A finding fires only on a hard ``404`` from the
   public registry. Any timeout, network error, rate-limit, or non-404/non-200
-  answer is treated as *unknown* and emits nothing — an offline run never
+  answer is treated as *unknown* and emits nothing, an offline run never
   fabricates a confusion finding, exactly like the OSV client.
 * **Local names are suppressed.** A monorepo / workspace defines its own
   packages (``@acme/ui``) locally; those are absent from the public registry but
@@ -28,12 +28,12 @@ False-positive discipline (this is the whole game):
   ``pyproject.toml``/``setup.cfg`` project name, ``Cargo.toml``, ``composer.json``,
   ``*.gemspec``) and :func:`audit_packages` skips any dependency matching one.
 * **Registry-resolved names only.** Specs that never resolve from a registry at
-  all — ``file:``/``link:``/``portal:``/``workspace:`` protocols, VCS/URL/path
-  references — are dropped before the check (they carry no registry name to
+  all, ``file:``/``link:``/``portal:``/``workspace:`` protocols, VCS/URL/path
+  references, are dropped before the check (they carry no registry name to
   confuse).
 * **Signal-graded severity.** A bare unclaimed name is a *medium* "candidate".
   It is escalated to *high* only when there is corroborating evidence the
-  project genuinely consumes internal packages from a private feed — a private
+  project genuinely consumes internal packages from a private feed, a private
   registry configured (``.npmrc``/``.yarnrc.yml``/``pip.conf``/Poetry source/
   ``nuget.config``) or an npm *scoped* package whose scope is itself unclaimed.
   That is the configuration in which confusion is actually exploitable.
@@ -62,7 +62,7 @@ from heaven.vulnscan.osv_client import Package
 
 logger = get_logger("vulnscan.depconfusion")
 
-# OWASP 2025 supply-chain category — kept identical to the SCA scanner's string
+# OWASP 2025 supply-chain category, kept identical to the SCA scanner's string
 # so taxonomy/compliance mapping treats both as the same family.
 _OWASP_SUPPLY_CHAIN = "A03:2025 Software Supply Chain Failures"
 _CWE = "CWE-427"            # Uncontrolled Search Path Element (public-registry fallback)
@@ -106,7 +106,7 @@ def _enc_npm(name: str) -> str:
 
 
 def _enc_path(name: str) -> str:
-    # Packagist names are "vendor/package" — keep the slash as a path separator.
+    # Packagist names are "vendor/package", keep the slash as a path separator.
     return quote(name, safe="/")
 
 
@@ -130,7 +130,7 @@ class RegistryClient:
     """Async public-registry existence checker.
 
     ``exists(name, ecosystem)`` returns ``True`` (registered), ``False``
-    (definitive 404 — claimable), or ``None`` (unknown: no httpx, network error,
+    (definitive 404, claimable), or ``None`` (unknown: no httpx, network error,
     rate-limit, or an unsupported ecosystem). Results are memoised per process so
     a monorepo that lists the same dependency in ten manifests costs one GET.
     A generic User-Agent is sent (no project or user identity) and nothing but
@@ -168,7 +168,7 @@ class RegistryClient:
                 logger.debug("registry %s for %s → HTTP %s (unknown)",
                              ecosystem, name, r.status_code)
                 result = None
-        except Exception as e:  # noqa: BLE001 — network must never break a scan
+        except Exception as e:  # noqa: BLE001 - network must never break a scan
             logger.debug("registry probe failed for %s/%s: %s", ecosystem, name, e)
             result = None
         self._cache[key] = result
@@ -212,7 +212,7 @@ def _finding(pkg: Package, *, severity: str, confidence: float, url: str,
             f"{(' in ' + pkg.source) if pkg.source else ''} but does not exist on the "
             f"public {pkg.ecosystem} registry (HTTP 404). {rationale} An attacker can "
             f"register this name and, if the build can reach the public registry, have "
-            f"their package pulled in — the dependency-confusion / substitution attack."
+            f"their package pulled in, the dependency-confusion / substitution attack."
         ),
         "references": [
             "https://medium.com/@alex.birsan/dependency-confusion-4a5d60fec610",
@@ -245,7 +245,7 @@ async def audit_packages(
 
     ``local_names`` are locally-defined package names to suppress (workspace /
     monorepo packages). ``private_registry`` (with its human-readable
-    ``private_registry_signals``) escalates a bare *medium* candidate to *high* —
+    ``private_registry_signals``) escalates a bare *medium* candidate to *high*,
     that configuration is where a build can fall back to the public registry and
     be substituted. An npm *scope* is recorded in the evidence but never used to
     escalate on its own, because we cannot reliably prove from a single GET that
@@ -411,7 +411,7 @@ def collect_local_signals(root: str, *, max_files: int = 400) -> dict[str, Any]:
             elif fn in ("nuget.config", "nuget.conf") and _PRIVATE_NUGET.search(text):
                 private = True
                 signals.append("nuget_private_source")
-        except Exception:  # noqa: BLE001 — one odd file never breaks harvesting
+        except Exception:  # noqa: BLE001 - one odd file never breaks harvesting
             logger.debug("local-signal parse skipped for %s", p, exc_info=True)
 
     return {

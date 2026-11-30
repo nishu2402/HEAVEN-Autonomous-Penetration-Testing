@@ -1,6 +1,6 @@
 """Regression tests for scan-scoped HTTP proof capture.
 
-These lock in the fix for "Proof of issue always shows HTTP 0 (0 bytes) — no
+These lock in the fix for "Proof of issue always shows HTTP 0 (0 bytes), no
 response captured": a web detector's real request/response must be folded into
 its findings' evidence, so the report/UI render the transaction that proved the
 finding rather than a fabricated empty one.

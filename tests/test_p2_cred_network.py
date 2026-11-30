@@ -1,9 +1,9 @@
-"""P2 — Authorized credentialed network testing (SMB / WinRM).
+"""P2, Authorized credentialed network testing (SMB / WinRM).
 
 HEAVEN's credential-reuse validator already covered SSH + HTTP. P2 adds real
 SMB (impacket) and WinRM (pywinrm, optional) handlers so a discovered credential
 is reused across Windows services too. Everything is authorization-gated and
-tests *known* credentials — never guesses.
+tests *known* credentials, never guesses.
 
 The blocking impacket / pywinrm calls are exercised through mock modules so the
 suite stays offline and deterministic.
@@ -32,7 +32,7 @@ def _install_mock_impacket(monkeypatch, *, valid: tuple[str, str] | None):
             if valid is None or (user, pwd) != valid:
                 raise SessionError("STATUS_LOGON_FAILURE")
 
-        def listShares(self):  # noqa: N802 — mirrors impacket's API name
+        def listShares(self):  # noqa: N802 - mirrors impacket's API name
             return [{"shi1_netname": "ADMIN$\x00"}, {"shi1_netname": "C$\x00"}]
 
         def logoff(self):
@@ -140,7 +140,7 @@ def _install_mock_ldap3(monkeypatch, *, valid: tuple[str, str] | None):
         def __init__(self, ok):
             self._ok = ok
 
-        def who_am_i(self):  # noqa: N802 — mirrors ldap3's extend API name
+        def who_am_i(self):  # noqa: N802 - mirrors ldap3's extend API name
             return "u:CORP\\svc" if self._ok else None
 
     class _Extend:

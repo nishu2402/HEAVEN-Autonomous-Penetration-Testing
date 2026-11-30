@@ -1,17 +1,17 @@
-// HEAVEN — global long-running-operation store.
+// HEAVEN: global long-running-operation store.
 //
 // The problem this solves: pages like Post-Ex / Lateral / SAST fire a *blocking*
 // request (`await Postex.full(...)`) and keep the spinner + result in the page
 // component's own state. React Router unmounts that page the moment you navigate
 // away, destroying `loading`/`result`; when you come back the page re-mounts
-// fresh, so the operation *looks* like it stopped and its result is lost — even
+// fresh, so the operation *looks* like it stopped and its result is lost, even
 // though the request is still running (fetch is not tied to a component) and the
 // server finishes the work regardless.
 //
 // The fix: lift that state OUT of the page into a provider mounted once at the
 // app root (above the router). A job started here keeps running and its result is
-// captured no matter which page is mounted, so navigating away and back — or
-// watching from the header — always reflects the true state. This is the single
+// captured no matter which page is mounted, so navigating away and back, or
+// watching from the header, always reflects the true state. This is the single
 // mechanism every long-running action in the app funnels through.
 
 import React, { createContext, useCallback, useContext, useState } from "react";

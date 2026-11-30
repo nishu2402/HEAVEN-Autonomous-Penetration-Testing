@@ -1,4 +1,4 @@
-// HEAVEN — Settings → Updates panel.
+// HEAVEN: Settings → Updates panel.
 //
 // The full self-update surface: current vs latest version, a "Check now" button
 // (network), and an admin-only "Update now" that fast-forwards the checkout and

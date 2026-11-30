@@ -1,7 +1,7 @@
 """Combined Risk (finding correlation) must follow the ACTIVE engagement.
 
 Regression for a reported bug: switching the engagement left the Combined Risk
-page showing the same combinations, even after a refresh. Root cause — the
+page showing the same combinations, even after a refresh. Root cause, the
 ``GET /api/correlations/{scan_id}`` endpoint built its finding set from the
 globally newest ``report_*.json`` on disk, with no engagement scoping, so every
 engagement resolved to whichever scan wrote the most recent report file.
@@ -26,7 +26,7 @@ import pytest
 
 
 def _pair(host: str) -> list[dict]:
-    """An LFI + unrestricted-upload pair on one host — a known amplification
+    """An LFI + unrestricted-upload pair on one host, a known amplification
     chain (local file inclusion + file upload -> RCE) the engine correlates."""
     return [
         {"target": host, "vuln_type": "lfi", "title": "Local file inclusion",
@@ -94,7 +94,7 @@ def test_correlations_follow_the_active_engagement(env):
     assert a["total_combinations"] >= 1, a
     assert _component_hosts(a) == {"http://alpha.example/"}, _component_hosts(a)
 
-    # Flip the engagement — the correlations must now reflect bravo, not alpha.
+    # Flip the engagement, the correlations must now reflect bravo, not alpha.
     set_active_engagement("eng_bravo")
     b = client.get("/api/correlations/latest").json()
     assert b["total_input_findings"] == 2, b
@@ -103,7 +103,7 @@ def test_correlations_follow_the_active_engagement(env):
 
 def test_active_but_empty_engagement_does_not_leak_another(env):
     """An engagement with no findings must yield zero combinations even when a
-    different engagement (and the newest report on disk) is full — never fall
+    different engagement (and the newest report on disk) is full, never fall
     through to some other engagement's data."""
     tmp_path, make_engagement = env
     make_engagement("eng_full", "http://full.example/")

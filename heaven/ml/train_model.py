@@ -1,5 +1,5 @@
 """
-HEAVEN — CVSS Regression Model Trainer
+HEAVEN: CVSS Regression Model Trainer
 Train ExtraTreesRegressor on NVD data (13-feature set matching NVD_model.pkl).
 Run via: python -m heaven.ml.train_model  OR  heaven train-model
 """
@@ -19,9 +19,9 @@ def train_cvss_model(data_dir: Path = Path("nvd_data"),
     Download NVD data (if needed) and train an ExtraTreesRegressor CVSS predictor.
 
     Outputs:
-      models/cvss_regressor.joblib — serialised model
-      models/feature_names.json   — 13-feature name list
-      models/metrics.json         — R², RMSE, MAE
+      models/cvss_regressor.joblib, serialised model
+      models/feature_names.json, 13-feature name list
+      models/metrics.json, R², RMSE, MAE
     Also overwrites NVD_model.pkl in the project root for the risk_model loader.
     """
     from heaven.ml.nvd_pipeline import NVDPipeline
@@ -63,7 +63,7 @@ def train_cvss_model(data_dir: Path = Path("nvd_data"),
     mae  = float(np.mean(np.abs(y_test - y_pred)))
 
     # A single 80/20 split is high-variance on a dataset this size, so also report
-    # 5-fold cross-validated R²/MAE — the honest, stable accuracy figure that the
+    # 5-fold cross-validated R²/MAE, the honest, stable accuracy figure that the
     # model card and docs quote (a lone split can swing ±0.03 R² by luck).
     print("Cross-validating (5-fold)…")
     cv = KFold(n_splits=5, shuffle=True, random_state=42)
@@ -74,7 +74,7 @@ def train_cvss_model(data_dir: Path = Path("nvd_data"),
     cv_r2_std = float(cv_r2_scores.std())
     cv_mae = float(cv_mae_scores.mean())
 
-    # Temporal holdout — the honest read of whether the learned CVSS mapping
+    # Temporal holdout, the honest read of whether the learned CVSS mapping
     # generalises to FUTURE, unseen CVEs (train on every earlier year, test on
     # the newest year the model never saw), not just to a random slice of the
     # same pool. Skipped cleanly when the newest year is too thin to measure.

@@ -1,7 +1,7 @@
-"""HEAVEN — `dns` command: the DNS enumeration tool.
+"""HEAVEN: `dns` command: the DNS enumeration tool.
 
-Enumerates a domain's DNS surface — A / AAAA / MX / NS / TXT / SOA / CNAME
-records, resolvable subdomains, mail servers, nameservers, DNSSEC status — and
+Enumerates a domain's DNS surface, A / AAAA / MX / NS / TXT / SOA / CNAME
+records, resolvable subdomains, mail servers, nameservers, DNSSEC status, and
 optionally the DNS security posture (zone transfer, SPF / DMARC / DKIM,
 subdomain takeover). Everything is reported exactly as authoritative DNS returns
 it; a subdomain is listed only because it actually resolved.
@@ -54,7 +54,7 @@ def _persist(engagement: str, records: list[dict], findings: list[dict]) -> None
 
     db_path = _engagement_db_path(engagement)
     is_new = not db_path.exists()
-    store = EngagementStore(db_path)  # create=True — materialises the DB
+    store = EngagementStore(db_path)  # create=True, materialises the DB
     if is_new:
         store.create_engagement(engagement)
         _print(f"[dim]Created engagement[/dim] [cyan]{engagement}[/cyan] "

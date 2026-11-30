@@ -29,7 +29,7 @@ postconf -e "mynetworks = 0.0.0.0/0"
 postconf -e "smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination"
 postconf -e "smtpd_recipient_restrictions = permit_mynetworks, reject_unauth_destination"
 
-# No opportunistic TLS advertised — inbound mail is cleartext (also detected).
+# No opportunistic TLS advertised, inbound mail is cleartext (also detected).
 postconf -e "smtpd_tls_security_level = none"
 
 # VRFY stays enabled (default) but Postfix answers 252 "cannot verify" for

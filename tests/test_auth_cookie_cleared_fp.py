@@ -75,7 +75,7 @@ def test_max_age_zero_clear_not_scored():
 
 def test_short_live_session_cookie_still_fires():
     # A genuinely short, insecure, live session id (not a deletion): every finding
-    # must still fire — recall preserved.
+    # must still fire, recall preserved.
     out = _audit(["sessionid=abc123; path=/"])
     types = {f["vuln_type"] for f in out}
     assert "weak_session_id" in types

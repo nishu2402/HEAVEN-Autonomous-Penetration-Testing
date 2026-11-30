@@ -1,9 +1,9 @@
-"""HEAVEN — blind OS command injection (OOB) + reachable-collaborator tests.
+"""HEAVEN: blind OS command injection (OOB) + reachable-collaborator tests.
 
 The blind-cmdi prober injects a shell command that fetches HEAVEN's collaborator;
 a callback proves code execution. We model a vulnerable target whose "shell"
 actually runs the injected ``curl`` (fetches the URL it finds in the value), and
-a benign one that never does — proving the finding fires only on a real callback.
+a benign one that never does, proving the finding fires only on a real callback.
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """
-HEAVEN — SSH transport crypto auditor.
+HEAVEN: SSH transport crypto auditor.
 
 A credential-free audit of an SSH server's advertised cryptographic algorithms,
 the same class of finding `ssh-audit` and commercial scanners report and the exact
@@ -16,7 +16,7 @@ How it works (no third-party crypto, no authentication, read-only):
    key exchanges, 64-bit-block / RC4 / CBC ciphers, and MD5 / SHA-1 / 64-bit MACs.
 
 Every finding is backed by the algorithm name the server itself advertised, so the
-audit is deterministic and false-positive-free — it reports only what is on the
+audit is deterministic and false-positive-free, it reports only what is on the
 wire, never a guess.
 """
 from __future__ import annotations
@@ -191,7 +191,7 @@ def _read_id_string(sock: socket.socket, timeout: float) -> tuple[str, bytes]:
         if not chunk:
             break
         buf += chunk
-        if len(buf) > 8192:                    # runaway pre-banner — give up
+        if len(buf) > 8192:                    # runaway pre-banner, give up
             break
     # Find the SSH- line; everything after its CRLF is binary packet data.
     idx = buf.find(b"SSH-")
@@ -319,7 +319,7 @@ def audit_algorithms(host: str, port: int, algos: dict[str, list[str]]) -> list[
                 "weak_algorithms": [h[0] for h in hits],
             }))
 
-    # Host keys — the headline case (ssh-dss / ssh-rsa SHA-1). A server offering
+    # Host keys, the headline case (ssh-dss / ssh-rsa SHA-1). A server offering
     # these for host authentication typically also accepts them for client
     # publickey authentication under the same policy.
     _group(algos.get("host_keys", []), lambda a: _WEAK_HOSTKEY.get(a),
@@ -333,7 +333,7 @@ def audit_algorithms(host: str, port: int, algos: dict[str, list[str]]) -> list[
            "Weak key exchange lets an adversary who can break the group or the "
            "hash recover the session key. Offer only curve25519-sha256, "
            "ecdh-sha2-nistp256/384/521 and diffie-hellman-group14-sha256+.")
-    # Encryption — client-to-server and server-to-client are almost always equal;
+    # Encryption, client-to-server and server-to-client are almost always equal;
     # union them and report once.
     enc = list(dict.fromkeys(algos.get("enc_c2s", []) + algos.get("enc_s2c", [])))
     _group(enc, _classify_cipher, "ssh_weak_cipher", "Ciphers",
@@ -399,7 +399,7 @@ def _run_ssh_audit(host: str, port: int, timeout: float = 8.0) -> SSHAudit:
 
 
 async def scan_ssh(host: str, port: int = 22) -> dict:
-    """Async entry point — audit one SSH server's advertised crypto."""
+    """Async entry point, audit one SSH server's advertised crypto."""
     loop = asyncio.get_running_loop()
     try:
         res: SSHAudit = await loop.run_in_executor(None, _run_ssh_audit, host, port)

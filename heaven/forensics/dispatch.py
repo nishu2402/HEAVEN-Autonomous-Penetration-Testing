@@ -1,4 +1,4 @@
-"""HEAVEN — offline-artifact type detection and dispatch."""
+"""HEAVEN: offline-artifact type detection and dispatch."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ _FW_FS_SIGS = (b"hsqs", b"sqsh", b"UBI#", b"\x27\x05\x19\x56", b"\x85\x19")
 _CFB_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 
 # Document / archive extension hints. .zip is intentionally excluded from the
-# archive set — a PK zip is inspected by content (it may be an APK/IPA/OOXML).
+# archive set, a PK zip is inspected by content (it may be an APK/IPA/OOXML).
 _DOC_EXTS = {".pdf", ".doc", ".docx", ".docm", ".dotm", ".xls", ".xlsx", ".xlsm",
              ".ppt", ".pptx", ".pptm", ".rtf", ".msg"}
 _ARCHIVE_EXTS = {".tar", ".tgz", ".gz", ".bz2", ".xz", ".7z", ".rar", ".iso",
@@ -103,12 +103,12 @@ def detect_kind(path: str) -> str:
             or head[:6] == b"7z\xbc\xaf\x27\x1c" or head[:4] == b"Rar!"
             or (len(head) > 262 and head[257:262] == b"ustar")):
         return "archive"
-    # X.509 certificate / key material — PEM markers, a cert extension, or a
+    # X.509 certificate / key material, PEM markers, a cert extension, or a
     # DER ASN.1 SEQUENCE header (0x30 0x81/82/83). Checked BEFORE the fuzzy
     # firmware filesystem-signature scan below: a cert extension or an ASN.1
     # SEQUENCE header is an exact, structural signal, whereas a short FS magic
     # matched *anywhere* in the header false-positives on the ~512 bytes of
-    # random modulus + signature in a real certificate — the 2-byte JFFS2 magic
+    # random modulus + signature in a real certificate, the 2-byte JFFS2 magic
     # (0x1985) alone lands in roughly 1% of DER certs, which intermittently
     # misrouted them to the firmware analyzer. Still runs after the exact magics
     # above (PDF/ELF/PCAP/image/media/ZIP/gzip/...), so it only claims bytes
@@ -195,8 +195,8 @@ def _enrich(path: str, result: dict[str, Any]) -> dict[str, Any]:
 def analyze_artifact(path: str, kind: str = "", **kwargs: Any) -> dict[str, Any]:
     """Detect (or use given ``kind``) and run the matching analyzer.
 
-    Returns the analyzer result plus ``{"kind": ...}``. Every result — even an
-    unknown type — carries a shared ``file_overview`` (hashes, entropy, magic)
+    Returns the analyzer result plus ``{"kind": ...}``. Every result, even an
+    unknown type, carries a shared ``file_overview`` (hashes, entropy, magic)
     and any YARA / signature matches, so no upload comes back empty-handed.
     """
     k = kind or detect_kind(path)

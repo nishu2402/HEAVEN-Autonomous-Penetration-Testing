@@ -1,4 +1,4 @@
-// HEAVEN — Offline Artifact Analysis (pcap / binary / firmware / apk / image / hashes)
+// HEAVEN: Offline Artifact Analysis (pcap / binary / firmware / apk / image / hashes)
 // Wraps POST /api/analyze/run (base64 file), /api/analyze/decode (string), and
 // /api/analyze/report (downloadable Markdown/HTML/JSON report).
 

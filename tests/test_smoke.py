@@ -1,5 +1,5 @@
 """
-HEAVEN smoke tests — verify that the fixes actually hold.
+HEAVEN smoke tests, verify that the fixes actually hold.
 
 Run with:  pytest tests/test_smoke.py -v
 """
@@ -90,10 +90,12 @@ def api_client(monkeypatch):
     monkeypatch.setenv("HEAVEN_ADMIN_PASSWORD", "smoke-test-pwd-12345")
     monkeypatch.setenv("HEAVEN_DB_PASSWORD", "smoke-test-db-pwd")
 
-    # Reload modules under fresh env
-    for mod in list(sys.modules.keys()):
-        if mod.startswith("heaven"):
-            del sys.modules[mod]
+    # Rebuild the cached auth-manager singleton under this test's admin password
+    # instead of purging all heaven.* modules from sys.modules (that left a second
+    # module generation and broke unrelated later tests). create_app() reads env
+    # at call time; the config singleton is reset per-test by _isolate_data_dir.
+    import heaven.security.auth as _auth
+    monkeypatch.setattr(_auth, "_auth_manager", None)
 
     from heaven.api.server import create_app
     from fastapi.testclient import TestClient
@@ -134,7 +136,7 @@ def test_authed_dashboard_works(api_client):
 def test_scan_endpoint_requires_authorization_assertion(api_client):
     r = api_client.post("/api/auth/login", json={"username": "admin", "password": "smoke-test-pwd-12345"})
     token = r.json()["token"]
-    # i_have_authorization=False (default) — should be refused
+    # i_have_authorization=False (default), should be refused
     r = api_client.post(
         "/api/scans",
         json={"targets": ["10.0.0.1"]},
@@ -150,9 +152,11 @@ def test_self_audit_passes_with_secure_env(monkeypatch):
     monkeypatch.setenv("HEAVEN_DB_PASSWORD", "real-strong-db-password")
     monkeypatch.delenv("HEAVEN_DEBUG", raising=False)
 
-    for mod in list(sys.modules.keys()):
-        if mod.startswith("heaven"):
-            del sys.modules[mod]
+    # Rebuild the cached auth-manager singleton under this test's secure env
+    # instead of purging all heaven.* modules from sys.modules; the self-audit
+    # reads config (reset per-test by _isolate_data_dir) and the live env.
+    import heaven.security.auth as _auth
+    monkeypatch.setattr(_auth, "_auth_manager", None)
 
     from heaven.security.self_audit import SelfAuditor
     report = SelfAuditor().run_full_audit()

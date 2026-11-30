@@ -1,6 +1,6 @@
-"""HEAVEN — finding-mapped compliance frameworks.
+"""HEAVEN: finding-mapped compliance frameworks.
 
-A pen test does not, by itself, prove compliance — but the findings it produces
+A pen test does not, by itself, prove compliance, but the findings it produces
 map onto the *technical* controls of the major compliance regimes, and an
 operator or auditor wants that mapping laid out honestly: which controls this
 engagement produced evidence against, and which it did not observe.
@@ -9,19 +9,19 @@ This module is the single source of truth for that mapping. Each framework lists
 its controls (a remote/technical assessment can only speak to the technical
 ones; governance / physical / policy controls are listed so the matrix is honest,
 and simply show "Not observed"). A finding is bucketed onto a control by matching
-the finding's **semantic signals** — derived from its OWASP-2025 category, its
-CWE, and vuln_type/title keywords — against the tags each control covers. Nothing
+the finding's **semantic signals**, derived from its OWASP-2025 category, its
+CWE, and vuln_type/title keywords, against the tags each control covers. Nothing
 is fabricated: a control lights up only when a real finding carries a signal the
 control genuinely concerns.
 
 Frameworks:
-  hipaa      — HIPAA Security Rule (45 CFR §164.308/.312 technical safeguards)
-  uk_gdpr    — UK GDPR Article 32 (security of processing)
-  eu_gdpr    — EU GDPR Article 32 (security of processing)
-  pci_dss    — PCI DSS v4.0 (12 requirements)
-  iso_27001  — ISO/IEC 27001:2022 Annex A (technological controls)
-  soc2       — SOC 2 Trust Services Criteria (CC6/CC7/CC8)
-  nist_csf   — NIST CSF 2.0 (functions / categories)
+  hipaa, HIPAA Security Rule (45 CFR §164.308/.312 technical safeguards)
+  uk_gdpr, UK GDPR Article 32 (security of processing)
+  eu_gdpr, EU GDPR Article 32 (security of processing)
+  pci_dss, PCI DSS v4.0.1 (12 requirements)
+  iso_27001, ISO/IEC 27001:2022 Annex A (technological controls)
+  soc2, SOC 2 Trust Services Criteria (CC6/CC7/CC8)
+  nist_csf, NIST CSF 2.0 (functions / categories)
 
 Kept dependency-free (stdlib only) so both the report generators and the API can
 import it without a cycle. Reuses ``frameworks.owasp_2025_id`` for the OWASP
@@ -121,7 +121,7 @@ def finding_signals(finding: dict[str, Any]) -> set[str]:
     """The set of technical concern-tags a finding carries.
 
     Derived from (in order, all merged): its OWASP-2025 category, its CWE, and
-    keyword matches on vuln_type/type/title. Empty when nothing recognisable —
+    keyword matches on vuln_type/type/title. Empty when nothing recognisable,
     that finding then buckets to no control (honest, not forced).
     """
     tags: set[str] = set()
@@ -142,7 +142,7 @@ def finding_signals(finding: dict[str, Any]) -> set[str]:
         if any(k in hay for k in keys):
             tags.update(tgs)
 
-    # Transport encryption is a specialisation of crypto — imply the parent so a
+    # Transport encryption is a specialisation of crypto, imply the parent so a
     # crypto control still lights for a cleartext finding.
     if "transport_encryption" in tags:
         tags.add("crypto")
@@ -278,7 +278,7 @@ _PCI = ComplianceFramework(
         "Req 10": ("logging",),
         "Req 11": ("misconfig", "supply_chain"),
         # Req 5 (anti-malware), Req 9 (physical), Req 12 (policy) can't be
-        # evidenced by an external technical scan — listed, naturally unobserved.
+        # evidenced by an external technical scan, listed, naturally unobserved.
     },
 )
 
@@ -363,7 +363,7 @@ _CSF = ComplianceFramework(
 
 _CYBER_ESSENTIALS = ComplianceFramework(
     id="cyber_essentials", title="Cyber Essentials",
-    subtitle="NCSC: five technical controls",
+    subtitle="NCSC v3.3 Danzell: five technical controls",
     reference="https://www.ncsc.gov.uk/cyberessentials/overview",
     controls=(
         ("CE-1", "Firewalls & internet gateways"),
@@ -377,14 +377,14 @@ _CYBER_ESSENTIALS = ComplianceFramework(
         "CE-2": ("misconfig",),
         "CE-3": ("supply_chain",),
         "CE-4": ("access_control", "auth"),
-        # CE-5 (anti-malware) can't be evidenced by an external technical scan —
+        # CE-5 (anti-malware) can't be evidenced by an external technical scan,
         # listed, naturally unobserved.
     },
 )
 
 _CYBER_ESSENTIALS_PLUS = ComplianceFramework(
     id="cyber_essentials_plus", title="Cyber Essentials Plus",
-    subtitle="NCSC: five controls, hands-on audit",
+    subtitle="NCSC v3.3 Danzell: five controls, hands-on audit",
     reference="https://www.ncsc.gov.uk/cyberessentials/overview",
     controls=(
         ("CE+ 1", "Firewalls & internet gateways"),
@@ -439,7 +439,7 @@ _CIS = ComplianceFramework(
         "CIS 13": ("logging",),
         "CIS 16": ("injection", "insecure_design", "integrity"),
         # CIS 10/11/14/15/17/18 are governance / process controls an external
-        # technical scan cannot evidence — listed, naturally unobserved.
+        # technical scan cannot evidence, listed, naturally unobserved.
     },
 )
 
@@ -512,8 +512,8 @@ def coverage_for(fw_id: str, findings: list[dict[str, Any]],
 
     Every control lists the DISTINCT findings that provide evidence of a gap
     against it (deduped by identity, worst-severity first). This is an honest
-    control-coverage view — a control is "Findings present" only when a real
-    finding carries a signal it concerns — **not** an attestation of compliance.
+    control-coverage view, a control is "Findings present" only when a real
+    finding carries a signal it concerns, **not** an attestation of compliance.
     """
     fw = get_framework(fw_id)
     if fw is None:

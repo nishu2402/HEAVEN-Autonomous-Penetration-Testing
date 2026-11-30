@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven init-db` command (PostgreSQL schema init)."""
+"""HEAVEN: `heaven init-db` command (PostgreSQL schema init)."""
 
 from __future__ import annotations
 

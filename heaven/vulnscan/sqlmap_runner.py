@@ -1,5 +1,5 @@
 """
-HEAVEN — sqlmap Integration
+HEAVEN: sqlmap Integration
 Runs sqlmap against confirmed SQLi candidates and parses results.
 Only invoked when a finding with vuln_type='sqli' and severity critical/high is confirmed.
 """

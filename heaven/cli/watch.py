@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven watch` continuous-monitoring loop."""
+"""HEAVEN: `heaven watch` continuous-monitoring loop."""
 
 from __future__ import annotations
 

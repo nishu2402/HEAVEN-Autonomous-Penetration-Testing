@@ -81,7 +81,7 @@ class TestBurpExport:
 
     def test_no_captured_response_emits_empty_not_fake_http_0(self):
         """A finding with no captured HTTP exchange must not get a fabricated
-        'HTTP/1.1 0' response (FP Audit 16) — same honesty rule as the main
+        'HTTP/1.1 0' response (FP Audit 16), same honesty rule as the main
         report. A real captured response is still rendered."""
         from heaven.devsecops.burp_export import export_burp_xml
         import xml.etree.ElementTree as ET

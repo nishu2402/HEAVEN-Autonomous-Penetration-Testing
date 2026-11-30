@@ -9,6 +9,304 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Six web and client-side detectors that close verified coverage gaps, each
+  confirmed before it is reported.** Informed by public bug-bounty methodology
+  (PayloadsAllTheThings), these classes had no detector in the codebase:
+  - **LLM prompt injection (OWASP LLM01).** The injection scanner feeds likely
+    LLM-backed parameters a canary that asks the model to join two random codes
+    with no separator. The joined string is absent from the payload (which carries
+    the codes space-separated) and from the benign baseline, so only a model that
+    obeyed the injected instruction can produce it; a reflecting endpoint never
+    matches (CWE-1427).
+  - **XSLT injection.** Confirmed by evaluating an arithmetic expression (the
+    product never appears in the payload) or by resolving
+    system-property('xsl:vendor') to a known processor name (CWE-91).
+  - **LaTeX injection.** Confirmed by a numexpr product (absent from the payload)
+    or a specific TeX compiler-error signature that is absent from the baseline. A
+    file read via \input is left to the inclusion scanner, which attributes it
+    correctly as LFI rather than LaTeX (CWE-94).
+  - **DOM clobbering.** The client-side auditor flags an undeclared named-access
+    global (window.X) that flows into a script/resource/HTML sink; it is
+    declaration-aware, so a declared or standard global never fires (CWE-79,
+    reported as potential).
+  - **XS-Leak oracle surface.** The misconfiguration scanner flags a stateful
+    (session-cookie) HTML page that is embeddable cross-origin and ships no
+    cross-origin isolation (COOP/CORP), the precondition for cross-site leak side
+    channels (CWE-200). Statefulness is recognized from the common framework
+    session cookies (PHPSESSID, JSESSIONID, ASP.NET_SessionId, connect.sid) as
+    well as generic session/auth names, so PHP, Java and ASP apps are not missed.
+  - **Google Web Toolkit fingerprint.** A definitive .nocache.js bootstrap marks a
+    GWT application, whose GWT-RPC endpoints and .gwt.rpc policy files expand the
+    back-end attack surface (CWE-200).
+  All six ride the existing web/API scan tasks with no new mode wiring, and each
+  carries full knowledge-base taxonomy (CWE/OWASP 2025/MITRE) plus CVSS v3.1 and
+  v4.0 vectors.
+- **Active confirmation of unauthenticated datastores, JDWP and rsync in the
+  network service-exposure analyzer.** The no-auth datastore finding (Redis,
+  Memcached, MongoDB, Elasticsearch, CouchDB) was inferred from an open port on a
+  public host, which over-reported an instance that actually requires
+  authentication and missed one on a non-standard port. HEAVEN now confirms it
+  with a strictly read-only protocol handshake: a server that answers with no
+  credentials is reported as proven unauthenticated access (Critical), one that
+  demands authentication is downgraded to a public-exposure High, and a port that
+  does not speak the protocol is dropped. Two new detectors join them, both
+  read-only: a **JDWP** (Java Debug Wire Protocol) handshake that confirms an
+  exposed Java debug channel, which is remote code execution by design, and an
+  **rsync** daemon anonymous module listing. None of the probes write, deploy or
+  run a command.
+- **MySQL/MariaDB default-credential check in the network service-exposure
+  analyzer.** The analyzer already confirmed PostgreSQL, Tomcat and VNC default
+  logins but had no MySQL equivalent, so a server with a blank-password root
+  account (the Metasploitable default, and a common real-world misconfiguration)
+  was a silent miss sitting right next to the PostgreSQL check that did fire.
+  HEAVEN now speaks the MySQL 4.1 handshake directly, with no new dependency, and
+  reports weak_db_credentials only when the server returns an OK packet for a
+  default credential; a password-protected server, or a non-MySQL service on the
+  port, returns nothing, so it cannot false-positive. The probe closes the socket
+  immediately after the authentication result and runs no query.
+- **SMB posture check (null session, signing, legacy SMBv1) in the network
+  service-exposure analyzer.** The SMB signing, SMBv1 and null-session checks only
+  ran in AD mode against a domain controller, so a plain Samba or Windows file
+  server scanned in NETWORK mode missed a textbook "null session allowed", "SMB
+  signing not required" and "SMBv1 enabled", the findings a human reports on day
+  one (and the ones the Metasploitable-2 ground truth already expected). HEAVEN
+  now confirms each on the wire through the existing impacket dependency, with no
+  new package: an anonymous bind that succeeds (plus the shares it can list), a
+  server that does not require message signing, and the legacy SMBv1 dialect
+  actually negotiated. Everything is read-only (an anonymous bind, a signing and
+  dialect read, and an anonymous share list; nothing is written, mounted or
+  executed), each finding is reported at host level once (so 139 and 445 do not
+  double-count and it dedups with the AD scanner), only a proven weakness is
+  reported so a hardened server stays silent, and EternalBlue (MS17-010) is cited
+  only when the host is Windows.
+- **ZooKeeper four-letter-word (4lw) exposure detector in the network
+  service-exposure analyzer.** A ZooKeeper client port whose 4lw admin interface
+  answers 'ruok' with 'imok' exposes unauthenticated diagnostic and admin commands
+  to anyone who can reach it. HEAVEN now confirms this read-only: the exact 'imok'
+  match means a non-ZooKeeper service cannot false-positive, and an 'envi' dump
+  (which leaks the server environment, and sometimes secrets in JVM system
+  properties) raises the finding from Medium to High. Only the read-only 'ruok' and
+  'envi' words are sent; no state-changing 4lw command is ever issued.
+- **X11 display-server access-control check in the network service-exposure
+  analyzer.** An X11 server on ports 6000-6005 with host-based access control
+  disabled ('xhost +', or an X server started with no authority file) accepts an
+  unauthenticated connection, so any client on the network can read keystrokes,
+  capture the screen and inject input. HEAVEN now confirms this read-only: it
+  sends the standard connection-setup handshake and raises the finding only when
+  the server replies Success. The echoed protocol-major-version must read back as
+  11, so a non-X11 service on the port cannot false-positive, and the handshake
+  opens no window, reads no input and injects nothing.
+- **GraphQL field-suggestion schema recovery in the API scanner.** When a GraphQL
+  endpoint has introspection disabled, many servers still leak the schema through
+  "Did you mean" hints in their validation errors. HEAVEN now walks the schema
+  field by field off those hints as a read-only fallback, reporting the recovered
+  field names as evidence. It fires only when introspection returned nothing (so it
+  never double-reports an already-dumped schema) and only on a genuine GraphQL
+  error carrying suggestions, so a non-GraphQL endpoint or a server with
+  suggestions disabled produces no finding.
+- **Search box in the header engagement switcher.** The switcher dropdown listed
+  every engagement with a sort control but no way to filter, so an operator
+  running many engagements had to scroll to find one. A search box now narrows
+  the list as you type, matching the engagement name and the client label,
+  case-insensitively; it clears each time the menu opens and shows a plain "no
+  engagements match" line when nothing fits. The filter runs on the client, so it
+  is instant and makes no extra server call.
+- **Advanced directory brute-forcing and parameter fuzzing with a real curated
+  wordlist.** The directory fuzzer carried a 510-path in-code list while its own
+  docstring claimed "3 000+", so it under-fuzzed every web target, and both
+  backends (the native async engine and ffuf) were capped at those same 510
+  paths, which wasted ffuf on a tiny list. HEAVEN now ships a curated high-signal
+  content-discovery list of over 4 300 real paths in
+  heaven/vulnscan/wordlists/content_discovery.txt (admin panels, .git/.svn, .env
+  and config permutations, backup and dump archives, API and Spring Boot Actuator
+  routes, cloud-metadata endpoints, CMS and framework files, VCS and secret
+  files). Both backends sweep this list, and the in-code high-value core is always
+  unioned in first so a time-budget truncation keeps the best paths (the effective
+  default is about 4 400 paths). An operator can point HEAVEN_WORDLIST at a bigger
+  SecLists file, or set it to 'auto' to autodetect a local SecLists install, and
+  HEAVEN_WORDLIST_MAX bounds a huge list so one host's sweep cannot run away. The
+  hidden-parameter miner gets the same treatment: a curated 400-plus parameter
+  list (identifiers, file/redirect/command/render sinks, debug switches) ships
+  alongside with a HEAVEN_PARAM_WORDLIST override. The existing false-positive
+  controls (soft-404/wildcard calibration, blanket-deny collapse, control-panel
+  filtering) and the two-canary parameter confirmation are unchanged, so the
+  larger lists widen coverage without inflating findings.
+- **SecLists installs as part of the one command, no separate clone.** The big
+  SecLists wordlists that HEAVEN_WORDLIST=auto sweeps used to be a manual `git
+  clone` the operator had to run themselves. They are now a runtime capability
+  like the Playwright browser bundle: `heaven install-tools` (and so
+  scripts/install.sh / install.ps1) provisions them with no extra step, into
+  ~/.seclists with no sudo. The download is lean (a sparse, blob-filtered clone
+  of just Discovery/Web-Content, falling back to a shallow clone on an older
+  git), bounded by HEAVEN_TOOL_INSTALL_TIMEOUT, idempotent (an existing SecLists,
+  including a Kali apt copy, is detected and never re-downloaded) and never
+  clobbers a directory it did not create. `heaven install-tools seclists` targets
+  just the wordlists, `heaven doctor` reports whether they are armed, and
+  HEAVEN_SKIP_SECLISTS=1 (or a core-only install) skips the download. The shipped
+  curated list stays the default, so scan behavior is unchanged until an operator
+  opts in with HEAVEN_WORDLIST=auto. The fuzzer and the installer now share one
+  set of probe paths (heaven/utils/seclists.py), so autodetect and provisioning
+  can never drift to different locations.
+
+### Changed
+
+- **AI auto failover now spans every provider you have a key for.** When the active
+  LLM provider hits its quota (429) or goes down, HEAVEN already paused and dropped
+  to a reachable local model. It now also tries every other cloud provider you have
+  configured, in turn, so a rate-limited free tier transfers straight to another
+  available model instead of standing down to the deterministic floor. A reachable
+  local model (Ollama) is tried first, then each keyed cloud provider on its own
+  default model (never inheriting a model id meant for the primary). The existing
+  `HEAVEN_LLM_AUTO_FALLBACK` switch governs the whole chain; set it off to keep the
+  gateway strictly single-provider. An explicit `HEAVEN_LLM_FALLBACK_PROVIDER` is
+  still honoured first.
+- **The local AI fallback now starts a stopped Ollama for you, so it works with no
+  manual step.** The auto cloud-to-local failover above only helped when the local
+  Ollama daemon happened to be running. If Ollama was installed with a model pulled
+  but its server was down (the common case after a reboot), a stalled cloud provider
+  still dropped to the deterministic floor while a capable local model sat idle. When
+  the fallback is needed and Ollama is installed but not answering, HEAVEN now starts
+  its server once, best effort and bounded, then uses the local model; it is a no-op
+  when the server is already up, and the same `HEAVEN_LLM_AUTO_FALLBACK` switch turns
+  the whole behavior off. Verified live: with the Ollama daemon stopped, a Gemini
+  gateway resolved the fallback to a local qwen2.5:7b in under a second and answered
+  from it.
+- **Git secret scanning now returns inside a time budget on a very large
+  repository.** The scanner walked every working-tree file and then the history
+  with no internal time bound, so a huge repository (a deep history, tens of
+  thousands of files) could run past the orchestrator's per-task budget and be cut
+  off mid-file with nothing recording that coverage was incomplete. The scan now
+  shares one time budget across its repositories (240s by default, tunable with
+  the HEAVEN_GITSECRETS_BUDGET env var and always held under the task cap): when
+  the budget runs out the walk stops and the result is flagged partial with a
+  coverage note. The bound only limits how much is read, never which lines qualify
+  as a secret, so the findings stay real and a cut-short scan is reported honestly
+  instead of reading as a clean result.
+- **The six new web and client-side detectors now light the methodology and
+  compliance coverage matrix and feed the MITRE ATT&CK mapper.** Their findings
+  (prompt / XSLT / LaTeX injection, DOM clobbering, GWT-RPC surface, XS-Leak
+  oracle) were emitted with full taxonomy, but their vuln_types were not mapped to
+  a detector module, so they lit no row on the Methodology or Compliance page. Each
+  now maps to the module that emits it, so a finding exercises exactly the WSTG and
+  control rows whose coverage cell already names that module. XSLT and LaTeX
+  injection (CWE-91 / CWE-94) also map to ATT&CK T1190 and T1059, so they appear in
+  the technique heatmap instead of going untracked.
+- **Cyber Essentials coverage names the current v3.3 "Danzell" question set.** The
+  requirements documents already pointed at NCSC v3.3; the standard selector and
+  the compliance registry now carry the Danzell question-set name that took effect
+  in April 2026.
+- **The external-tool installer now covers openSUSE / SLES (zypper) and Alpine
+  (apk).** `heaven install-tools`, `heaven doctor` and `scripts/install.sh` detected
+  apt, dnf, pacman and brew on Linux but not zypper or apk, so on those distributions
+  nmap and docker were reported as a manual install and the install hint named a
+  package manager the system does not have. The shared tool catalog now carries the
+  zypper and apk package names for nmap and docker and builds the matching
+  non-interactive command (`sudo zypper --non-interactive install ...`,
+  `sudo apk add ...`), and `scripts/install.sh` uses the same two managers when it
+  auto-installs Node.js for the web UI. Tools without a native package on those
+  distributions (sqlmap, semgrep) still install via pip, so no scanner is left
+  without a path.
+
+### Fixed
+
+- **Gemini AI features work again on the default free-tier setup, which had
+  begun returning a model-not-found error on every call.** The google-genai SDK
+  version 3 changed its Developer API client to default to API version v1, and
+  HEAVEN never pinned a version. The model ids HEAVEN runs on (the rolling
+  gemini-flash-latest and gemini-pro-latest aliases and the whole Gemini 2.5
+  family) are served only under v1beta, so generateContent returned 404 "not
+  found for API version v1" and every AI feature (recon parsing, remediation,
+  attack-plan, FP review, coverage grading) silently fell back to its non-LLM
+  path. The gateway now pins the Gemini client to v1beta, where those models
+  live, while still honoring an explicit GOOGLE_GENAI_API_VERSION when an
+  operator sets one. Verified live against the Gemini API: v1 lists 26
+  generateContent models without the aliases, v1beta lists 49 with them. Live
+  model discovery already queried v1beta, so only the call path was affected.
+- **The exported MITRE ATT&CK Navigator layer no longer advertises a stale
+  framework version.** The layer metadata pinned ATT&CK v14 and Navigator 4.9.1
+  (from 2023), so a layer opened in a current Navigator loaded against the wrong
+  release and warned. It now reports the current ATT&CK release (v20.1) and a
+  current Navigator version, with the layer format held at 4.5 (the current spec).
+  HEAVEN maps to stable technique IDs, so the scores are unchanged; only the
+  version metadata was corrected.
+- **A time-starved injection, anomaly or advanced-exploitation sweep now reports
+  its coverage as PARTIAL instead of letting a thin result read as a clean
+  target.** On a slow or rate-limited host (an emulated lab VM, a throttling
+  origin), the injection-discovery sweep and the anomaly and advanced-exploitation
+  probes can hit their wall-clock budgets before they finish testing every URL.
+  They already returned the findings gathered so far, but with no coverage signal,
+  so a scan that ran out of time on a vulnerable app showed zero injection
+  findings with no caveat, which reads as "no SQL injection or XSS here". Each of
+  the three now emits the same `budget_exhausted` signal the other fan-out
+  scanners use, with the count of URLs audited against the number requested, so
+  the report carries an explicit "coverage is PARTIAL" note and the remediation to
+  re-run with a longer timeout or a lower stealth level. The detectors and the
+  crawler form-extraction were already correct; only the honesty of a truncated
+  run changed.
+- **Time-based blind injection no longer false-positives on a target that slows
+  under the scan's own load.** The command-injection and SQL-injection time-based
+  probes confirm a hit by injecting a sleep and checking the response slows, then
+  doubling the sleep and checking it slows further. On a host whose latency climbs
+  as the scan's concurrent requests pile up, every probe runs slower than the last
+  by timing alone, which cleared both checks and reported injection on parameters
+  that never reach a shell or a query (a file-include router, a poll choice, a
+  form's submit button, each confirmed non-exploitable by an isolated retest where
+  the delay did not track the sleep). The confirmation now also requires each
+  measured delay to stay within a band of the injected sleep, so a real sleep
+  oracle, whose delay tracks the sleep, still confirms while load-induced drift is
+  rejected. The deterministic probe that matches returned command output is
+  unchanged, so a genuine injection that echoes its output is still reported.
+- **Command injection is now detected on a parameter whose value must stay
+  well-formed to reach the shell, and when the shell word-splits the command
+  output.** The output-based probe replaced the whole parameter value with a bare
+  metacharacter chain, so a sink that validates its input first (a revision
+  number, an IP, a filename) rejected the payload before it reached the shell.
+  TWiki's `rev` parameter, for one, runs the value through `rcs co` and only a
+  valid dotted revision followed by a backtick executes, so a bare `` `id` `` was
+  rejected as an invalid revision. The probe now also keeps the parameter's own
+  value and appends the chain, so the legitimate prefix survives. Separately, a
+  backtick injected into a shell argument that word-splits leaves only the first
+  field of the `id` output (`uid=N(name)`) in the reflected error; the detector
+  required an adjacent `gid=` and missed it, so it now keys on the `uid=N(name)`
+  field alone, with the no-payload baseline comparison still keeping a static
+  system-information page from false-positiving. Verified live against TWiki
+  4.1.2: the unauthenticated remote command execution (CVE-2004-1037) is now
+  reported, where before it was missed.
+- **UNION-based SQL injection no longer false-positives when a target echoes a
+  fragment of the payload rather than returning it as a row.** The detector
+  exfiltrates a unique marker through `UNION SELECT` and strips the reflected
+  payload before checking, so a verbatim echo cannot pass. Two reflection shapes
+  still slipped through: an app that tokenises the input and echoes a bare marker
+  (TWiki splits the `rev` value into a `co: RCS/<marker>` error, and it has no SQL
+  backend at all), and a verbose SQL error that echoes the payload with the marker
+  still wrapped in the quotes the probe injected (`... near 'marker'`), which is an
+  error-based injection mislabelled as UNION (the live Mutillidae user-info case).
+  The detector now requires the marker to survive as an UNQUOTED value, which drops
+  the quoted error echo, and for the remaining bare-fragment case re-sends the
+  payload with the `UNION` keyword broken so no query runs: a real row then
+  vanishes while a reflection stays and is suppressed. A genuine UNION on an app
+  that also shows verbose errors is kept, because the broken-keyword control echoes
+  the marker only in quoted form, which the same quoted-strip removes.
+- **The echo-marker command-injection probe no longer false-positives on a target
+  that reflects the marker rather than running `echo`.** The probe sends a unique
+  per-request marker through `; echo <marker>` and looks for it as standalone
+  output, stripping the reflected payload and any `echo <marker>` text first. An
+  app that reflects the value URL-encoded defeated the strip: TWiki emits the
+  `topic` value as `%20echo%20<marker>` in its page links, so the marker survived
+  the literal-space strip and read as command output on six pages, none of them a
+  shell sink. The probe now re-sends the payload with the `echo` command broken,
+  the same broken-token control applied to UNION above: genuine echo output
+  disappears while a reflected fragment remains and is suppressed. The `uid=`-based
+  probe, the strong and reflection-safe command-injection signal, is unchanged.
+- **The optional feature-pack install in `scripts/install.sh` no longer uses an
+  ambiguous array-style path expansion.** Each extra was installed with the path
+  written as `"$INSTALL_DIR[$extra]"`, which bash expands correctly but ShellCheck
+  flags as an error (SC1087) and some shells read as a subscript. It is now
+  `"${INSTALL_DIR}[$extra]"`, identical under bash and unambiguous, so the pack
+  install stays correct and the installer lints clean.
+
 ## [4.5.0]: 2026-11-16
 
 ### Added

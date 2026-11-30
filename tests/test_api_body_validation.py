@@ -2,7 +2,7 @@
 
 Nearly every POST handler reads its body with ``body = await request.json()``
 and then calls ``body.get(...)``. A well-formed body that is *not* a JSON object
-(``[1,2,3]``, ``"x"``, ``5``, ``true``) — or a literal ``null`` — made ``.get``
+(``[1,2,3]``, ``"x"``, ``5``, ``true``), or a literal ``null``, made ``.get``
 raise ``AttributeError`` into an uncaught 500 (request-body type confusion). All
 such handlers now route through :func:`heaven.api.server._json_object`, which
 returns ``{}`` for an absent / empty / malformed body and answers a non-object

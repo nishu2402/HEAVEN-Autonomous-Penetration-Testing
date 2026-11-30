@@ -2,12 +2,12 @@
 
 Live regression: on a host with an installed ffuf whose CLI dropped the
 ``-silent`` flag (ffuf 2.x), ``_run_ffuf`` aborted with "flag provided but not
-defined", wrote no output, and returned zero — while the working native async
+defined", wrote no output, and returned zero, while the working native async
 engine was skipped because ffuf was *present*. Net effect: directory brute-force
 found nothing on a target that plainly had discoverable paths.
 
 The fix: ``_run_ffuf`` returns ``None`` on any failure (missing binary, non-zero
-exit, unparseable output) — distinct from ``[]`` ("ran, found nothing") — and
+exit, unparseable output), distinct from ``[]`` ("ran, found nothing"), and
 ``fuzz`` falls back to the native engine for exactly those targets. HIT_CODES
 already spans the 200/300/403 bands the report cares about.
 """
@@ -53,7 +53,7 @@ async def test_ffuf_never_passes_the_removed_silent_flag(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_ffuf_failure_falls_back_to_native(monkeypatch):
-    """When ffuf can't run (returns None), fuzz must cover that target natively —
+    """When ffuf can't run (returns None), fuzz must cover that target natively,
     not report zero."""
     monkeypatch.setattr(DF.shutil, "which", lambda _b: "/usr/bin/ffuf")
 
@@ -128,7 +128,7 @@ def test_soft200_catchall_collapses_identical_200_bodies():
          "evidence": {"status_code": 200, "path": "/cpanel", "response_body": cp}},
         {"target": "https://h/controlpanel",
          "evidence": {"status_code": 200, "path": "/controlpanel", "response_body": cp}},
-        # A DISTINCT 200 body is its own resource — never collapsed.
+        # A DISTINCT 200 body is its own resource, never collapsed.
         {"target": "https://h/admin",
          "evidence": {"status_code": 200, "path": "/admin",
                       "response_body": "<html>Admin Login</html>"}},
@@ -170,7 +170,7 @@ def test_svn_301_redirect_not_inflated_to_medium():
     # Live regression (scanme.nmap.org): a bare /.svn that only 301-redirects (no
     # content served) was stored as MEDIUM because a flat 0.90 confidence stopped
     # the severity reconciler from capping the generic sensitive-file class CVSS.
-    # With status-aware confidence it stays INFO — an honest "path exists" note.
+    # With status-aware confidence it stays INFO, an honest "path exists" note.
     from heaven.devsecops.vuln_kb import canonical_severity
     finding = {
         "vuln_type": "sensitive_file",

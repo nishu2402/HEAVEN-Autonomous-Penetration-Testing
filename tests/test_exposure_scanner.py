@@ -1,9 +1,9 @@
-"""HEAVEN — exposed-file & secret discovery tests.
+"""HEAVEN: exposed-file & secret discovery tests.
 
 A local server exposes real artefacts (.git, .env, .DS_Store, a JS source map, a
 .bak source file); a second "soft-404" mode returns the SPA shell for every path.
 The scanner must find every genuine artefact and, critically, find NOTHING on the
-soft-404 server — content verification is what separates the two.
+soft-404 server, content verification is what separates the two.
 """
 
 from __future__ import annotations

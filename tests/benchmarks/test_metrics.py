@@ -1,5 +1,5 @@
 """
-Metrics-layer unit tests. Run in normal CI — no Docker required.
+Metrics-layer unit tests. Run in normal CI, no Docker required.
 
 These tests validate the matching predicate, the TP/FP/FN math, and the
 multi-run aggregation. If they pass, the benchmark numbers can be trusted;
@@ -51,14 +51,14 @@ class TestNormalizeCategory:
         assert normalize_category(raw) == expected
 
     def test_unknown_type_returns_lowercase(self) -> None:
-        # Unknown but harmless — return lower-cased input
+        # Unknown but harmless, return lower-cased input
         assert normalize_category("CustomThing") == "customthing"
 
     def test_empty_string_returns_empty(self) -> None:
         assert normalize_category("") == ""
 
     def test_split_on_underscore_fallback(self) -> None:
-        # Unknown compound name — first token wins if it's known
+        # Unknown compound name, first token wins if it's known
         assert normalize_category("sqli_someweirdvariant") == "sqli"
 
 
@@ -153,7 +153,7 @@ class TestMatches:
         assert matches(f, _gt(parameter="id")) is True
 
     def test_missing_finding_parameter_is_tolerated(self) -> None:
-        # Some scanners don't attribute findings to a specific param — we
+        # Some scanners don't attribute findings to a specific param, we
         # match anyway to avoid penalising them.
         f = Finding(url="http://x/vuln/?id=1", vuln_type="sqli", parameter="")
         assert matches(f, _gt(parameter="id")) is True
@@ -169,7 +169,7 @@ class TestMatches:
 
 
 # ═══════════════════════════════════════════
-# EVALUATE — synthetic findings vs. synthetic GT
+# EVALUATE, synthetic findings vs. synthetic GT
 # ═══════════════════════════════════════════
 
 
@@ -279,7 +279,7 @@ class TestEvaluate:
 
 
 # ═══════════════════════════════════════════
-# AGGREGATE — multi-run statistics
+# AGGREGATE, multi-run statistics
 # ═══════════════════════════════════════════
 
 
@@ -385,7 +385,7 @@ class TestNewClassesScoreAgainstDvwaGroundTruth:
     ``"cmdi"``. Those strings must (a) normalise to the canonical categories the
     DVWA ground-truth uses and (b) match the corresponding GT endpoints so they
     are scored as true positives. A future rename of any vuln_type would
-    silently zero-out these benchmark numbers — this test fails loudly first.
+    silently zero-out these benchmark numbers, this test fails loudly first.
     """
 
     _DVWA_GT = Path(__file__).parent / "ground_truth" / "dvwa.yaml"

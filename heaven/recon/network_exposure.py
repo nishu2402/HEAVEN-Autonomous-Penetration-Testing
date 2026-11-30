@@ -1,8 +1,8 @@
 """
-HEAVEN — Network Service Exposure Analyzer
+HEAVEN: Network Service Exposure Analyzer
 
 Turns the host / port / service inventory produced by network reconnaissance
-into real security findings for network devices and hosts — routers, switches,
+into real security findings for network devices and hosts, routers, switches,
 firewalls, servers, printers. Without this layer a scan of a Cisco router (or
 any appliance) produced only an inventory and *no findings*, because the web /
 auth / injection detectors only look at HTTP endpoints and the CVE mapper only
@@ -10,27 +10,38 @@ fires on a matched software version.
 
 What it flags (all grounded in the discovered attack surface, never fabricated):
 
-* **Cleartext / legacy management protocols** exposed — Telnet, FTP, the
+* **Cleartext / legacy management protocols** exposed, Telnet, FTP, the
   r-services (rlogin/rsh/rexec), TFTP, Finger. These transmit credentials and
   data in the clear; their mere exposure is the weakness.
 * **SNMP exposure**, plus an **active, strictly READ-ONLY default-community
   probe** (an SNMP v2c GET of the public ``sysDescr.0`` MIB value with the
   vendor-default communities ``public`` / ``private``). A finding is only raised
-  as *proven* when the device actually answers — the returned system descriptor
+  as *proven* when the device actually answers, the returned system descriptor
   is attached as evidence. Nothing is ever written to the device.
-* **High-risk appliance management planes** — Cisco Smart Install (TCP 4786),
-  IPMI/BMC (UDP 623) — which are routinely abused for remote config theft / RCE.
-* **World-exported NFS shares** — a read-only ``showmount -e`` style RPC dump.
+* **High-risk appliance management planes**, Cisco Smart Install (TCP 4786),
+  IPMI/BMC (UDP 623), which are routinely abused for remote config theft / RCE.
+* **World-exported NFS shares**, a read-only ``showmount -e`` style RPC dump.
   A filesystem exported to ``*`` is a direct access-control failure.
-* **Default / weak service credentials, proven by an authenticated handshake** —
+* **Default / weak service credentials, proven by an authenticated handshake**,
   Tomcat Manager (WAR-deploy RCE), PostgreSQL (DB takeover), and VNC (no-auth or
   default-password desktop takeover). Each tries only a tiny list of well-known
   vendor defaults, stops at the first hit, reports only a credential that
   actually authenticated, and tears the session down immediately.
+* **Unauthenticated datastores, JDWP, rsync, ZooKeeper and X11, confirmed
+  read-only.** Redis, Memcached, MongoDB, Elasticsearch and CouchDB are confirmed
+  by a protocol handshake that proves no-credential access (and downgrades an
+  auth-required instance from a blanket Critical to a public-exposure High), a
+  JDWP handshake confirms an exposed Java debug channel (remote code execution by
+  design), an rsync daemon's anonymous module list is read, a ZooKeeper
+  four-letter-word interface is confirmed with 'ruok'/'imok', and an X11 display
+  server with access control disabled is confirmed by its setup handshake
+  returning Success. None of these write a value, deploy anything, run a command,
+  open a window or read input.
 
 Severity discipline: an exposure detected from the port/service alone is rated
 by the protocol's inherent risk and marked as detected; the active checks (SNMP
-default community, IPMI RAKP, anonymous FTP, RDP-NLA, NFS export dump, and the
+default community, IPMI RAKP, anonymous FTP, RDP-NLA, NFS export dump, the
+datastore/JDWP/rsync/ZooKeeper handshakes, the X11 setup handshake, and the
 Tomcat / PostgreSQL / VNC default-credential probes) are only raised once
 *proven* by a live, attacker-favourable response.
 """
@@ -39,6 +50,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import hashlib
 import os
 import re
 import struct
@@ -141,7 +153,7 @@ _NOAUTH_DEFAULT_DB = frozenset({6379, 27017, 9200, 5984, 11211, 9042})
 _BACKDOOR_SHELL_TOKENS = ("bindshell", "backdoor", "root shell")
 # Strong, low-false-positive signals that a listener is handing out a shell with
 # no authentication: an advertised shell/backdoor, a leaked root uid, or a live
-# root shell prompt. Deliberately NOT a bare "#" or "/bin/sh" — those appear in
+# root shell prompt. Deliberately NOT a bare "#" or "/bin/sh", those appear in
 # too many benign banners (paths, help text).
 _SHELL_BANNER_RE = re.compile(
     r"(root\s*shell|bind\s*shell|back\s*door|uid=0\(root\)|"
@@ -152,7 +164,7 @@ _SHELL_BANNER_RE = re.compile(
 def _dangerous_service_findings(ip: str, host: dict) -> list[dict]:
     """Flag unauthenticated backdoor shells and RCE-by-design services from the
     per-port banner/service the scanner captured. Backdoors are dangerous on any
-    network, so — unlike ``database_exposed`` — these are not gated on a public
+    network, so, unlike ``database_exposed``, these are not gated on a public
     host."""
     out: list[dict] = []
     for p in host.get("open_ports", []):
@@ -185,7 +197,7 @@ def _dangerous_service_findings(ip: str, host: dict) -> list[dict]:
             out.append(f)
             continue
 
-        # 2) Distributed Ruby (dRuby / DRb) — deserialises and invokes methods on
+        # 2) Distributed Ruby (dRuby / DRb), deserialises and invokes methods on
         #    remote objects with no auth, so an exposed endpoint is RCE by design.
         if svc in ("drb", "druby") or "druby" in hay or " drb " in f" {hay} ":
             f = _finding(
@@ -201,7 +213,7 @@ def _dangerous_service_findings(ip: str, host: dict) -> list[dict]:
             out.append(f)
             continue
 
-        # 3) Java RMI registry — a well-known RCE surface: default configurations
+        # 3) Java RMI registry, a well-known RCE surface: default configurations
         #    permit remote class loading, and object endpoints are frequently
         #    vulnerable to deserialization attacks (ysoserial, BaRMIe).
         if (svc in ("java-rmi", "rmiregistry", "rmi")
@@ -218,6 +230,25 @@ def _dangerous_service_findings(ip: str, host: dict) -> list[dict]:
                 evidence={"port": port, "service": svc, "banner": banner[:200]})
             f["typical_cvss"] = 8.1
             out.append(f)
+            continue
+
+        # 4) JDWP (Java Debug Wire Protocol) named by the scanner. An exposed
+        #    debug channel is unauthenticated remote code execution by design;
+        #    the active handshake confirmation lives in analyze_network_exposure.
+        if svc == "jdwp" or "jdwp" in hay:
+            f = _finding(
+                f"{ip}:{port}", "dangerous_service_exposed", "critical",
+                f"Java Debug Wire Protocol (JDWP) Exposed (port {port})",
+                "A JDWP debug channel is reachable. JDWP lets any client invoke "
+                "methods and execute code in the target JVM with no "
+                "authentication, so an exposed debugger is remote code execution "
+                "by design. Remove the agentlib debug flag in production or bind "
+                "it to localhost only.",
+                confidence=0.75,
+                evidence={"port": port, "service": svc, "banner": banner[:200]})
+            f["typical_cvss"] = 9.8
+            out.append(f)
+            continue
     return out
 
 
@@ -225,13 +256,13 @@ def _is_public_host(host: str) -> bool:
     """True when *host* is a public / routable address (or a hostname, assumed
     internet-facing). Private, loopback, link-local and reserved IPs return False
     so internal-range (/24) scans don't raise "exposed to untrusted network"
-    database findings — internal DB reachability is expected, not a finding."""
+    database findings, internal DB reachability is expected, not a finding."""
     import ipaddress
     h = (host or "").split("%", 1)[0].strip()
     try:
         return ipaddress.ip_address(h).is_global
     except ValueError:
-        return bool(h)  # a hostname target — treat as internet-facing
+        return bool(h)  # a hostname target, treat as internet-facing
 
 
 SYS_DESCR_OID = bytes([0x2B, 6, 1, 2, 1, 1, 1, 0])  # 1.3.6.1.2.1.1.1.0
@@ -329,7 +360,7 @@ async def _snmp_probe(host: str, community: str, timeout: float = 2.5) -> Option
 def _snmp_getbulk_packet(community: str, request_id: int, oid: bytes,
                          max_repetitions: int = 50) -> bytes:
     """A single SNMP v2c GetBulkRequest over a broad subtree. Used only to
-    *measure* the reflected-response size — nothing is written to the device."""
+    *measure* the reflected-response size, nothing is written to the device."""
     version = _ber_int(1)                        # v2c
     comm = _tlv(0x04, community.encode())
     varbind = _tlv(0x30, _tlv(0x06, oid) + _tlv(0x05, b""))
@@ -341,7 +372,7 @@ def _snmp_getbulk_packet(community: str, request_id: int, oid: bytes,
     return _tlv(0x30, version + comm + pdu)
 
 
-# 1.3.6.1.2.1 (mib-2) — walking from here returns a large table on most agents.
+# 1.3.6.1.2.1 (mib-2), walking from here returns a large table on most agents.
 MIB2_OID = bytes([0x2B, 6, 1, 2, 1])
 
 
@@ -387,7 +418,7 @@ async def _ftp_anonymous_login(host: str, port: int = 21,
                                timeout: float = 4.0) -> Optional[bool]:
     """Attempt an anonymous FTP login (USER anonymous / PASS). Returns True if
     the server grants access (230), False if it refuses, None if unreachable.
-    Strictly read-only: it authenticates and immediately QUITs — no listing,
+    Strictly read-only: it authenticates and immediately QUITs, no listing,
     no upload, no download."""
     reader = writer = None
     try:
@@ -449,7 +480,7 @@ async def _rdp_nla_not_required(host: str, port: int = 3389,
     try:
         reader, writer = await asyncio.wait_for(
             asyncio.open_connection(host, port), timeout)
-        # Request PROTOCOL_RDP (0) — plain standard RDP security only.
+        # Request PROTOCOL_RDP (0), plain standard RDP security only.
         writer.write(_rdp_neg_request(0x00000000))
         await writer.drain()
         data = await asyncio.wait_for(reader.readexactly(4), timeout)  # TPKT header
@@ -489,7 +520,7 @@ async def _rdp_nla_not_required(host: str, port: int = 3389,
 # ── IPMI 2.0 RAKP password-hash disclosure probe (CVE-2013-4786, read-only) ──
 def _rmcp_plus(payload_type: int, payload: bytes) -> bytes:
     """Wrap a payload in an RMCP+ (IPMI 2.0) session envelope with a null
-    (pre-session) session id/sequence — the form used before authentication."""
+    (pre-session) session id/sequence, the form used before authentication."""
     rmcp = bytes([0x06, 0x00, 0xFF, 0x07])           # RMCP header, class=IPMI
     auth_type = 0x06                                  # RMCP+ format
     session_id = b"\x00\x00\x00\x00"
@@ -527,7 +558,7 @@ async def _ipmi_rakp_hashdump(host: str, port: int = 623,
     """Perform the IPMI 2.0 RMCP+ Open-Session + RAKP-1 exchange. If the BMC
     returns a RAKP-2 message carrying a password-hash HMAC (CVE-2013-4786) it is
     captured as proof. Returns an evidence dict, or None if the host is not a
-    RAKP-speaking IPMI 2.0 BMC. Strictly read-only — no session is established
+    RAKP-speaking IPMI 2.0 BMC. Strictly read-only, no session is established
     and the hash is never cracked here."""
     loop = asyncio.get_running_loop()
 
@@ -593,13 +624,13 @@ async def _ipmi_rakp_hashdump(host: str, port: int = 623,
 
 # ── Active default-/weak-credential checks (authorized, bounded) ─────────────
 # These complete an authentication handshake to *prove* a service accepts a
-# vendor-default or trivially-guessable credential — the same class of check as
+# vendor-default or trivially-guessable credential, the same class of check as
 # the SNMP default-community and IPMI RAKP probes above, and the reason the
 # scanner exists (an authorized assessment). They are deliberately NOT
 # brute-force: each list is a handful of well-known defaults an unauthenticated
 # attacker would try first, every probe stops at the first hit, and only a
 # credential that actually authenticated is ever reported. On success the
-# session is torn down immediately — no command is run, no object deployed, no
+# session is torn down immediately, no command is run, no object deployed, no
 # framebuffer read. All are gated on ``active_probes`` so a stealthy profile
 # skips them.
 _TOMCAT_MANAGER_DEFAULT_CREDS: tuple[tuple[str, str], ...] = (
@@ -611,9 +642,13 @@ _POSTGRES_DEFAULT_CREDS: tuple[tuple[str, str], ...] = (
     ("postgres", "postgres"), ("postgres", ""), ("postgres", "password"),
     ("postgres", "admin"),
 )
+_MYSQL_DEFAULT_CREDS: tuple[tuple[str, str], ...] = (
+    ("root", ""), ("root", "root"), ("root", "toor"),
+    ("root", "password"), ("root", "mysql"), ("admin", "admin"),
+)
 _VNC_DEFAULT_PASSWORDS: tuple[str, ...] = ("password", "", "root", "admin", "vnc")
 
-# NFS group tokens that mean "any host on the network" — an export shared this
+# NFS group tokens that mean "any host on the network", an export shared this
 # widely is world-accessible.
 _NFS_WORLD_TOKENS = frozenset({"*", "", "(everyone)", "0.0.0.0/0", "::/0"})
 # Sensitive export roots that make a world-accessible NFS share critical rather
@@ -655,7 +690,7 @@ def _auth_unix(uid: int = 0, gid: int = 0, machine: bytes = b"heaven") -> bytes:
 def _rpc_record(prog: int, vers: int, proc: int, args: bytes = b"",
                 cred: bytes = _AUTH_NULL) -> bytes:
     """Build one ONC-RPC (RFC 1057) CALL, record-marked for TCP. ``cred`` is the
-    full credential+verifier blob — AUTH_NULL by default, AUTH_UNIX for the
+    full credential+verifier blob, AUTH_NULL by default, AUTH_UNIX for the
     MOUNT/NFS calls that demand a real identity."""
     xid = int.from_bytes(os.urandom(4), "big")
     body = struct.pack(">IIIIII", xid, 0, 2, prog, vers, proc) + cred + args
@@ -713,7 +748,7 @@ async def _nfs_exports(host: str, port: int = 111,
 
     Asks the portmapper (rpcbind, TCP 111) for the mountd port, then issues a
     single MOUNTPROC_EXPORT (procedure 5) call and parses the export list. This
-    is exactly the dump any unauthenticated client can request — nothing is
+    is exactly the dump any unauthenticated client can request, nothing is
     mounted and nothing is written. Returns a list of ``(dirpath, [allowed])``
     tuples (``allowed`` is the host/netgroup list the path is shared with), or
     None if the host is not a reachable NFS/mountd server."""
@@ -737,7 +772,7 @@ async def _nfs_exports(host: str, port: int = 111,
     if not mport:
         return None
 
-    # MOUNTPROC_EXPORT (proc 5) on a fresh connection per version — a version the
+    # MOUNTPROC_EXPORT (proc 5) on a fresh connection per version, a version the
     # daemon does not speak answers with PROG_MISMATCH and may drop the socket,
     # so we never reuse a connection across attempts.
     res = None
@@ -781,7 +816,7 @@ async def _nfs_exports(host: str, port: int = 111,
 
 # ── NFS anonymous write-access probe (read-only NFSv3 ACCESS) ────────────────
 # MOUNTPROC_EXPORT reveals that a share is world-exported but not whether it is
-# read-only or read-write — that lives in the server's /etc/exports. NFSv3's
+# read-only or read-write, that lives in the server's /etc/exports. NFSv3's
 # ACCESS procedure closes the gap without touching data: it returns the rights
 # the server *would* grant. We mount the export for a file handle (MOUNT MNT),
 # issue one ACCESS call, then unmount (UMNT) to clear our rmtab entry. Nothing is
@@ -795,7 +830,7 @@ _NFS_ACCESS_EXTEND = 0x08
 
 async def _rpc_getport(host: str, prog: int, vers: int, proto: int,
                        timeout: float) -> int:
-    """portmap GETPORT — resolve the TCP(6)/UDP(17) port of an RPC program, or 0."""
+    """portmap GETPORT, resolve the TCP(6)/UDP(17) port of an RPC program, or 0."""
     reader = writer = None
     try:
         reader, writer = await asyncio.wait_for(
@@ -833,7 +868,7 @@ async def _open_reserved(host: str, port: int, timeout: float):
 
 async def _nfs_mnt(host: str, mount_port: int, dirpath: str,
                    timeout: float) -> Optional[bytes]:
-    """MOUNT MNT (v3) — return the NFS file handle for an export, or None."""
+    """MOUNT MNT (v3), return the NFS file handle for an export, or None."""
     reader = writer = None
     try:
         reader, writer = await _open_reserved(host, mount_port, timeout)
@@ -856,7 +891,7 @@ async def _nfs_mnt(host: str, mount_port: int, dirpath: str,
 
 async def _nfs_umnt(host: str, mount_port: int, dirpath: str,
                     timeout: float) -> None:
-    """MOUNT UMNT (v3) — best-effort removal of our rmtab entry after MNT."""
+    """MOUNT UMNT (v3), best-effort removal of our rmtab entry after MNT."""
     reader = writer = None
     try:
         reader, writer = await _open_reserved(host, mount_port, timeout)
@@ -930,7 +965,7 @@ async def _tomcat_manager_default_creds(host: str, port: int,
     Confirms first that the endpoint exists and demands HTTP Basic auth (a 401
     with a Basic challenge); a wrong password then also yields 401, so a 200 in
     response to a default pair is proof the credential authenticated. Only GETs
-    ``/manager/html`` — nothing is deployed, undeployed, started or stopped.
+    ``/manager/html``, nothing is deployed, undeployed, started or stopped.
     Returns the working credential + evidence, or None."""
     try:
         import aiohttp
@@ -987,7 +1022,7 @@ async def _cleartext_http_login_panel(host: str, port: int,
 
     Read-only: a single GET of ``http://host:port/`` with redirects NOT
     followed. Fires only on a 200 whose body carries a password input field (a
-    real login form delivered in the clear) — so a port that 301/302-redirects
+    real login form delivered in the clear), so a port that 301/302-redirects
     to its HTTPS twin (the common cPanel "always redirect to SSL" config) is
     never flagged, and neither is a non-login page. Returns evidence, or None."""
     try:
@@ -1064,6 +1099,107 @@ async def _postgres_default_creds(host: str, port: int = 5432,
     return None
 
 
+# ── MySQL read-only default-credential check (raw protocol, no client lib) ───
+# HEAVEN ships no MySQL client in its dependency set, so the 4.1 handshake is
+# spoken directly over asyncio, mirroring the raw VNC/SNMP probes. Every helper
+# below is pure except the socket I/O in _mysql_default_creds, so the wire format
+# is unit-tested on canned bytes. Read-only: the probe completes the auth
+# handshake only to learn accept vs. reject, then closes with no query run.
+_MYSQL_CLIENT_LONG_PASSWORD = 0x00000001
+_MYSQL_CLIENT_PROTOCOL_41 = 0x00000200
+_MYSQL_CLIENT_SECURE_CONNECTION = 0x00008000
+
+
+def _mysql_native_scramble(password: str, salt: bytes) -> bytes:
+    """mysql_native_password token: SHA1(pw) XOR SHA1(salt + SHA1(SHA1(pw))). An
+    empty password yields an empty token, which is the server's no-password path.
+    SHA-1 is mandated by the MySQL wire protocol here, not a HEAVEN security
+    choice, and this is a read-only auth probe."""
+    if not password:
+        return b""
+    pw = password.encode("utf-8", "replace")
+    h1 = hashlib.sha1(pw, usedforsecurity=False).digest()
+    h2 = hashlib.sha1(h1, usedforsecurity=False).digest()
+    h3 = hashlib.sha1(salt + h2, usedforsecurity=False).digest()
+    return bytes(a ^ b for a, b in zip(h1, h3))
+
+
+def _parse_mysql_greeting(payload: bytes) -> Optional[tuple[int, str, bytes]]:
+    """Parse a MySQL initial-handshake packet body into
+    (protocol_version, server_version, salt). Returns None when it is not a
+    protocol-10 greeting (an ERR greeting, a TLS record or a non-MySQL service),
+    so a service that is not MySQL on the port can never false-positive."""
+    if len(payload) < 2 or payload[0] != 10:
+        return None
+    try:
+        end = payload.index(b"\x00", 1)
+    except ValueError:
+        return None
+    server_version = payload[1:end].decode("latin-1", "replace")
+    a = end + 1 + 4                           # auth-data part 1 start (after thread id)
+    auth1 = payload[a:a + 8]
+    salt = auth1
+    # 4.1 tail: filler(1) cap_low(2) charset(1) status(2) cap_high(2)
+    # auth_len(1) reserved(10) auth-data-part-2. auth_len sits 16 bytes past
+    # auth1, the second part 27 bytes past it.
+    if len(payload) > a + 27:
+        auth_len = payload[a + 16]
+        want = max(13, auth_len - 8) if auth_len else 13
+        salt = (auth1 + payload[a + 27:a + 27 + want]).rstrip(b"\x00")[:20]
+    return 10, server_version, salt
+
+
+def _build_mysql_handshake_response(user: str, password: str, salt: bytes,
+                                    seq: int) -> bytes:
+    """Build a HandshakeResponse41 packet. No CLIENT_CONNECT_WITH_DB is set, so
+    no default database is opened; the auth token is length-prefixed per
+    CLIENT_SECURE_CONNECTION."""
+    caps = (_MYSQL_CLIENT_PROTOCOL_41 | _MYSQL_CLIENT_SECURE_CONNECTION
+            | _MYSQL_CLIENT_LONG_PASSWORD)
+    token = _mysql_native_scramble(password, salt)
+    body = struct.pack("<II", caps, 16 * 1024 * 1024) + bytes([33]) + b"\x00" * 23
+    body += user.encode("utf-8", "replace") + b"\x00"
+    body += bytes([len(token)]) + token
+    return struct.pack("<I", len(body))[:3] + bytes([seq & 0xFF]) + body
+
+
+async def _read_mysql_packet(reader: asyncio.StreamReader, timeout: float) -> bytes:
+    head = await asyncio.wait_for(reader.readexactly(4), timeout)
+    ln = head[0] | (head[1] << 8) | (head[2] << 16)
+    return await asyncio.wait_for(reader.readexactly(ln), timeout)
+
+
+async def _mysql_default_creds(host: str, port: int = 3306,
+                               timeout: float = 6.0) -> Optional[dict]:
+    """Try a small set of MySQL defaults. An OK packet (first byte 0x00) proves
+    the credential; an ERR packet (0xFF, e.g. 1045 access-denied) rejects it.
+    Read-only: the socket is closed right after the auth result, no query run.
+    Returns the working credential + server version, or None."""
+    for user, pwd in _MYSQL_DEFAULT_CREDS:
+        reader = writer = None
+        try:
+            reader, writer = await asyncio.wait_for(
+                asyncio.open_connection(host, port), timeout)
+            parsed = _parse_mysql_greeting(await _read_mysql_packet(reader, timeout))
+            if parsed is None:
+                return None                   # not a MySQL protocol-10 greeting
+            _, server_version, salt = parsed
+            writer.write(_build_mysql_handshake_response(user, pwd, salt, 1))
+            await writer.drain()
+            resp = await _read_mysql_packet(reader, timeout)
+            if resp and resp[0] == 0x00:       # OK packet -> authenticated
+                return {"username": user, "password_used": pwd,
+                        "server_version": server_version}
+            # ERR / auth-switch / anything else -> rejected; reconnect for the next.
+        except Exception:                      # noqa: BLE001 - transport/parse issue
+            return None
+        finally:
+            if writer is not None:
+                with contextlib.suppress(Exception):
+                    writer.close()
+    return None
+
+
 # ── VNC weak-/no-authentication check (read-only RFB handshake) ──────────────
 def _vnc_des_response(password: str, challenge: bytes) -> bytes:
     """RFB "VNC Authentication" response: DES-ECB-encrypt the 16-byte challenge
@@ -1097,7 +1233,7 @@ async def _vnc_probe_once(host: str, port: int, password: Optional[str],
     security: returns ``"none"`` (no auth), ``"vncauth"`` (password required),
     ``"other"``, or None (not RFB). With a password it completes VNC-auth and
     returns True/False for accepted/rejected (None if unreachable/not VNC-auth).
-    Read-only: on success it stops right after the SecurityResult — no
+    Read-only: on success it stops right after the SecurityResult, no
     framebuffer request, no input events."""
     reader = writer = None
     try:
@@ -1185,6 +1321,498 @@ def _port_service_pairs(host: dict) -> list[tuple[int, str]]:
     return out
 
 
+# ── No-auth datastore / JDWP / rsync active confirmation (read-only) ──────────
+# Three detectors a real pentester reports on day one that the port-presence
+# inference cannot prove on its own. Each builds its request bytes and parses the
+# reply with a PURE function (unit-tested on canned bytes, exactly like the
+# SNMP/IPMI/VNC byte helpers); a thin async wrapper does the socket I/O. Every
+# probe is strictly READ-ONLY: it identifies the service and whether it answers
+# without credentials, and never writes, deploys or runs a command.
+
+# Engines that are actively confirmed by a protocol handshake (canonical port ->
+# label, kind). Cassandra (9042) is intentionally left to the passive inference:
+# modern builds require auth and its CQL binary handshake has no cheap no-auth
+# probe.
+_ACTIVE_DB_PROBES: dict[int, tuple[str, str]] = {
+    6379:  ("Redis", "redis"),
+    11211: ("Memcached", "memcached"),
+    27017: ("MongoDB", "mongodb"),
+    9200:  ("Elasticsearch", "elasticsearch"),
+    5984:  ("CouchDB", "couchdb"),
+}
+
+
+def _noauth_engine_for(port: int, svc: str) -> Optional[tuple[str, str]]:
+    """Return ``(label, kind)`` when ``port``/``svc`` is an actively-probeable
+    no-auth datastore, else ``None``. Matches the canonical port, or a
+    non-standard port by the exact nmap service token in ``_DATABASE_PORTS``."""
+    hit = _ACTIVE_DB_PROBES.get(port)
+    if hit:
+        return hit
+    s = (svc or "").lower()
+    if not s:
+        return None
+    for cport, labelled in _ACTIVE_DB_PROBES.items():
+        if s in _DATABASE_PORTS.get(cport, ("", ()))[1]:
+            return labelled
+    return None
+
+
+# -- Redis (RESP) -------------------------------------------------------------
+def _redis_probe_bytes() -> bytes:
+    """Inline RESP commands: PING (liveness) then INFO server (banner). The
+    inline form needs no array framing and every Redis version accepts it."""
+    return b"PING\r\nINFO server\r\n"
+
+
+def _parse_redis_reply(data: bytes) -> str:
+    """Classify a Redis reply: ``"auth"`` (password required), ``"unauth"``
+    (answered with no credentials), or ``"unknown"`` (not a Redis reply)."""
+    if not data:
+        return "unknown"
+    low = data.lower()
+    if (b"noauth" in low or b"wrongpass" in low
+            or b"authentication required" in low
+            or (data[:1] == b"-" and b"auth" in low)):
+        return "auth"
+    if data[:5] == b"+PONG" or b"redis_version" in low or b"# server" in low:
+        return "unauth"
+    return "unknown"
+
+
+# -- Memcached (text protocol) ------------------------------------------------
+def _memcached_probe_bytes() -> bytes:
+    return b"version\r\n"
+
+
+def _parse_memcached_reply(data: bytes) -> Optional[str]:
+    """Return the advertised version when the server speaks the (auth-less) text
+    protocol, else ``None``. Memcached's classic text protocol has no auth, so a
+    ``VERSION`` reply is itself proof of unauthenticated reachability."""
+    if data[:8] == b"VERSION ":
+        return data[8:].split(b"\r\n", 1)[0].decode("latin-1", "replace").strip()
+    return None
+
+
+# -- MongoDB (wire protocol, OP_MSG) ------------------------------------------
+def _bson_cstring(s: str) -> bytes:
+    return s.encode("utf-8") + b"\x00"
+
+
+def _mongo_listdatabases_msg(request_id: int = 1) -> bytes:
+    """A minimal OP_MSG carrying ``{listDatabases: 1, $db: "admin"}``.
+
+    ``listDatabases`` requires authentication on an auth-enabled server (reply
+    code 13 / "Unauthorized") but returns the database list on a server that runs
+    with no auth, so it is the classic no-auth confirmation command. OP_MSG is
+    supported by every MongoDB from 3.6 onward."""
+    admin = b"admin\x00"
+    elements = (
+        b"\x10" + _bson_cstring("listDatabases") + struct.pack("<i", 1)
+        + b"\x02" + _bson_cstring("$db") + struct.pack("<i", len(admin)) + admin
+    )
+    doc_body = elements + b"\x00"
+    doc = struct.pack("<i", len(doc_body) + 4) + doc_body
+    body = struct.pack("<I", 0) + b"\x00" + doc        # flagBits + section kind 0
+    header = struct.pack("<iiii", 16 + len(body), request_id, 0, 2013)  # OP_MSG
+    return header + body
+
+
+def _parse_mongo_reply(data: bytes) -> str:
+    """Classify a MongoDB reply to ``listDatabases``: ``"auth"`` (authentication
+    required), ``"unauth"`` (database list returned), or ``"unknown"``."""
+    if not data:
+        return "unknown"
+    low = data.lower()
+    if (b"unauthorized" in low or b"not authorized" in low
+            or b"requires authentication" in low
+            or b"authenticationfailed" in low):
+        return "auth"
+    ok_one = b"\x01ok\x00" + struct.pack("<d", 1.0)
+    if b"databases" in low or b"totalsize" in low or ok_one in data:
+        return "unauth"
+    return "unknown"
+
+
+# -- SMB posture (null session / signing / legacy SMBv1), read-only -----------
+# The signing/SMBv1/null-session checks in the AD scanner only run against a
+# domain controller in AD mode; a plain Samba or Windows file server scanned in
+# NETWORK mode never got them, so a textbook "null session allowed", "SMB
+# signing not required" or "SMBv1 enabled" was silently missed. This reuses
+# impacket (already a dependency for AD/lateral movement) to confirm each ON THE
+# WIRE. Everything is read-only: an anonymous bind, a signing/dialect read, and
+# an anonymous share LIST. Nothing is written, mounted or executed, and only a
+# PROVEN weakness is reported, so a hardened server produces no finding.
+_SMB_ADMIN_SHARES = frozenset({"ipc$", "admin$", "print$", "c$"})
+
+
+def _smb_posture_sync(host: str, port: int, timeout: float) -> Optional[dict]:
+    """Blocking impacket SMB posture read. Returns proven facts or None. Each
+    getter is guarded so a partial server response still yields what it can."""
+    try:
+        from impacket.smbconnection import SMBConnection
+    except Exception:
+        return None
+    try:
+        conn = SMBConnection(host, host, sess_port=port, timeout=timeout)
+    except Exception:
+        return None
+    out: dict = {"port": port}
+    try:
+        try:
+            conn.login("", "")            # anonymous / null session
+            out["null_session"] = True
+        except Exception:
+            out["null_session"] = False
+        for key, fn in (("signing_required", "isSigningRequired"),
+                        ("server_os", "getServerOS"),
+                        ("server_name", "getServerName")):
+            try:
+                out[key] = getattr(conn, fn)()
+            except Exception:
+                logger.debug("SMB getter %s failed", fn, exc_info=True)
+        try:
+            dialect = conn.getDialect()
+            out["dialect"] = dialect
+            # impacket's SMB1 dialect is 0x0001 / the "NT LM 0.12" string; every
+            # SMB2/3 dialect is an int >= 0x0202. Only SMB1 is the legacy risk.
+            out["smbv1"] = (dialect == 0x0001
+                            or (isinstance(dialect, str) and "0.12" in dialect))
+        except Exception:
+            out["smbv1"] = None
+        if out.get("null_session"):
+            try:
+                names = [str(s["shi1_netname"][:-1]) for s in conn.listShares()]
+                out["shares"] = [s for s in names if s]
+            except Exception:
+                out["shares"] = None
+    finally:
+        with contextlib.suppress(Exception):
+            conn.close()
+    return out
+
+
+async def _smb_posture(host: str, ports: list[int],
+                       timeout: float = 18.0) -> Optional[dict]:
+    """Assess SMB posture on the first SMB port that answers (445 preferred,
+    then 139). Returns a dict of proven facts, or None if impacket is
+    unavailable or no SMB port answers. The blocking client runs in a worker
+    thread so the event loop never stalls."""
+    order = ([p for p in (445, 139) if p in ports]
+             + [p for p in ports if p not in (445, 139)])
+    loop = asyncio.get_running_loop()
+    for port in order:
+        try:
+            out = await asyncio.wait_for(
+                loop.run_in_executor(None, _smb_posture_sync, host, port, 8.0),
+                timeout=timeout)
+        except Exception:
+            out = None
+        if out is not None:
+            return out
+    return None
+
+
+# -- JDWP (Java Debug Wire Protocol) ------------------------------------------
+_JDWP_HANDSHAKE = b"JDWP-Handshake"
+# Candidate JDWP ports to actively handshake when nmap did not already name the
+# service: the common agentlib / debug ports. The handshake is self-validating,
+# so probing a non-JDWP port here is a no-op, never a false positive.
+_JDWP_CANDIDATE_PORTS = (8000, 8787, 5005, 9000, 8453)
+
+
+def _jdwp_handshake_bytes() -> bytes:
+    return _JDWP_HANDSHAKE
+
+
+def _is_jdwp_handshake(data: bytes) -> bool:
+    """A JDWP server echoes the 14-byte ``JDWP-Handshake`` greeting verbatim. The
+    echo alone proves an unauthenticated debug channel (RCE by design); the probe
+    never follows it with a command."""
+    return data[:len(_JDWP_HANDSHAKE)] == _JDWP_HANDSHAKE
+
+
+# -- rsync daemon -------------------------------------------------------------
+def _rsync_hello_bytes(version: str = "31.0") -> bytes:
+    return f"@RSYNCD: {version}\n".encode("ascii")
+
+
+def _parse_rsync_greeting(data: bytes) -> Optional[str]:
+    """Return the advertised protocol version from an ``@RSYNCD: <ver>`` daemon
+    greeting, else ``None`` (not an rsync daemon)."""
+    if data[:8] != b"@RSYNCD:":
+        return None
+    first = data.split(b"\n", 1)[0].decode("latin-1", "replace")
+    return first.split(":", 1)[1].strip()
+
+
+def _parse_rsync_modules(data: bytes) -> list[str]:
+    """Parse the module names a daemon returns after an empty module request.
+    Each module line is ``name<whitespace>comment``; control lines (``@RSYNCD:``
+    and ``@ERROR``) are skipped."""
+    mods: list[str] = []
+    for raw in data.decode("latin-1", "replace").splitlines():
+        line = raw.rstrip()
+        if not line or line.startswith("@"):
+            continue
+        name = line.split(None, 1)[0].strip()
+        if name and name not in mods:
+            mods.append(name)
+    return mods
+
+
+# -- Thin async socket wrappers (one connect, bounded, torn down at once) ------
+async def _probe_datastore(host: str, port: int, kind: str,
+                           timeout: float = 5.0) -> Optional[str]:
+    """Confirm whether a no-auth datastore answers without credentials. Returns
+    ``"unauth"``, ``"auth"`` or ``None`` (unreachable / not that engine)."""
+    if kind in ("elasticsearch", "couchdb"):
+        return await _probe_http_datastore(host, port, kind, timeout)
+    try:
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(host, port), timeout)
+    except (OSError, asyncio.TimeoutError):
+        return None
+    try:
+        if kind == "redis":
+            writer.write(_redis_probe_bytes())
+            await writer.drain()
+            data = await asyncio.wait_for(reader.read(2048), timeout)
+            res = _parse_redis_reply(data)
+            return res if res != "unknown" else None
+        if kind == "memcached":
+            writer.write(_memcached_probe_bytes())
+            await writer.drain()
+            data = await asyncio.wait_for(reader.read(512), timeout)
+            return "unauth" if _parse_memcached_reply(data) is not None else None
+        if kind == "mongodb":
+            writer.write(_mongo_listdatabases_msg())
+            await writer.drain()
+            data = await asyncio.wait_for(reader.read(4096), timeout)
+            res = _parse_mongo_reply(data)
+            return res if res != "unknown" else None
+    except (OSError, asyncio.TimeoutError):
+        return None
+    finally:
+        with contextlib.suppress(Exception):
+            writer.close()
+            await writer.wait_closed()
+    return None
+
+
+async def _probe_http_datastore(host: str, port: int, kind: str,
+                                timeout: float) -> Optional[str]:
+    """Elasticsearch / CouchDB are HTTP: a read-only GET of a data endpoint is
+    200 (+ the engine's JSON) when unauthenticated, 401/403 when secured. Returns
+    ``None`` when the port is not identifiable as that engine (so a fully-secured
+    instance that hides even its root produces no finding)."""
+    try:
+        import aiohttp
+    except ImportError:
+        return None
+    path = "/_cat/indices?format=json" if kind == "elasticsearch" else "/_all_dbs"
+    try:
+        async with aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=timeout)) as session:
+            async with session.get(f"http://{host}:{port}/") as r0:
+                prod = r0.headers.get("X-elastic-product", "").lower()
+                body0 = (await r0.text())[:600].lower()
+            if kind == "elasticsearch" and not (
+                    "you know, for search" in body0 or "cluster_name" in body0
+                    or "lucene_version" in body0 or "elasticsearch" in prod):
+                return None
+            if kind == "couchdb" and "couchdb" not in body0:
+                return None
+            async with session.get(f"http://{host}:{port}{path}") as r:
+                if r.status in (401, 403):
+                    return "auth"
+                if r.status == 200:
+                    return "unauth"
+    except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
+        return None
+    return None
+
+
+async def _probe_jdwp(host: str, port: int, timeout: float = 4.0) -> bool:
+    """Send the JDWP handshake and confirm the server echoes it. Read-only."""
+    try:
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(host, port), timeout)
+    except (OSError, asyncio.TimeoutError):
+        return False
+    try:
+        writer.write(_jdwp_handshake_bytes())
+        await writer.drain()
+        data = await asyncio.wait_for(reader.read(32), timeout)
+        return _is_jdwp_handshake(data)
+    except (OSError, asyncio.TimeoutError):
+        return False
+    finally:
+        with contextlib.suppress(Exception):
+            writer.close()
+            await writer.wait_closed()
+
+
+async def _probe_rsync(host: str, port: int = 873,
+                       timeout: float = 5.0) -> Optional[list[str]]:
+    """Read the rsync daemon greeting and list its modules anonymously. Returns
+    the module names (possibly empty) or ``None`` when the port is not an rsync
+    daemon. Read-only: it lists, it never transfers a file."""
+    try:
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(host, port), timeout)
+    except (OSError, asyncio.TimeoutError):
+        return None
+    try:
+        greeting = await asyncio.wait_for(reader.read(128), timeout)
+        version = _parse_rsync_greeting(greeting)
+        if version is None:
+            return None
+        # Echo the version, then an empty module name to request the list.
+        writer.write(_rsync_hello_bytes(version) + b"\n")
+        await writer.drain()
+        body = await asyncio.wait_for(reader.read(8192), timeout)
+        return _parse_rsync_modules(body)
+    except (OSError, asyncio.TimeoutError):
+        return None
+    finally:
+        with contextlib.suppress(Exception):
+            writer.close()
+            await writer.wait_closed()
+
+
+# ZooKeeper's four-letter-word (4lw) admin interface answers short read-only
+# diagnostic commands with no authentication unless the operator has pinned a
+# 4lw allowlist. "ruok" -> "imok" proves the interface is open; "envi" dumps the
+# JVM/OS environment (and sometimes secrets carried in system properties). Each
+# command needs its own short-lived connection because ZooKeeper closes the
+# socket after a single 4lw reply.
+_ZK_PORTS = (2181, 2182)
+_ZK_RUOK = b"ruok"
+_ZK_ENVI = b"envi"
+
+
+def _parse_zk_ruok(data: bytes) -> bool:
+    """True only for ZooKeeper's exact liveness reply, so a chatty unrelated
+    service on the port cannot be mistaken for an open 4lw interface."""
+    return data.strip() == b"imok"
+
+
+def _parse_zk_envi(data: bytes) -> list[str]:
+    """Parse a ZooKeeper 'envi' dump into its ``key=value`` lines. Empty unless
+    the reply is a genuine Environment dump, so nothing else matches."""
+    text = data.decode("latin-1", "replace")
+    if "Environment:" not in text:
+        return []
+    out: list[str] = []
+    for line in text.splitlines():
+        line = line.strip()
+        if "=" in line and not line.lower().startswith("environment"):
+            out.append(line)
+    return out[:20]
+
+
+async def _zk_4lw(host: str, port: int, cmd: bytes, timeout: float) -> bytes:
+    """Send one ZooKeeper four-letter word on a fresh connection and read the
+    reply. Read-only: only the diagnostic words ``ruok``/``envi`` are sent."""
+    try:
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(host, port), timeout)
+    except (OSError, asyncio.TimeoutError):
+        return b""
+    try:
+        writer.write(cmd)
+        await writer.drain()
+        return await asyncio.wait_for(reader.read(8192), timeout)
+    except (OSError, asyncio.TimeoutError):
+        return b""
+    finally:
+        with contextlib.suppress(Exception):
+            writer.close()
+            await writer.wait_closed()
+
+
+async def _probe_zookeeper(host: str, port: int = 2181,
+                           timeout: float = 4.0) -> Optional[dict]:
+    """Confirm an unauthenticated ZooKeeper 4lw interface. Returns the ``ruok``
+    liveness result and any ``envi`` dump, or ``None`` when the port is not an
+    open ZooKeeper 4lw interface. Strictly read-only: it never issues a 4lw word
+    that mutates state (no ``kill``/``stmk``/``crst``)."""
+    ruok = await _zk_4lw(host, port, _ZK_RUOK, timeout)
+    if not _parse_zk_ruok(ruok):
+        return None
+    envi = await _zk_4lw(host, port, _ZK_ENVI, timeout)
+    return {"ruok": True, "envi": _parse_zk_envi(envi)}
+
+
+# ── X11 display server access-control check (read-only setup handshake) ───────
+# An X11 display server (ports 6000-6005 map to displays :0-:5) that has
+# host-based access control disabled ("xhost +", an X server started without an
+# authority file, or a -nolisten misconfiguration) accepts a connection from any
+# network client with no authentication. A connected client can read every
+# keystroke (xspy), capture the screen (xwd) and inject synthetic input, so an
+# open display is a direct path to credential theft and session takeover. The
+# check sends only the standard X11 connection-setup request and classifies the
+# server's reply; it opens no window, reads no keys and injects nothing.
+_X11_PORTS = (6000, 6001, 6002, 6003, 6004, 6005)
+
+
+def _x11_connection_setup_bytes() -> bytes:
+    """The standard X11 connection-setup request with an empty authorization:
+    byte-order 'l' (little-endian), protocol 11.0, zero-length auth name/data.
+    Exactly 12 bytes, the minimum well-formed setup request."""
+    # B  byte-order (0x6C 'l')         x  unused
+    # H  protocol-major-version (11)   H  protocol-minor-version (0)
+    # H  auth-name length (0)          H  auth-data length (0)   xx trailing pad
+    return struct.pack("<BxHHHHxx", 0x6C, 11, 0, 0, 0)
+
+
+def _parse_x11_setup_reply(data: bytes) -> Optional[str]:
+    """Classify an X11 connection-setup reply.
+
+    Returns ``"granted"`` when the server accepted the unauthenticated
+    connection (Success), ``"auth-required"`` when it refused for lack of
+    authorization (Failed/Authenticate), or ``None`` when the reply is not a
+    genuine X11 setup response. The server echoes the protocol-major-version
+    from our request, so that field must read back as 11; an unrelated service
+    that happens to answer with a 0x01 first byte therefore cannot be mistaken
+    for an open display."""
+    if len(data) < 8:
+        return None
+    # The server replies in the byte order we asked for (little-endian).
+    major = struct.unpack("<H", data[2:4])[0]
+    if major != 11:
+        return None
+    status = data[0]
+    if status == 1:          # Success: the connection was accepted with no auth
+        return "granted"
+    if status in (0, 2):     # Failed / Authenticate: the server required auth
+        return "auth-required"
+    return None
+
+
+async def _probe_x11(host: str, port: int, timeout: float = 4.0) -> Optional[str]:
+    """Open one X11 connection, send the setup request and classify the reply.
+    Strictly read-only: it performs only the protocol handshake. Returns
+    ``"granted"`` / ``"auth-required"`` / ``None`` (not X11 or unreachable)."""
+    try:
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(host, port), timeout)
+    except (OSError, asyncio.TimeoutError):
+        return None
+    try:
+        writer.write(_x11_connection_setup_bytes())
+        await writer.drain()
+        data = await asyncio.wait_for(reader.read(64), timeout)
+    except (OSError, asyncio.TimeoutError):
+        return None
+    finally:
+        with contextlib.suppress(Exception):
+            writer.close()
+            await writer.wait_closed()
+    return _parse_x11_setup_reply(data)
+
+
 async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                                     active_probes: Optional[bool] = None,
                                     snmp_timeout: float = 2.5) -> dict:
@@ -1210,7 +1838,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
     snmp_hosts: list[str] = []
 
     # Perimeter-defence observations (firewall / IDS-IPS / tarpit) surfaced by the
-    # network scanner's adaptive pass. Informational — a firewall is good posture;
+    # network scanner's adaptive pass. Informational, a firewall is good posture;
     # the value is telling the operator WHY results may be thin and how HEAVEN
     # already tried to get through it (evasion re-probe). Empty when nothing was
     # detected, so a clean scan adds no noise.
@@ -1221,7 +1849,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
         logger.debug("perimeter-finding synthesis failed", exc_info=True)
 
     # Scan-completeness observation: if the deep scan hit its deadline with hosts
-    # still in flight, say so plainly — a partial port list must never look final.
+    # still in flight, say so plainly, a partial port list must never look final.
     try:
         from heaven.recon.firewall_detector import build_scan_completeness_findings
         findings.extend(build_scan_completeness_findings(net_data))
@@ -1230,7 +1858,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
 
     # NetBIOS node-status observations: name/workgroup/MAC disclosure over UDP/137,
     # AD domain-controller pointers, and the honest "Windows host, exact version
-    # undetermined — re-scan privileged for OS/EOL" note. All evidence-based and
+    # undetermined, re-scan privileged for OS/EOL" note. All evidence-based and
     # flagged as observations; empty when no host answered NBSTAT.
     try:
         from heaven.recon.netbios import build_netbios_findings
@@ -1258,7 +1886,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
             spec = _CLEARTEXT_PORTS.get(port)
             if not spec and svc:
                 # Match a non-canonical port by exact nmap service token (e.g.
-                # "telnet" on an alternate port). Exact match — never substring —
+                # "telnet" on an alternate port). Exact match, never substring,
                 # so an unrelated service name can't trip a cleartext finding.
                 for cand in _CLEARTEXT_PORTS.values():
                     if svc in cand[3]:
@@ -1271,7 +1899,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                 ev = {"port": port, "service": svc or label.lower(),
                       "protocol": label}
                 # An FTP that advertises AUTH TLS (FTPS) still accepts plaintext
-                # logins unless TLS is enforced, so it stays a finding — but the
+                # logins unless TLS is enforced, so it stays a finding, but the
                 # banner shows SSL/TLS support, so do not baldly assert the
                 # service is cleartext-only. Word it precisely and recommend
                 # enforcing TLS instead.
@@ -1296,7 +1924,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                     evidence=ev,
                 ))
 
-        # 1a) Backdoor shells & RCE-by-design services (any network — a backdoor
+        # 1a) Backdoor shells & RCE-by-design services (any network, a backdoor
         #     is not "expected" internal reachability the way a database is).
         findings.extend(_dangerous_service_findings(ip, host))
 
@@ -1312,16 +1940,25 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                 if not db_spec:
                     continue
                 label = db_spec[0]
+                # When active probes are on, the engines we can confirm by a
+                # protocol handshake are reported by the dedicated active block
+                # below (proven unauth -> Critical, auth-required -> High), which
+                # is both more precise and FP-safe, so skip the port-presence
+                # inference for them here. Cassandra and the auth-gated engines
+                # (MySQL/Postgres/MSSQL/Oracle) keep this inference. The passive
+                # path (active_probes off) is unchanged.
+                if active_probes and _noauth_engine_for(real_port, svc):
+                    continue
                 noauth = real_port in _NOAUTH_DEFAULT_DB
                 # A database reachable from an untrusted network is at least a
                 # High exposure. When the engine *defaults to no authentication*
                 # (Redis, Memcached, MongoDB, Elasticsearch, CouchDB, Cassandra),
-                # public exposure means unauthenticated read/write of ALL data —
+                # public exposure means unauthenticated read/write of ALL data,
                 # an unambiguous Critical. An auth-gated engine (MySQL/Postgres/
                 # MSSQL/Oracle) stays High: a serious pre-auth attack surface
                 # (credential brute-force, pre-auth CVEs) but not instant data
                 # loss. The per-finding ``typical_cvss`` pins the number so
-                # ``reconcile_severity`` keeps the label — a bare "critical" with
+                # ``reconcile_severity`` keeps the label, a bare "critical" with
                 # no score is otherwise realigned down to the class's 8.6 High band.
                 if noauth:
                     sev, base_cvss = "critical", 9.8
@@ -1385,7 +2022,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                 evidence={"port": port, "service": svc, "protocol": label},
             ))
 
-        # 2b) FTP — active, read-only anonymous-login test. An accepted anonymous
+        # 2b) FTP, active, read-only anonymous-login test. An accepted anonymous
         # login is a concrete access-control failure, not just cleartext exposure.
         ftp_ports = [p for p, s in pairs if p == 21 or s == "ftp"]
         if ftp_ports and active_probes:
@@ -1405,7 +2042,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                               "proven": True},
                 ))
 
-        # 2c) RDP — read-only NLA negotiation probe. A server that accepts standard
+        # 2c) RDP, read-only NLA negotiation probe. A server that accepts standard
         # RDP security is not enforcing Network Level Authentication, exposing it to
         # pre-auth MiTM and reducing brute-force cost.
         rdp_ports = [p for p, s in pairs if p == 3389 or "ms-wbt" in s or s == "rdp"]
@@ -1431,7 +2068,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                               "related_cve": "CVE-2019-0708 (BlueKeep, if unpatched)"},
                 ))
 
-        # 2d) NFS — read-only export enumeration (showmount -e). A share offered
+        # 2d) NFS, read-only export enumeration (showmount -e). A share offered
         # to "everyone" (*) is a direct access-control failure; the root/home/etc
         # filesystem exported world-wide is a classic full-host compromise path.
         nfs_present = any(
@@ -1504,7 +2141,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                     nfs_f["typical_cvss"] = cvss
                     findings.append(nfs_f)
 
-        # 2e) Apache Tomcat Manager — read-only default-credential check. Access to
+        # 2e) Apache Tomcat Manager, read-only default-credential check. Access to
         # the Manager app means arbitrary WAR deployment, i.e. remote code execution.
         tomcat_ports = sorted({
             p for p, s in pairs
@@ -1535,7 +2172,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                     findings.append(tc_f)
                     break
 
-        # 2f) PostgreSQL — read-only default-credential check. A superuser login
+        # 2f) PostgreSQL, read-only default-credential check. A superuser login
         # (postgres) means full data access and, on many builds, code execution.
         pg_ports = sorted({p for p, s in pairs
                            if p == 5432 or s in ("postgresql", "postgres")})
@@ -1564,7 +2201,41 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                     findings.append(pg_f)
                     break
 
-        # 2g) VNC — read-only remote-framebuffer auth check (no auth / default
+        # 2f-my) MySQL/MariaDB read-only default-credential check (raw 4.1
+        # handshake, no client library). A root/blank login (the Metasploitable
+        # default) or any accepted default grants full data access and often a
+        # path to code execution. Only an OK packet is reported, so a non-MySQL
+        # service or a password-protected server cannot false-positive.
+        my_ports = sorted({p for p, s in pairs
+                           if p == 3306 or s in ("mysql", "mariadb")})
+        if my_ports and active_probes:
+            for myport in my_ports:
+                hit = await _mysql_default_creds(ip, myport)
+                if hit:
+                    v = (f" (server {hit['server_version']})"
+                         if hit.get("server_version") else "")
+                    pwd_shown = hit["password_used"] or "(blank)"
+                    my_f = _finding(
+                        f"{ip}:{myport}", "weak_db_credentials", "critical",
+                        "MySQL Default Credentials",
+                        "The MySQL server accepted the default credential "
+                        f"'{hit['username']}:{pwd_shown}'{v}. This grants full "
+                        "access to the database and, for the root account, "
+                        "frequently a path to command execution on the host "
+                        "(writing files via SELECT ... INTO OUTFILE, or a "
+                        "user-defined function). Set a strong password for every "
+                        "account, remove anonymous and blank-password users, and "
+                        "firewall the port to the application tier.",
+                        confidence=0.97,
+                        evidence={"port": myport, "username": hit["username"],
+                                  "password": hit["password_used"],
+                                  "server_version": hit.get("server_version"),
+                                  "proven": True})
+                    my_f["typical_cvss"] = 9.8
+                    findings.append(my_f)
+                    break
+
+        # 2g) VNC, read-only remote-framebuffer auth check (no auth / default
         # password). VNC exposes the full interactive desktop, so either is a
         # complete takeover of the console session.
         vnc_ports = sorted({p for p, s in pairs
@@ -1606,11 +2277,287 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                 findings.append(vnc_f)
                 break
 
+        # 2g-smb) SMB posture (null session / signing / legacy SMBv1), read-only.
+        # The AD-mode SMB checks only run against a domain controller, so a plain
+        # Samba/Windows file server scanned in NETWORK mode missed a textbook
+        # "null session allowed / SMB signing not required / SMBv1 enabled".
+        # impacket (an existing dependency) confirms each on the wire; only a
+        # proven weakness is reported, and EternalBlue is cited only on Windows.
+        smb_ports = sorted({p for p, s in pairs
+                            if p in (139, 445)
+                            or s in ("netbios-ssn", "microsoft-ds", "smb", "samba")})
+        if smb_ports and active_probes:
+            smb = await _smb_posture(ip, smb_ports)
+            if smb:
+                # SMB posture is a host property (same answer on 139 and 445), so
+                # it is reported once at host level (no port) to match the AD
+                # scanner's SMB findings and dedup cleanly with them in a full scan.
+                sport = smb.get("port", smb_ports[0])
+                is_windows = "windows" in str(smb.get("server_os", "")).lower()
+                shares = smb.get("shares") or []
+                nondefault = [s for s in shares
+                              if s.lower() not in _SMB_ADMIN_SHARES]
+                if smb.get("null_session"):
+                    # Medium: an anonymous bind + share LIST is proven (recon aid);
+                    # anonymous file READ is not attempted, so severity is not
+                    # inflated past what the read-only probe actually proved.
+                    share_txt = (" and listed its shares anonymously "
+                                 f"({', '.join(shares[:12])})" if shares else "")
+                    nd_txt = (" The listing includes non-administrative shares "
+                              f"({', '.join(nondefault[:12])}), which anonymous "
+                              "clients may also be able to read." if nondefault else "")
+                    smb_f = _finding(
+                        ip, "smb_null_session", "medium",
+                        "SMB Null Session Allowed",
+                        "The host accepted an anonymous (null) SMB session with no "
+                        f"credentials{share_txt}.{nd_txt} This enables "
+                        "unauthenticated reconnaissance of users, shares and policy, "
+                        "and anonymous access to any share whose ACL permits it. "
+                        "Restrict anonymous access (Samba: 'restrict anonymous = 2' "
+                        "and 'map to guest = Never'; Windows: RestrictAnonymous / "
+                        "RestrictNullSessAccess) and firewall SMB to trusted hosts.",
+                        confidence=0.9,
+                        evidence={"port": sport, "null_session": True,
+                                  "shares": shares or None,
+                                  "non_default_shares": nondefault or None,
+                                  "server_name": smb.get("server_name"),
+                                  "proven": True})
+                    smb_f["typical_cvss"] = 5.3
+                    findings.append(smb_f)
+                if smb.get("signing_required") is False:
+                    sign_f = _finding(
+                        ip, "smb_signing_not_required", "medium",
+                        "SMB Signing Not Required",
+                        "The SMB server does not require message signing, so "
+                        "captured or coerced NTLM authentication can be relayed to "
+                        "it (e.g. ntlmrelayx). Require SMB signing (Samba: 'server "
+                        "signing = mandatory'; Windows: 'Microsoft network server: "
+                        "Digitally sign communications (always)') and reduce NTLM "
+                        "use where possible.",
+                        confidence=0.9,
+                        evidence={"port": sport, "smb_signing_required": False,
+                                  "proven": True})
+                    sign_f["typical_cvss"] = 5.9
+                    findings.append(sign_f)
+                if smb.get("smbv1") is True:
+                    extra = (" This dialect is also the one exploited by EternalBlue "
+                             "(MS17-010) on Windows." if is_windows else "")
+                    smb1_f = _finding(
+                        ip, "smbv1_enabled", "medium",
+                        "Legacy SMBv1 Dialect Enabled",
+                        "The host still negotiates SMBv1 (dialect 'NT LM 0.12'), a "
+                        "deprecated protocol with no modern integrity or encryption "
+                        "and known downgrade and denial-of-service weaknesses." +
+                        extra + " Disable SMBv1 and require SMBv2/3 (Samba: 'server "
+                        "min protocol = SMB2'; Windows: remove the SMB1 feature).",
+                        confidence=0.9,
+                        evidence={"port": sport, "smbv1_enabled": True,
+                                  "dialect": str(smb.get("dialect")),
+                                  "server_os": smb.get("server_os"),
+                                  "proven": True})
+                    smb1_f["typical_cvss"] = 5.3
+                    findings.append(smb1_f)
+
+        # 2h-db) No-auth datastore active confirmation (read-only). Supersedes
+        # the port-presence inference above for the engines we can confirm: an
+        # instance that answers with no credentials is reported as PROVEN (fixing
+        # the false negative), and one that demands authentication is downgraded
+        # from the inference's blanket Critical to High (fixing the false
+        # positive). A confirmed-unauth datastore is a finding on any network; an
+        # auth-required one is reported only when publicly exposed, matching the
+        # inference's internal-reachability stance.
+        if active_probes:
+            _seen_db: set[int] = set()
+            for real_port, svc in pairs:
+                if real_port in _seen_db:
+                    continue
+                engine = _noauth_engine_for(real_port, svc)
+                if not engine:
+                    continue
+                _seen_db.add(real_port)
+                label, kind = engine
+                db_outcome = await _probe_datastore(ip, real_port, kind)
+                if db_outcome == "unauth":
+                    db_f = _finding(
+                        f"{ip}:{real_port}", "database_exposed", "critical",
+                        f"Unauthenticated {label} Access (port {real_port})",
+                        f"A {label} service answered a read-only probe with no "
+                        "credentials, confirming unauthenticated read (and, for "
+                        "these engines, write) access to all of its data. Require "
+                        "authentication, bind it to localhost or a private "
+                        "management network, and firewall the port to the "
+                        "application tier only.",
+                        confidence=0.95,
+                        evidence={"port": real_port, "service": svc or label.lower(),
+                                  "product": label, "no_auth_by_default": True,
+                                  "unauth_confirmed": True, "proven": True})
+                    db_f["typical_cvss"] = 9.8
+                    findings.append(db_f)
+                elif db_outcome == "auth" and _is_public_host(ip):
+                    db_f = _finding(
+                        f"{ip}:{real_port}", "database_exposed", "high",
+                        f"Database Exposed to Untrusted Network: {label} "
+                        f"(port {real_port})",
+                        f"A {label} service is reachable on a public address. It "
+                        "required authentication for our read-only probe, so this "
+                        "is not confirmed unauthenticated access, but a public "
+                        "database port still invites credential brute-forcing and "
+                        "pre-auth CVE exploitation. Bind it to a private network "
+                        "and firewall the port to known hosts.",
+                        confidence=0.9,
+                        evidence={"port": real_port, "service": svc or label.lower(),
+                                  "product": label, "no_auth_by_default": True,
+                                  "auth_required": True, "public_exposure": True})
+                    db_f["typical_cvss"] = 8.6
+                    findings.append(db_f)
+                elif db_outcome is None and _is_public_host(ip):
+                    # Could not confirm the protocol (timeout / not that engine):
+                    # fall back to the honest port-presence inference on a public
+                    # host, exactly as the passive path would have reported it, so
+                    # a filtered-but-open engine is never silently dropped.
+                    db_f = _finding(
+                        f"{ip}:{real_port}", "database_exposed", "critical",
+                        f"Database Exposed to Untrusted Network: {label} "
+                        f"(port {real_port})",
+                        f"A {label} service is reachable on a public/routable "
+                        "address. Databases must never be directly exposed to "
+                        "untrusted networks: bind to localhost or a private "
+                        "management network, require authentication and TLS, and "
+                        "firewall the port to known application hosts only. This "
+                        "engine binds with no authentication by default, so "
+                        "exposure can mean direct unauthenticated read/write.",
+                        confidence=0.8,
+                        evidence={"port": real_port, "service": svc or label.lower(),
+                                  "product": label, "no_auth_by_default": True,
+                                  "public_exposure": True})
+                    db_f["typical_cvss"] = 9.8
+                    findings.append(db_f)
+
+        # 2h-jdwp) Java Debug Wire Protocol handshake (unauthenticated RCE by
+        # design). A completed handshake is definitive, so even probing a
+        # non-JDWP candidate port can only no-op, never false-positive.
+        if active_probes:
+            jdwp_ports = sorted({
+                p for p, s in pairs if "jdwp" in s or p in _JDWP_CANDIDATE_PORTS})
+            for jport in jdwp_ports[:8]:
+                if not await _probe_jdwp(ip, jport):
+                    continue
+                jf = _finding(
+                    f"{ip}:{jport}", "dangerous_service_exposed", "critical",
+                    f"Java Debug Wire Protocol (JDWP) Exposed (port {jport})",
+                    "The port completed the JDWP handshake, so a Java Debug Wire "
+                    "Protocol debug channel is reachable with no authentication. "
+                    "JDWP lets any client invoke methods and execute code in the "
+                    "target JVM, so an exposed debugger is remote code execution "
+                    "by design. Remove the agentlib debug flag in production or "
+                    "bind it to localhost only.",
+                    confidence=0.97,
+                    evidence={"port": jport, "service": "jdwp",
+                              "handshake": "JDWP-Handshake", "proven": True})
+                jf["typical_cvss"] = 9.8
+                findings.append(jf)
+
+        # 2h-rsync) rsync daemon anonymous module listing (read-only). The
+        # greeting confirms the daemon; the returned module list proves anonymous
+        # access to whatever those modules export.
+        if active_probes:
+            rsync_ports = sorted({p for p, s in pairs
+                                  if p == 873 or "rsync" in s})
+            for rport in rsync_ports[:4]:
+                mods = await _probe_rsync(ip, rport)
+                if mods is None:
+                    continue
+                sev = "high" if mods else "medium"
+                mod_txt = (", ".join(mods[:20]) if mods
+                           else "(daemon reachable, no anonymous modules listed)")
+                rf = _finding(
+                    f"{ip}:{rport}", "rsync_anonymous_access", sev,
+                    f"rsync Daemon Allows Anonymous Access (port {rport})",
+                    "An rsync daemon answered the protocol greeting and returned "
+                    f"its module list to an anonymous client: {mod_txt}. Anonymous "
+                    "rsync modules are readable (and, when 'read only = no', "
+                    "writable) by anyone who can reach the port, which commonly "
+                    "leaks backups, source trees and configuration. Require "
+                    "'auth users' with a secrets file, set 'read only = yes', and "
+                    "firewall the port to trusted hosts.",
+                    confidence=0.9,
+                    evidence={"port": rport, "modules": mods[:50],
+                              "module_count": len(mods), "proven": True})
+                rf["typical_cvss"] = 7.5 if mods else 5.3
+                findings.append(rf)
+
+        # 2h-zk) ZooKeeper four-letter-word (4lw) admin interface reachable with
+        # no authentication. "ruok" -> "imok" proves the interface is open; an
+        # "envi" dump proves it also leaks the server environment (and sometimes
+        # secrets carried in system properties). The exact "imok" match means a
+        # non-ZooKeeper service on the port cannot false-positive, and only
+        # read-only diagnostic words are ever sent.
+        if active_probes:
+            zk_ports = sorted({p for p, s in pairs
+                               if p in _ZK_PORTS or "zookeeper" in s})
+            for zport in zk_ports[:4]:
+                zk = await _probe_zookeeper(ip, zport)
+                if zk is None:
+                    continue
+                envi = zk.get("envi") or []
+                sev = "high" if envi else "medium"
+                detail = (f"It also answered 'envi', leaking {len(envi)} "
+                          "environment entries (JVM/OS properties, data dir and "
+                          "sometimes secrets)." if envi
+                          else "Only the 'ruok' liveness word was confirmed open.")
+                zf = _finding(
+                    f"{ip}:{zport}", "zookeeper_exposed", sev,
+                    f"ZooKeeper Admin Interface Exposed (port {zport})",
+                    "The ZooKeeper four-letter-word (4lw) admin interface answered "
+                    "'ruok' with 'imok', so its unauthenticated diagnostic/admin "
+                    f"commands are reachable by anyone who can reach the port. {detail} "
+                    "Pin the 4lw allowlist (4lw.commands.whitelist) to a minimal "
+                    "set, enable ZooKeeper authentication and ACLs, and firewall "
+                    "the client port to trusted hosts.",
+                    confidence=0.95,
+                    evidence={"port": zport, "ruok": True,
+                              "envi": envi[:20], "envi_count": len(envi),
+                              "proven": True})
+                zf["typical_cvss"] = 7.5 if envi else 5.3
+                findings.append(zf)
+
+        # 2h-x11) X11 display server with access control disabled. A Success reply
+        # to the connection-setup handshake proves the server accepts an
+        # unauthenticated client, which can keylog, screenshot and inject input.
+        # The echoed protocol-major-version gate (== 11) means only a real X11
+        # server can match, so probing a non-X11 service on 6000 only no-ops; the
+        # handshake opens no window and reads no input.
+        if active_probes:
+            x11_ports = sorted({p for p, s in pairs
+                                if p in _X11_PORTS or s == "x11" or "x11" in s})
+            for xport in x11_ports[:6]:
+                if await _probe_x11(ip, xport) != "granted":
+                    continue
+                display = xport - 6000
+                xf = _finding(
+                    f"{ip}:{xport}", "x11_access_control_disabled", "high",
+                    f"X11 Display Server Access Control Disabled (port {xport})",
+                    "The X11 display server on this port accepted an "
+                    "unauthenticated connection: the setup handshake returned "
+                    f"Success for display :{display}. With host-based access "
+                    "control disabled ('xhost +', or an X server started with no "
+                    "authority file), any client that can reach the port can read "
+                    "every keystroke, capture the screen and inject synthetic "
+                    "input, giving direct session takeover and credential theft. "
+                    "Re-enable access control ('xhost -' and remove 'xhost +' from "
+                    "startup), require MIT-MAGIC-COOKIE-1 authorization, and never "
+                    "expose the X11 ports (6000-6005) to an untrusted network.",
+                    confidence=0.95,
+                    evidence={"port": xport, "display": f":{display}",
+                              "access": "granted", "proven": True})
+                xf["typical_cvss"] = 8.2
+                findings.append(xf)
+
         # 2h) Cleartext HTTP login/admin panel (CWE-319). cPanel/WHM/Webmail
         # expose cleartext twins of their SSL panels (2082/2086/2095), and nmap
         # frequently fingerprints those non-standard ports as a random non-HTTP
         # service, so the web/auth crawlers (which key off an HTTP service or the
-        # standard 80/8080) never reach them — that is exactly how a cleartext
+        # standard 80/8080) never reach them, that is exactly how a cleartext
         # admin login slips through. Target that gap directly: candidates are
         # services nmap did name as a hosting panel plus the well-known cleartext
         # panel ports. Generic HTTP (80/8080) is intentionally left to the web
@@ -1618,7 +2565,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
         # The GET is the real gate: it fires only on a 200 login form served over
         # http:// (a port that redirects to HTTPS yields nothing), so a seeded
         # guess cannot become an FP. Distinct from the dir_fuzzer control-panel
-        # guard, which only drops path-discovery hits — this reports the insecure
+        # guard, which only drops path-discovery hits, this reports the insecure
         # cleartext delivery itself.
         if active_probes:
             panel_ports = sorted({
@@ -1650,7 +2597,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                               "form_action_scheme": panel.get("form_action_scheme"),
                               "proven": True}))
 
-        # 3) SNMP — exposure + active read-only default-community probe
+        # 3) SNMP, exposure + active read-only default-community probe
         snmp_ports = [p for p, s in pairs if p in (161,) or "snmp" in s]
         if snmp_ports:
             snmp_hosts.append(ip)
@@ -1678,7 +2625,7 @@ async def analyze_network_exposure(net_data: dict, *, active_snmp: bool = True,
                               "proven": True},
                 ))
                 # With a working community, measure the GETBULK amplification the
-                # device offers — a large reflected response makes it a usable
+                # device offers, a large reflected response makes it a usable
                 # SNMP reflection/amplification DDoS source. Read-only measurement.
                 amp = await _snmp_getbulk_amplification(ip, community,
                                                         timeout=snmp_timeout)

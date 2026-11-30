@@ -7,7 +7,7 @@ import { useToast } from "../components/Toast.jsx";
 const EMPTY_NEW = { name: "", client: "", sow: "", tester: "" };
 
 // The stored created_at is a raw ISO string with microseconds
-// (2026-08-19T09:36:46.689771+00:00) — machine output, not something to show an
+// (2026-08-19T09:36:46.689771+00:00), machine output, not something to show an
 // operator verbatim. Render it as a readable local date, and fall back to the
 // raw value only if it will not parse.
 function fmtWhen(iso) {

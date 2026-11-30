@@ -100,7 +100,7 @@ def _v4_base_score(vector: str) -> float:
 
 
 def base_score_from_vector(vector: str) -> float:
-    """Return the CVSS base score (0.0–10.0) for a vector string.
+    """Return the CVSS base score (0.0-10.0) for a vector string.
 
     Routes CVSS:4.0 vectors to the v4.0 scorer and everything else through the
     in-house v3.x formula. Returns ``0.0`` when the vector is missing the base
@@ -182,7 +182,7 @@ def _finding_float(finding: dict, keys: tuple[str, ...]) -> Optional[float]:
 
 
 def objective_base_score(finding: dict[str, Any]) -> float:
-    """Genuinely per-finding CVSS base score from *real* data — 0.0 if none.
+    """Genuinely per-finding CVSS base score from *real* data, 0.0 if none.
 
     This is the one authoritative resolver shared by the report, the UI/store
     and the ML feature extractor so a finding's CVSS is the same everywhere and
@@ -196,7 +196,7 @@ def objective_base_score(finding: dict[str, Any]) -> float:
     Because each vulnerability class carries its own curated vector, two
     different classes yield different scores (SQLi ≠ XSS ≠ missing-header),
     while the qualitative-label fallback (a flat constant) is deliberately *not*
-    used here — callers that need a last-resort number can add it themselves.
+    used here, callers that need a last-resort number can add it themselves.
     """
     # 1. a real, published base score (CVE / NVD / OSV ground truth).
     v = _finding_float(finding, ("cvss_base", "cvss_base_score", "cvss_score", "cvss"))
@@ -234,12 +234,12 @@ def objective_base_score(finding: dict[str, Any]) -> float:
 
 
 # ──────────────────────────────────────────────────────────────────────────
-# Contextual (Temporal + Environmental) scoring — genuinely per-finding.
+# Contextual (Temporal + Environmental) scoring, genuinely per-finding.
 #
 # The *base* score above is a property of the weakness class (CVSS's own
 # definition), so two findings of the same class share it. CVSS also defines
 # Temporal and Environmental metric groups whose whole purpose is to adjust the
-# base for a *specific* finding on a *specific* asset — this is the number
+# base for a *specific* finding on a *specific* asset, this is the number
 # Tenable/Qualys/Rapid7 surface as their per-asset score. HEAVEN already
 # collects the exact real signals those metrics require:
 #
@@ -469,7 +469,7 @@ def contextual_score(
     criticality: Optional[str] = None,
     exposure: Optional[str] = None,
 ) -> float:
-    """Genuinely per-finding CVSS **contextual** score (0.0–10.0), 1 d.p.
+    """Genuinely per-finding CVSS **contextual** score (0.0-10.0), 1 d.p.
 
     Starts from the finding's real base score (:func:`objective_base_score`) and
     adjusts it with the CVSS Temporal + Environmental metric groups, driven by
@@ -478,7 +478,7 @@ def contextual_score(
     Security Requirements (criticality) + Modified Attack Vector (exposure).
 
     Because those signals vary from finding to finding, the returned number is
-    genuinely dynamic — two findings of the *same class* differ when their
+    genuinely dynamic, two findings of the *same class* differ when their
     evidence differs. When a finding carries none of these signals the score
     degrades exactly to its base score (never a fabricated jitter). Returns
     ``0.0`` only when the base itself is unscoreable.
@@ -498,7 +498,7 @@ def contextual_score(
 
     e = _exploit_maturity_coeff(finding)
     rc = _report_confidence_coeff(finding)
-    rl = 1.0  # Remediation Level: "Not Defined" — no reliable per-finding signal.
+    rl = 1.0  # Remediation Level: "Not Defined", no reliable per-finding signal.
 
     # Environmental adjustment, expressed as a ratio derived from a faithful
     # CVSS v3.1 environmental recompute on the finding's anchor vector, so the
@@ -525,8 +525,8 @@ def contextual_score(
 #
 # A finding carries two views of its risk that a reader sees side by side: the
 # qualitative *severity* the detector assigned, and the numeric *CVSS base
-# score* resolved for its class. When these disagree — e.g. a "Low" badge next
-# to a CVSS of 8.1 — the report looks broken. This reconciler keeps the two in
+# score* resolved for its class. When these disagree, e.g. a "Low" badge next
+# to a CVSS of 8.1, the report looks broken. This reconciler keeps the two in
 # the same qualitative band, honestly and in one place, so no surface can drift.
 # ──────────────────────────────────────────────────────────────────────────
 
@@ -551,7 +551,7 @@ _UNCONFIRMED_MARKERS = (
 
 def is_unconfirmed_finding(finding: dict[str, Any]) -> bool:
     """True when the detector itself signals this is a weak / unconfirmed
-    detection — a heuristic 'indicator / possible / potential' finding, or a low
+    detection, a heuristic 'indicator / possible / potential' finding, or a low
     confidence (raw *or* calibrated) with no authoritative CVE backing it. These
     must not be scored as if the confirmed weakness class were proven present."""
     hay = " ".join(str(finding.get(k) or "") for k in ("vuln_type", "type", "title")).lower()
@@ -562,7 +562,7 @@ def is_unconfirmed_finding(finding: dict[str, Any]) -> bool:
     # A published CVE is authoritative for *impact* (HEAVEN scores severity =
     # impact-if-true); its *likelihood* is carried by the Confirmed/Potential
     # status and the shown confidence, never by capping the band. So a CVE-backed
-    # finding is never treated as unconfirmed here — a banner-matched Critical RCE
+    # finding is never treated as unconfirmed here, a banner-matched Critical RCE
     # stays "Critical (Potential)", it does not get demoted to a Low number.
     if has_cve:
         return False
@@ -572,8 +572,8 @@ def is_unconfirmed_finding(finding: dict[str, Any]) -> bool:
     # Second, independent weak-signal read: the additive ML calibrator
     # (``evidence.calibrated_confidence``, see vulnscan/calibration.py). When it
     # places a no-CVE finding in lead territory (sub-0.40 calibrated) even though
-    # the adjudicated ``confidence`` cleared the bar — e.g. a fuzzing anomaly or a
-    # version-banner class finding the calibrator rates ~0.3 — the hot class band
+    # the adjudicated ``confidence`` cleared the bar, e.g. a fuzzing anomaly or a
+    # version-banner class finding the calibrator rates ~0.3, the hot class band
     # over-claims. Treat it as unconfirmed so the CVSS number is pulled to the
     # detector's own band and the finding reads Potential, not Confirmed. The
     # calibrator lifts a validated PoC well above 0.40, so this never touches
@@ -585,7 +585,7 @@ def is_unconfirmed_finding(finding: dict[str, Any]) -> bool:
 
 def _has_published_score(finding: dict[str, Any]) -> bool:
     """Whether the finding carries a real, published base score (CVE / NVD /
-    OSV) — the authoritative number that should drive the severity band."""
+    OSV), the authoritative number that should drive the severity band."""
     return _finding_float(
         finding, ("cvss_base", "cvss_base_score", "cvss_score", "cvss")
     ) is not None
@@ -594,13 +594,13 @@ def _has_published_score(finding: dict[str, Any]) -> bool:
 def cvss_badge_version() -> str:
     """Which CVSS version drives the severity badge.
 
-    Default ``"3.1"`` — HEAVEN's calibrated band. FIRST's v4.0 rescoring runs hot
+    Default ``"3.1"``, HEAVEN's calibrated band. FIRST's v4.0 rescoring runs hot
     at the low end for some low-impact classes (a bare verbose-error page can band
     Medium under v4.0 where v3.1 bands Low), so the badge stays on the calibrated
     v3.1 score by default and v4.0 is shown alongside as a labelled companion.
 
     Set ``HEAVEN_CVSS_BADGE_VERSION=4.0`` to badge on the raw CVSS v4.0 score
-    instead. This is a deliberate, single-switch operator choice — the whole
+    instead. This is a deliberate, single-switch operator choice, the whole
     product then bands on v4.0, and those low-impact classes will read hotter by
     the standard's design. Any value other than 4 / 4.0 is treated as 3.1.
     """
@@ -667,7 +667,7 @@ def reconcile_severity(finding: dict[str, Any]) -> dict[str, Any]:
         if label != score_band:
             # A finding proven present by active exploitation is ground truth: a
             # published base score may only RAISE its label, never demote it. A
-            # real exploit-to-root outranks a stale/pre-v3 CVSS — e.g. the Samba
+            # real exploit-to-root outranks a stale/pre-v3 CVSS, e.g. the Samba
             # usermap RCE (CVE-2007-2447) whose only published score is the CVSS
             # v2 6.0 (Medium) must not file a captured root shell as Medium.
             demote = _SEV_RANK.get(score_band, 0) < _SEV_RANK.get(label, 0)
@@ -677,7 +677,7 @@ def reconcile_severity(finding: dict[str, Any]) -> dict[str, Any]:
 
     # KB-estimate base on a confirmed finding. A finding still carrying a CVE id
     # but no resolvable published score might be a real Critical we can't score
-    # offline — so only *raise* it, never demote off an estimate. A finding with
+    # offline, so only *raise* it, never demote off an estimate. A finding with
     # NO CVE is a class / posture finding whose curated class base *is* its
     # authoritative severity, so align it in both directions.
     if label not in _SEV_RANK:
@@ -696,25 +696,25 @@ def reconcile_severity(finding: dict[str, Any]) -> dict[str, Any]:
 #
 # A professional penetration test separates what was *proven present* from what
 # is only *inferred*. HEAVEN carries this as a computed status (never a stored
-# column — resolved on read everywhere, one rule):
+# column, resolved on read everywhere, one rule):
 #
-#   • Confirmed — established by direct observation or active validation: a
+#   • Confirmed, established by direct observation or active validation: a
 #     missing security header actually seen in a live response, an open cleartext
 #     port, a payload that executed, an anonymous login that succeeded, a
 #     validator that returned "confirmed", or an authoritative version read from
 #     a dependency manifest (SCA).
-#   • Potential — inferred, not validated: a CVE mapped from a network service
-#     *version banner* (the backport problem — vendors patch without bumping the
+#   • Potential, inferred, not validated: a CVE mapped from a network service
+#     *version banner* (the backport problem, vendors patch without bumping the
 #     banner, so an unauthenticated banner match cannot confirm the flaw is
 #     present), or any heuristic "indicator / possible / potential" signal.
 #
-# Potential findings document real attack surface and stay fully in the report —
-# they are never suppressed — but they must NOT inflate the confirmed-risk
+# Potential findings document real attack surface and stay fully in the report,
+# they are never suppressed, but they must NOT inflate the confirmed-risk
 # headline (Overall Risk / the Critical count). Severity is orthogonal: a finding
-# can be "Critical (Potential)" — critical *if* present, not yet proven present.
+# can be "Critical (Potential)", critical *if* present, not yet proven present.
 
 # vuln_types that are inferred from a network *version banner* (or a zero-day
-# heuristic) rather than actively exploited — Potential until validated. SCA /
+# heuristic) rather than actively exploited, Potential until validated. SCA /
 # dependency matches (``vulnerable_dependency``, source ``osv``) are deliberately
 # excluded: their version is read authoritatively from a manifest, so the
 # vulnerable component genuinely *is* present (Confirmed-present).
@@ -730,15 +730,15 @@ _BANNER_INFERRED_SOURCES = ("inline_db", "nvd", "live", "circl", "cve_feed",
 
 
 def _is_actively_validated(finding: dict[str, Any]) -> bool:
-    """True when a finding was *proven* — a probe executed, a payload fired, an
-    access actually succeeded — rather than merely matched against a banner.
+    """True when a finding was *proven*, a probe executed, a payload fired, an
+    access actually succeeded, rather than merely matched against a banner.
 
     ``version_confirmed`` does **not** count: it only means a version string fell
     within a CVE's affected range, which is precisely the unauthenticated
     inference this module treats as Potential.
 
     The active-exploitation engine sets ``confirmed: True`` and stores the live
-    command output it captured in ``evidence.proof_output`` — it is the only
+    command output it captured in ``evidence.proof_output``, it is the only
     producer of either, and a banner match never carries them, so recognising
     them here is honest ground truth, not a loosening. ``proof_output`` also
     survives the DB round-trip (the top-level ``confirmed`` flag does not), so a
@@ -761,7 +761,7 @@ def is_confirmed_finding(finding: dict[str, Any]) -> bool:
     """Whether a finding was established by direct observation / active
     validation (**Confirmed**) rather than inferred from a network version banner
     or a heuristic indicator (**Potential**). See the module note above."""
-    # Active validation always wins — even over an "indicator"-worded title.
+    # Active validation always wins, even over an "indicator"-worded title.
     if _is_actively_validated(finding):
         return True
     # Heuristic / indicator / possible / low-confidence-no-CVE → not confirmed.
@@ -782,5 +782,5 @@ def is_confirmed_finding(finding: dict[str, Any]) -> bool:
 
 
 def confirmation_status(finding: dict[str, Any]) -> str:
-    """Canonical label — ``"Confirmed"`` or ``"Potential"`` — for a finding."""
+    """Canonical label, ``"Confirmed"`` or ``"Potential"``, for a finding."""
     return "Confirmed" if is_confirmed_finding(finding) else "Potential"

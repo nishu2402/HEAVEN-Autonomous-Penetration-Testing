@@ -1,5 +1,5 @@
 """
-HEAVEN — Report Aggregator & SARIF Export
+HEAVEN: Report Aggregator & SARIF Export
 Compiles scan findings into structured JSON and SARIF for GitHub integration.
 """
 
@@ -59,7 +59,7 @@ def export_sarif(scan_data: dict, output_path: Optional[str] = None) -> dict:
     Delegates to :func:`heaven.devsecops.ci_export.findings_to_sarif`, which
     emits correct ``artifactLocation`` URIs (the target), ``partialFingerprints``
     and a numeric ``security-severity``. Writes to ``output_path`` only when one
-    is given — passing no path returns the dict with no side effects (the earlier
+    is given, passing no path returns the dict with no side effects (the earlier
     default silently wrote a stray ``heaven-results.sarif`` into the CWD).
     """
     from heaven.devsecops.ci_export import findings_to_sarif
@@ -85,7 +85,7 @@ async def generate_report(scan_id: str = "", scan_data: Optional[dict[Any, Any]]
     
     # Write into the configured data dir so the writer stays consistent with the
     # API report-download reader (which resolves paths via get_config().data_dir)
-    # and honours HEAVEN_DATA_DIR. Defaults to CWD-relative "data" — unchanged.
+    # and honours HEAVEN_DATA_DIR. Defaults to CWD-relative "data", unchanged.
     try:
         from heaven.config import get_config
         base = Path(get_config().data_dir)

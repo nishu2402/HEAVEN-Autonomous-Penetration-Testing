@@ -1,14 +1,14 @@
-"""P0 — Web-exploitation-depth tests.
+"""P0, Web-exploitation-depth tests.
 
 Covers the round that closed real gaps in HEAVEN's web coverage:
 
-* taxonomy — the anomaly-probe categories that previously rendered with blank
+* taxonomy, the anomaly-probe categories that previously rendered with blank
   OWASP/MITRE/CVSS now resolve to a curated KB entry (no blank columns);
 * the new XPath-injection detector (error-based + boolean-differential, benign
   target stays silent);
 * the new WebSocket detector (cleartext ws:// + CSWSH, with the near-zero-FP
   guards: cookieless / origin-validated / third-party stay silent);
-* the Playwright XSS execution prover — authorization gate, graceful fallback
+* the Playwright XSS execution prover, authorization gate, graceful fallback
   when Playwright is absent, and (via a mock browser) that a fired dialog
   carrying the token is what turns a detected XSS into a proven one.
 

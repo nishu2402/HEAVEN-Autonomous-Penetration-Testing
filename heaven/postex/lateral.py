@@ -1,20 +1,20 @@
 """
-HEAVEN — Lateral movement primitives
+HEAVEN: Lateral movement primitives
 Once initial access is established, find out where else those credentials,
 SSH keys, or NT hashes get us. This module is admin-gated and never runs
 without an explicit `authorized=True` flag.
 
 Three vectors supported:
 
-  1. SSH key reuse        — Walk a list of hosts trying the operator's SSH
+  1. SSH key reuse, Walk a list of hosts trying the operator's SSH
                             private key. Reports every host that accepted it.
 
-  2. SMB / PsExec         — For windows targets, use impacket's psexec-style
+  2. SMB / PsExec, For windows targets, use impacket's psexec-style
                             execution to run a benign command (whoami) and
                             confirm code execution. Captures NT hash auth
                             (pass-the-hash) when supplied via the `nthash` arg.
 
-  3. Credential spray     — Re-uses CredentialValidator to fan out username/
+  3. Credential spray, Re-uses CredentialValidator to fan out username/
                             password pairs across discovered hosts on
                             ssh/smb/rdp/winrm. The output is a hop graph
                             (which host accepted which credential), feeding
@@ -23,7 +23,7 @@ Three vectors supported:
 Network safety:
   - All probes use connect-only or single-command-execution; no shell stays
     open.
-  - The benign command is `whoami` (Windows) or `id` (Linux) — operator-
+  - The benign command is `whoami` (Windows) or `id` (Linux), operator-
     auditable, no payload.
   - Concurrency is capped at 20 simultaneous connections to avoid alerting
     network monitoring.
@@ -44,7 +44,7 @@ except ImportError:
 from heaven.utils import ssh_safe  # drops crash-prone UMAC/Nettle MACs before connect
 
 try:
-    # impacket is optional — only needed for SMB / PsExec / pass-the-hash
+    # impacket is optional, only needed for SMB / PsExec / pass-the-hash
     from impacket.smbconnection import SMBConnection  # type: ignore[import-not-found]
     HAS_IMPACKET = True
 except ImportError:
@@ -177,7 +177,7 @@ class SSHKeyReuseScanner:
                                 summary.method_breakdown.get("ssh_key_reuse", 0) + 1
                             )
                 except (asyncssh.PermissionDenied, asyncssh.DisconnectError):  # type: ignore[attr-defined]
-                    pass  # most common — quiet to keep logs scannable
+                    pass  # most common, quiet to keep logs scannable
                 except OSError:
                     pass  # host unreachable
                 except Exception as e:

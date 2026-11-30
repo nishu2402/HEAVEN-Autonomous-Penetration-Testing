@@ -1,4 +1,4 @@
-"""HEAVEN — `sbom` CLI command: export a CycloneDX SBOM for an engagement.
+"""HEAVEN: `sbom` CLI command: export a CycloneDX SBOM for an engagement.
 
 Components come from the services HEAVEN discovered (product/version per open
 port); the SBOM's ``vulnerabilities`` section carries any CVE-bearing findings.

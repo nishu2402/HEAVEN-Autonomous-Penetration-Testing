@@ -1,4 +1,4 @@
-// HEAVEN — System Health page (the web-UI equivalent of `heaven doctor`)
+// HEAVEN: System Health page (the web-UI equivalent of `heaven doctor`)
 //
 // Answers the new operator's question "is it broken, or just missing a tool?"
 // at a glance: external tools (with install hints), optional integrations, which
@@ -70,7 +70,7 @@ export default function Health() {
         </p>
       </div>
 
-      {/* Next steps — the single most useful guidance for current state */}
+      {/* Next steps, the single most useful guidance for current state */}
       {Array.isArray(h.next_steps) && h.next_steps.length > 0 && (
         <Card title="Recommended next steps">
           <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.8 }}>
@@ -130,7 +130,7 @@ export default function Health() {
         </div>
       </Card>
 
-      {/* Runtime capabilities — optional feature-enablers that aren't PATH
+      {/* Runtime capabilities, optional feature-enablers that aren't PATH
           binaries (e.g. the Playwright browser bundle that arms the headless
           XSS execution proof). Shown so operators can see what's actually armed. */}
       {caps.length > 0 && (
@@ -162,7 +162,7 @@ export default function Health() {
         </Card>
       )}
 
-      {/* API keys & integrations — which are configured (links to Settings) */}
+      {/* API keys & integrations, which are configured (links to Settings) */}
       <Card title="API keys & integrations">
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 10 }}>
           {settings.map((g) => {
@@ -188,7 +188,7 @@ export default function Health() {
         </div>
       </Card>
 
-      {/* Agent Fleet — the default-on multi-agent engine and its intelligence tier */}
+      {/* Agent Fleet, the default-on multi-agent engine and its intelligence tier */}
       {fleet && (
         <Card title="Agent Fleet  ·  default-on multi-agent engine">
           <div style={{ display: "flex", flexWrap: "wrap", gap: 18, alignItems: "baseline" }}>

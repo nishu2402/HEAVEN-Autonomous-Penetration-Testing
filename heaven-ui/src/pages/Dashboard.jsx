@@ -11,7 +11,7 @@ import NavIcon from '../components/NavIcons.jsx'
 import { SCAN_MODES, ANALYSIS_TOOLS } from '../scanModes.js'
 
 // three.js + r3f + drei are heavy (~600 KB). Load them only when the dashboard
-// mounts, not in the app's first paint — keeps login/findings/etc. lightweight.
+// mounts, not in the app's first paint, keeps login/findings/etc. lightweight.
 const NetworkTopology3D = lazy(() => import('../components/NetworkTopology3D'))
 
 function TopologyFallback() {
@@ -23,7 +23,7 @@ function TopologyFallback() {
   )
 }
 
-// Bright literals for GRAPHIC fills (severity bars, glows) — vivid on both
+// Bright literals for GRAPHIC fills (severity bars, glows), vivid on both
 // themes. For TEXT/number colours use SEV_TOKEN instead: the theme tokens deepen
 // automatically in light mode so labels never wash out on white.
 const SEV = {
@@ -88,7 +88,7 @@ export default function Dashboard() {
   const [eng, setEng] = useState(null)
   const [dash, setDash] = useState(null)
   // The live terminal streams the scan that is ACTUALLY running (if any),
-  // derived from the scans list — not a stale localStorage pointer that older
+  // derived from the scans list, not a stale localStorage pointer that older
   // builds left behind and never cleared, which made the terminal falsely show
   // "CONNECTING" and open a log socket on every fresh open.
   const [liveScanId, setLiveScanId] = useState('')

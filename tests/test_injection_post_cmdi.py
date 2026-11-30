@@ -1,7 +1,7 @@
 """Regression: OS command injection through a **POST** form must be detected.
 
-DVWA's Command Injection page (``/vulnerabilities/exec/``) — like most real
-command-injection sinks — is a ``method="post"`` form whose ``ip`` field is
+DVWA's Command Injection page (``/vulnerabilities/exec/``), like most real
+command-injection sinks, is a ``method="post"`` form whose ``ip`` field is
 passed straight to ``shell_exec("ping -c 4 " + ip)``. A live authenticated scan
 of DVWA confirmed HEAVEN detects it, but the *default* test gate had no case
 exercising the POST path: the Docker-free native benchmark modelled the exec
@@ -13,10 +13,10 @@ Two independent guarantees:
 
 1. :func:`build_injection_targets` turns the crawler's POST ``input_vectors``
    for the exec form into a ``forms_by_url`` entry carrying the ``ip`` field, and
-   registers the action as a scan target — the wiring that hands the scanner a
+   registers the action as a scan target, the wiring that hands the scanner a
    POST form to fuzz.
 2. :class:`InjectionScanner` confirms the injection over POST via the ``uid=``
-   output signal (never on a benign baseline — the reflection-safe check), and
+   output signal (never on a benign baseline, the reflection-safe check), and
    attributes it to the ``ip`` parameter with ``method == "POST"``.
 """
 
@@ -70,7 +70,7 @@ def test_build_injection_targets_extracts_post_exec_form():
 
 def _fake_exec_transport(monkeypatch):
     """Patch the scanner's HTTP helpers to emulate DVWA's exec-low endpoint:
-    ``shell_exec("ping -c 4 " + ip)`` — a chained ``id`` runs and prints uid=…,
+    ``shell_exec("ping -c 4 " + ip)``, a chained ``id`` runs and prints uid=…,
     anything else just pings. GETs return a benign page (no command sink)."""
 
     async def fake_post(session, url, data, headers=None, timeout=8.0):
@@ -103,7 +103,7 @@ def test_post_command_injection_is_detected(monkeypatch):
 
 
 def test_benign_post_form_yields_no_cmdi(monkeypatch):
-    """A POST form whose field never reaches a shell must NOT be flagged — the
+    """A POST form whose field never reaches a shell must NOT be flagged, the
     uid= signal only fires on genuine execution, never on the benign baseline."""
 
     async def fake_post(session, url, data, headers=None, timeout=8.0):

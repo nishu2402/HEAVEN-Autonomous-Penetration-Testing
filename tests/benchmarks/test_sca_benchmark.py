@@ -7,7 +7,7 @@ asserts:
 
   * recall over the curated must-find CVEs is 100% (the advisories are permanent,
     so this is stable), and
-  * the precision control holds — the patched half of the corpus reports NONE of
+  * the precision control holds, the patched half of the corpus reports NONE of
     the must-find CVEs (a fixed dependency is never flagged for the vuln it
     resolved).
 

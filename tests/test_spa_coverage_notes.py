@@ -3,7 +3,7 @@
 Live regression (OWASP Juice Shop, an Angular SPA): the scan returned a handful
 of shell-level findings and no warning, so the app looked 'clean' when really the
 client-rendered attack surface was never reached. The crawler produced an honest
-`coverage_notes` entry, but nothing consumed it — the orchestrator dropped it and
+`coverage_notes` entry, but nothing consumed it, the orchestrator dropped it and
 the operator never saw it. These tests pin the two halves of the fix:
 
   * the note itself is honest in both the no-browser and render-failed cases;
@@ -28,8 +28,8 @@ def test_gap_note_no_browser_is_actionable():
 def test_gap_note_render_failed_is_distinct_and_louder():
     note = _spa_render_gap_note("http://t/", ["Angular"], 0, 0, browser_failed=True)
     assert note["browser_failed"] is True
-    # The render-failed case is the dangerous one — the app looked reachable but
-    # was not — so the wording must say the render FAILED, not merely "no browser".
+    # The render-failed case is the dangerous one, the app looked reachable but
+    # was not, so the wording must say the render FAILED, not merely "no browser".
     assert "FAILED" in note["impact"]
     assert "UNDER-REPORTED" in note["impact"]
     assert note["remediation"]

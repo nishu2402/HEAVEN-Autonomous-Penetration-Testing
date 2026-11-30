@@ -1,16 +1,16 @@
-"""HEAVEN — post-exploitation session orchestration.
+"""HEAVEN: post-exploitation session orchestration.
 
 A :class:`PostExSession` represents one compromised host plus the credentials
 that got HEAVEN there. It runs the full post-exploitation playbook in order and
 returns a single, report-ready structure:
 
-  1. **Enumerate**    — :class:`~heaven.postex.enum_engine.LinuxEnumEngine`
+  1. **Enumerate**, :class:`~heaven.postex.enum_engine.LinuxEnumEngine`
                         (self-contained privesc discovery, MITRE-tagged).
-  2. **Loot**         — :class:`~heaven.postex.loot.LootHarvester`
+  2. **Loot**, :class:`~heaven.postex.loot.LootHarvester`
                         (reusable credentials feeding the lateral loop).
-  3. **Analyse (AI)** — optional LLM step that *ranks and explains* the escalation
+  3. **Analyse (AI)**, optional LLM step that *ranks and explains* the escalation
                         paths the deterministic engine already found and suggests
-                        pivot targets. The model never invents a finding — it
+                        pivot targets. The model never invents a finding, it
                         prioritises what the oracle proved, exactly like the
                         vuln-hypothesis agent. No LLM key → step is skipped.
 
@@ -81,7 +81,7 @@ class PostExReport:
     """Post-exploitation report.
 
     ``reusable_credentials`` (in-memory plaintext) is stored **outside** the
-    dataclass field list — set via the property/setter after construction.
+    dataclass field list, set via the property/setter after construction.
     This means ``dataclasses.asdict()``, ``dataclasses.fields()`` and the
     default ``__repr__`` cannot see it, so reflection-based serializers can
     never accidentally leak plaintext. Sanctioned serializers: :meth:`to_dict`.
@@ -157,7 +157,7 @@ class PostExSession:
         self.port = port
         self.authorized = authorized
         self.gateway = gateway or get_gateway()
-        # "auto" | "linux" | "windows" — chooses the enumeration engine.
+        # "auto" | "linux" | "windows", chooses the enumeration engine.
         self.target_os = (target_os or "auto").lower()
 
     async def run_full_postex(
@@ -208,7 +208,7 @@ class PostExSession:
                 len(loot.harvested_credentials()) if loot else 0),
             kill_chain=build_kill_chain(findings),
         )
-        # SSH-reusable creds only. Set via the property setter — the plaintext
+        # SSH-reusable creds only. Set via the property setter, the plaintext
         # lives outside the dataclass field list so it cannot be reached by
         # dataclasses.asdict() / fields() / default repr().
         if loot:
@@ -236,7 +236,7 @@ class PostExSession:
         two without a second heuristic. Any error defaults to 'linux'.
         """
         try:
-            import asyncssh  # type: ignore[import-not-found]  # noqa: F401 — import is the availability guard; connect() goes via ssh_safe
+            import asyncssh  # type: ignore[import-not-found]  # noqa: F401 - import is the availability guard; connect() goes via ssh_safe
         except ImportError:
             return "linux"
         from heaven.utils import ssh_safe  # drops crash-prone UMAC/Nettle MACs

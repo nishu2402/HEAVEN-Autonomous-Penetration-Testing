@@ -4,7 +4,7 @@
 # tarball, before the bash43-025 fix) invoked as a CGI script by busybox httpd.
 # A request header of the form `() { :; }; <cmd>` is imported by the vulnerable
 # bash as an environment function definition and its trailing command is
-# executed — real remote command execution, reproduced from source, not mocked.
+# executed, real remote command execution, reproduced from source, not mocked.
 #
 # SECURITY: bound to loopback by the compose file; the only command it will run
 # is the one HEAVEN injects with a per-run token, whose output goes to HEAVEN's

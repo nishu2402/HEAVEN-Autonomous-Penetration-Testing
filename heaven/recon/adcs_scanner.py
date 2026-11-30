@@ -1,4 +1,4 @@
-"""HEAVEN — Active Directory Certificate Services (AD CS) misconfiguration audit.
+"""HEAVEN: Active Directory Certificate Services (AD CS) misconfiguration audit.
 
 AD CS is the dominant privilege-escalation surface in modern Active Directory
 engagements: a single over-permissive certificate template lets any domain user
@@ -29,7 +29,7 @@ web-enrolment URL. It never requests, enrols or forges a certificate. When the
 security descriptor cannot be parsed (impacket's ldaptypes unavailable, or the
 attribute is not returned) a template whose *configuration* is abusable is still
 reported, but as a lower-confidence "potential" finding because the enrolment
-rights could not be confirmed — the tool never claims an exploit it did not
+rights could not be confirmed, the tool never claims an exploit it did not
 verify.
 """
 
@@ -74,7 +74,7 @@ _LOW_PRIV_DOMAIN_RIDS = frozenset({"513", "514", "515", "545"})
 
 # ── Active Directory access-mask / ACE constants (from the SD DACL) ─────────────
 # Rights that let a principal reconfigure the template object (→ ESC4).
-ADS_RIGHT_DS_CONTROL_ACCESS = 0x00000100  # "control access" — extended right
+ADS_RIGHT_DS_CONTROL_ACCESS = 0x00000100  # "control access", extended right
 ADS_RIGHT_DS_WRITE_PROP = 0x00000020
 ADS_RIGHT_WRITE_DAC = 0x00040000
 ADS_RIGHT_WRITE_OWNER = 0x00080000
@@ -122,7 +122,7 @@ class ADCSFinding:
 # ── Pure classification helpers (unit-testable without LDAP/impacket) ───────────
 
 def _has_authentication_eku(ekus: list[str]) -> bool:
-    """True when the template's EKUs allow AD client authentication — or when it
+    """True when the template's EKUs allow AD client authentication, or when it
     has NO EKU restriction at all (an unrestricted / SubCA template, usable for
     anything including authentication)."""
     if not ekus:
@@ -141,16 +141,16 @@ def _enroll_outcome(can_enroll: Optional[bool]) -> dict:
 
     Three genuinely different states must not collapse together:
 
-    * ``True``  — a broad low-privileged principal (Authenticated Users, Domain
+    * ``True``, a broad low-privileged principal (Authenticated Users, Domain
       Users, Everyone, …) can enrol: the escalation path is CONFIRMED → critical.
-    * ``None``  — the security descriptor could not be parsed (impacket missing or
+    * ``None``, the security descriptor could not be parsed (impacket missing or
       the attribute was not returned), so the enrolment rights are genuinely
       UNKNOWN → high "potential", honest that we could not confirm.
-    * ``False`` — the descriptor parsed cleanly and NONE of the broad low-priv
+    * ``False``, the descriptor parsed cleanly and NONE of the broad low-priv
       principals the tool models holds enrolment rights. The template is
       ESC-shaped but is NOT confirmed enrollable by an unprivileged attacker, so
       it must not carry a high "potential" verdict (and must not claim the rights
-      "could not be confirmed" — they were). It still surfaces, but as a LOW note:
+      "could not be confirmed", they were). It still surfaces, but as a LOW note:
       a custom, non-well-known group could still be effectively low-privileged, so
       we flag the shape for manual ACL review rather than dropping it silently.
     """
@@ -171,7 +171,7 @@ def classify_template(template: dict) -> list[dict]:
         low_priv_can_write (bool | None), ca (str)
 
     ``low_priv_can_enroll`` / ``low_priv_can_write`` may be None when the security
-    descriptor could not be parsed — the result is then downgraded to "potential"
+    descriptor could not be parsed, the result is then downgraded to "potential"
     (a real configuration weakness, unconfirmed enrolment rights); when it is
     False (parsed, no broad low-priv enrolment) the result is a low-severity
     shape-only note (see :func:`_enroll_outcome`). Returns a list of
@@ -192,19 +192,19 @@ def classify_template(template: dict) -> list[dict]:
     # and without an enrolment-agent signature.
     unrestricted_enroll = (not approval) and (ra_sigs == 0)
 
-    # ESC1 — enrollee supplies subject + authentication EKU.
+    # ESC1, enrollee supplies subject + authentication EKU.
     if unrestricted_enroll and ess and _has_authentication_eku(ekus):
         out.append({"esc": "ESC1", **_enroll_outcome(can_enroll)})
 
-    # ESC2 — Any-Purpose / no-EKU (SubCA-like) template.
+    # ESC2, Any-Purpose / no-EKU (SubCA-like) template.
     if unrestricted_enroll and _is_any_purpose(ekus) and not ess:
         out.append({"esc": "ESC2", **_enroll_outcome(can_enroll)})
 
-    # ESC3 — Certificate Request Agent (Enrollment Agent) EKU.
+    # ESC3, Certificate Request Agent (Enrollment Agent) EKU.
     if unrestricted_enroll and EKU_CERT_REQUEST_AGENT in set(ekus):
         out.append({"esc": "ESC3", **_enroll_outcome(can_enroll)})
 
-    # ESC4 — a low-priv principal can rewrite the template's configuration.
+    # ESC4, a low-priv principal can rewrite the template's configuration.
     if can_write is True:
         out.append({"esc": "ESC4", "severity": "high", "confirmed": True,
                     "restricted": False})
@@ -225,7 +225,7 @@ def _parse_enroll_and_write(sd_bytes: bytes) -> tuple[Optional[bool], Optional[b
         return None, None
     try:
         from impacket.ldap import ldaptypes
-    except Exception:  # impacket ldaptypes not available — cannot confirm rights
+    except Exception:  # impacket ldaptypes not available, cannot confirm rights
         logger.debug("impacket ldaptypes unavailable; enrolment rights unresolved")
         return None, None
     try:
@@ -446,7 +446,7 @@ def enumerate_adcs(conn: Any, config_nc: str,
                       "published_templates": ca["templates"]},
         ))
 
-        # 2. ESC8 — web enrolment relay surface.
+        # 2. ESC8, web enrolment relay surface.
         urls = (web_reachable_cas or {}).get(ca["dns"] or "", [])
         if urls:
             findings.append(ADCSFinding(

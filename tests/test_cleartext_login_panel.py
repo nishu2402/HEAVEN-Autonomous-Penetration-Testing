@@ -5,14 +5,14 @@ Live recall gap found on certifiedhacker.com: ``http://host:2082/`` (cPanel),
 ``:2086`` (WHM) and ``:2095`` (Webmail) each serve a 200 login page with a real
 password field over plaintext HTTP. nmap fingerprints those non-standard
 cleartext ports as a random non-HTTP service (infowave / gnunet / nbx-ser), so
-the web/auth crawlers — which key off an HTTP service or the standard 80/8080 —
+the web/auth crawlers, which key off an HTTP service or the standard 80/8080,
 never reach them, and the cleartext admin login slipped through with ZERO
 findings. The ``_cleartext_http_login_panel`` probe closes that gap.
 
 FP-safety is the whole design: the probe fires ONLY on a 200 login form served
 over http://. A port that 301/302-redirects to its HTTPS twin (the common cPanel
 "always redirect to SSL" config), or that serves no password field, yields
-nothing — so a seeded port guess can never become a false positive. Generic
+nothing, so a seeded port guess can never become a false positive. Generic
 HTTP (80/8080) is deliberately left to the web scanners so this module neither
 double-reports nor fetches every site's homepage.
 """
@@ -50,7 +50,7 @@ def test_cleartext_cpanel_panel_flagged(monkeypatch):
 
     monkeypatch.setattr(nx, "_cleartext_http_login_panel", _fake)
     # nmap mislabels 2082 as "infowave" (NOT http); the port seed must still
-    # reach it — that is exactly the gap this detector exists to close.
+    # reach it, that is exactly the gap this detector exists to close.
     res = _run(nx.analyze_network_exposure(
         _net("203.0.113.9", (2082, "infowave"), (2083, "ssl/radsec")),
         active_snmp=False, active_probes=True))
@@ -83,7 +83,7 @@ def test_ssl_panel_twins_are_not_probed(monkeypatch):
 
 
 def test_generic_http_is_left_to_the_web_scanners(monkeypatch):
-    # Plain :80 / :8080 must NOT be probed here — the web/auth crawlers own those.
+    # Plain :80 / :8080 must NOT be probed here, the web/auth crawlers own those.
     seen = []
 
     async def _fake(host, port, timeout=6.0):
@@ -151,7 +151,7 @@ def test_probe_fires_on_200_cleartext_login_form(monkeypatch):
 
 
 def test_probe_silent_on_redirect_to_https(monkeypatch):
-    # cPanel "always redirect to SSL": http://:2082 → 301 https://:2083 — the
+    # cPanel "always redirect to SSL": http://:2082 → 301 https://:2083, the
     # login form is NOT delivered in cleartext, so this is not a finding.
     _patch_aiohttp(monkeypatch, 301, b"")
     assert _run(nx._cleartext_http_login_panel("h", 2082)) is None

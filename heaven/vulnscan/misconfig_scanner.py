@@ -1,24 +1,28 @@
-"""HEAVEN — Web misconfiguration & session-security scanner.
+"""HEAVEN: Web misconfiguration & session-security scanner.
 
 Deterministic, low-false-positive checks that need no out-of-band channel and no
-third-party service — every verdict is read straight off the target's own
+third-party service, every verdict is read straight off the target's own
 responses:
 
-* **CORS misconfiguration** — a reflected ``Access-Control-Allow-Origin`` paired
+* **CORS misconfiguration**, a reflected ``Access-Control-Allow-Origin`` paired
   with ``Access-Control-Allow-Credentials: true`` (credentialed cross-origin
   data theft), or an allowed ``null`` origin.
-* **Insecure session cookies** — session/JWT cookies missing ``HttpOnly`` /
+* **Insecure session cookies**, session/JWT cookies missing ``HttpOnly`` /
   ``Secure`` / ``SameSite``.
-* **JWT weaknesses** — ``alg:none`` acceptance and weak HMAC secrets (cracked
+* **JWT weaknesses**, ``alg:none`` acceptance and weak HMAC secrets (cracked
   in-house against a small wordlist; the recovered secret is the proof).
-* **Open redirect** — a redirect parameter that sends a 30x ``Location`` to an
+* **Open redirect**, a redirect parameter that sends a 30x ``Location`` to an
   attacker-controlled host (confirmed by an exact canary-host match, so it never
   fires on same-site redirects).
-* **Missing security headers** — CSP / X-Frame-Options / X-Content-Type-Options
+* **Missing security headers**, CSP / X-Frame-Options / X-Content-Type-Options
   absent on an HTML response.
+* **XS-Leak oracle surface**, a stateful page (it sets a session cookie) that is
+  embeddable cross-origin and ships no cross-origin isolation (COOP/CORP), the
+  precondition for cross-site leak side channels.
 
 All checks are confirmation-based: a finding is only emitted on observed,
-attacker-favourable behaviour, never on the mere absence of a "good" value.
+attacker-favourable behaviour (the XS-Leak surface requires the page to be both
+framable and session-setting), never on the mere absence of a "good" value alone.
 """
 
 from __future__ import annotations
@@ -44,7 +48,7 @@ from heaven.utils.logger import get_logger
 
 logger = get_logger("vulnscan.misconfig")
 
-# Unique, non-resolvable canary hosts — an exact match in a reflected value is
+# Unique, non-resolvable canary hosts, an exact match in a reflected value is
 # proof the target trusted our input, with zero chance of a coincidental hit.
 _CORS_PROBE_ORIGIN = "https://heaven-cors-probe.invalid"
 _REDIRECT_PROBE_HOST = "heaven-redirect-probe.invalid"
@@ -66,7 +70,7 @@ _SESSION_COOKIE_HINTS = (
 )
 
 # Small in-house wordlist for HMAC-JWT secret recovery. These are the secrets
-# that actually show up in tutorials, boilerplate and leaked configs — cracking
+# that actually show up in tutorials, boilerplate and leaked configs, cracking
 # one is definitive proof the token can be forged.
 _JWT_WEAK_SECRETS = (
     "secret", "password", "123456", "changeme", "admin", "test", "key",
@@ -107,7 +111,7 @@ def _dedup(findings: list[dict]) -> list[dict]:
 # Content-derived checks whose finding is a property of the PAGE / login FORM, not
 # of the individual URL. On a soft-404 / catch-all host (every path returns the
 # same page) these would otherwise fire once per speculative probe URL (/graphql,
-# /swagger, /api/v1 …) — dozens of identical findings for one homepage form.
+# /swagger, /api/v1 …), dozens of identical findings for one homepage form.
 _PAGE_HYGIENE_TYPES = frozenset({"password_autocomplete_enabled",
                                  "sensitive_cache_control"})
 
@@ -119,7 +123,7 @@ def _origin_of(target: str) -> str:
 
 async def _origin_is_catch_all(session: "aiohttp.ClientSession", origin: str) -> bool:
     """True when an origin answers 200 with an HTML page for a random, certainly
-    nonexistent path — a shared-hosting catch-all / soft-404 that makes every
+    nonexistent path, a shared-hosting catch-all / soft-404 that makes every
     speculative probe URL look like a real, distinct page. A correct server
     returns 404 (or a non-HTML error) for such a path."""
     import secrets
@@ -127,7 +131,7 @@ async def _origin_is_catch_all(session: "aiohttp.ClientSession", origin: str) ->
     try:
         async with session.get(probe, allow_redirects=True) as resp:
             return resp.status == 200 and "html" in (resp.content_type or "")
-    except Exception:  # noqa: BLE001 — a probe failure just means "not proven catch-all"
+    except Exception:  # noqa: BLE001 - a probe failure just means "not proven catch-all"
         logger.debug("catch-all probe failed for %s", origin, exc_info=True)
         return False
 
@@ -388,7 +392,7 @@ async def _check_security_headers(session: "aiohttp.ClientSession", url: str) ->
         missing.append("X-Content-Type-Options")
     if not missing:
         return []
-    # Header hardening is a host-level property — anchor the finding to the origin
+    # Header hardening is a host-level property, anchor the finding to the origin
     # so it collapses to one result instead of firing on every crawled page.
     p = urlparse(url)
     origin = f"{p.scheme}://{p.netloc}"
@@ -401,7 +405,7 @@ async def _check_security_headers(session: "aiohttp.ClientSession", url: str) ->
 
 
 # Headers that leak a concrete software version. We flag only when a *version
-# number* is present — a bare "nginx"/"Apache" product token is not actionable
+# number* is present, a bare "nginx"/"Apache" product token is not actionable
 # and would be noise, but "nginx/1.22.1" or "PHP/7.4.3" hands an attacker a CVE
 # shortlist. Anchored to the origin so it collapses to one finding per host.
 _VERSION_HEADER_RE = re.compile(r"/\s*\d+(?:\.\d+)+")
@@ -415,7 +419,7 @@ async def _check_server_banner(session: "aiohttp.ClientSession", url: str) -> li
             if resp.status >= 500:
                 return []
             # A cross-site redirect means this Server/X-Powered-By banner is a
-            # different host's — never attribute it to the in-scope target.
+            # different host's, never attribute it to the in-scope target.
             if not _same_site(url, str(getattr(resp, "url", "") or url)):
                 return []
             disclosed = {}
@@ -469,7 +473,7 @@ async def _check_open_redirect(session: "aiohttp.ClientSession", url: str) -> li
         loc_host = urlparse(loc).netloc or urlparse("http:" + loc).netloc
         return param if loc_host == _REDIRECT_PROBE_HOST else None
 
-    # Probe every candidate concurrently — sequential probing multiplied a slow
+    # Probe every candidate concurrently, sequential probing multiplied a slow
     # target's latency by ~20x. One confirmed hit is enough.
     results = await asyncio.gather(*[_probe(p) for p in candidate_params])
     hit = next((p for p in results if p), None)
@@ -485,7 +489,7 @@ async def _check_open_redirect(session: "aiohttp.ClientSession", url: str) -> li
 
 # ── clickjacking (WSTG-CLNT-09) ────────────────────────────────────────────────
 async def _check_clickjacking(session: "aiohttp.ClientSession", url: str) -> list[dict]:
-    """A framable HTML page — no X-Frame-Options and no CSP frame-ancestors."""
+    """A framable HTML page, no X-Frame-Options and no CSP frame-ancestors."""
     try:
         async with session.get(url, allow_redirects=True) as resp:
             if resp.status >= 400 or "html" not in (resp.content_type or ""):
@@ -507,8 +511,8 @@ async def _check_clickjacking(session: "aiohttp.ClientSession", url: str) -> lis
     origin = f"{p.scheme}://{p.netloc}"
     # Severity is medium, not low: this maps to the KB's canonical "clickjacking"
     # class (CWE-1021), whose curated CVSS vector
-    # (AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:L/A:N) scores 4.7 — squarely in the medium
-    # band — and it agrees with auth_scanner's granular clickjacking_no_xfo. A
+    # (AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:L/A:N) scores 4.7, squarely in the medium
+    # band, and it agrees with auth_scanner's granular clickjacking_no_xfo. A
     # hand-set "low" here disagreed with both, so the same root cause showed two
     # different severities before consolidation.
     return [_finding(
@@ -519,6 +523,90 @@ async def _check_clickjacking(session: "aiohttp.ClientSession", url: str) -> lis
         "and used for UI-redress (clickjacking) attacks.",
         0.8, {"x_frame_options": xfo or None, "csp_frame_ancestors": False,
               "observed_on": url})]
+
+
+# ── XS-Leaks oracle surface (cross-origin isolation gap on a stateful page) ─────
+# Well-known framework session cookies whose names do NOT begin with a generic
+# "session"/"auth" token, so a start-anchored heuristic alone would miss them.
+# PHPSESSID, JSESSIONID and ASP.NET_SessionId are the dominant real-world session
+# cookies; missing them made the detector silent on most PHP/Java/ASP targets.
+_KNOWN_SESSION_COOKIES = frozenset({
+    "phpsessid", "jsessionid", "asp.net_sessionid", "sessionid",
+    "connect.sid", "laravel_session", "_session_id", "ci_session", "sid",
+})
+# A cookie NAME (the token before "=") that STARTS with one of these is treated
+# as a session/identity cookie. Anchored at the start so a name like "consider"
+# or "theme" cannot match on an incidental "sid"/"sess" substring.
+_SESSION_NAME_PREFIX_RE = re.compile(
+    r"(?i)(?:session|sess|sid|auth|token|jwt|login|remember|user|aspsessionid)")
+
+
+def _cookie_name(set_cookie: str) -> str:
+    """The cookie name from a raw Set-Cookie header value (text before the first '=')."""
+    return (set_cookie or "").split("=", 1)[0].strip().lower()
+
+
+def _is_session_cookie(set_cookie: str) -> bool:
+    """True when a Set-Cookie header sets a session/identity cookie.
+
+    Recognizes the well-known framework names (PHPSESSID, JSESSIONID,
+    ASP.NET_SessionId, ASPSESSIONID*, connect.sid, ...) in addition to the generic
+    name-prefix heuristic, so a stateful PHP/Java/ASP page is not missed. FP-safe:
+    a non-session cookie (theme, consider, a preference) does not match, because
+    the only substrings accepted are the unambiguous "session"/"sessid" and every
+    short token must appear at the START of the cookie name.
+    """
+    name = _cookie_name(set_cookie)
+    if not name:
+        return False
+    if name in _KNOWN_SESSION_COOKIES:
+        return True
+    if "session" in name or "sessid" in name:
+        return True
+    return _SESSION_NAME_PREFIX_RE.match(name) is not None
+
+
+async def _check_xsleak_isolation(session: "aiohttp.ClientSession", url: str) -> list[dict]:
+    """An authenticated/stateful HTML page that is embeddable cross-origin (no
+    frame protection) and lacks cross-origin isolation (no Cross-Origin-Opener-
+    Policy and no Cross-Origin-Resource-Policy) is an XS-Leak oracle surface: a
+    malicious site can frame it and read side channels (frame count, timing,
+    cache) to infer the victim's state. Positive evidence only, the page IS
+    framable AND DOES set a session cookie AND LACKS both isolation headers, so a
+    static page without a session is never flagged."""
+    try:
+        async with session.get(url, allow_redirects=True) as resp:
+            if resp.status >= 400 or "html" not in (resp.content_type or ""):
+                return []
+            if not _same_site(url, str(getattr(resp, "url", "") or url)):
+                return []
+            h = resp.headers
+            xfo = h.get("X-Frame-Options", "").strip().lower()
+            csp = h.get("Content-Security-Policy", "").lower()
+            coop = h.get("Cross-Origin-Opener-Policy", "").strip()
+            corp = h.get("Cross-Origin-Resource-Policy", "").strip()
+            set_cookies = list(h.getall("Set-Cookie", []))
+    except Exception as e:  # noqa: BLE001
+        logger.debug("xsleak isolation check failed for %s: %s", url, e)
+        return []
+    framable = (not xfo or xfo not in ("deny", "sameorigin")) and \
+        ("frame-ancestors" not in csp)
+    stateful = any(_is_session_cookie(c) for c in set_cookies)
+    isolated = bool(coop) or bool(corp)
+    if not (framable and stateful and not isolated):
+        return []
+    p = urlparse(url)
+    origin = f"{p.scheme}://{p.netloc}"
+    return [_finding(
+        origin, "xsleak_oracle", "low",
+        "Cross-origin isolation gap (XS-Leak oracle surface)",
+        "A stateful HTML response (it sets a session cookie) is embeddable "
+        "cross-origin and sends neither Cross-Origin-Opener-Policy nor "
+        "Cross-Origin-Resource-Policy, so a malicious site can frame it and use "
+        "browser side channels (frame counting, timing, cache probing) to infer "
+        "the logged-in victim's state (XS-Leaks).",
+        0.45, {"framable": True, "coop": coop or None, "corp": corp or None,
+               "observed_on": url})]
 
 
 # ── login-form hygiene: password autocomplete + sensitive cache (ATHN-05/06) ───
@@ -546,7 +634,7 @@ async def _check_login_form(session: "aiohttp.ClientSession", url: str) -> list[
         return []
     pw_inputs = _PASSWORD_INPUT_RE.findall(body)
     if not pw_inputs:
-        return []   # not a credential page — nothing to assert
+        return []   # not a credential page, nothing to assert
     out: list[dict] = []
     # Autocomplete: a password field without autocomplete off/new-password lets
     # the browser cache the secret.
@@ -725,7 +813,7 @@ _GRAPHQL_PATHS = (
     "/index.php?graphql",
 )
 # Minimal, universally-valid introspection query. A server with introspection
-# disabled answers with an error and no ``__schema`` — so a populated
+# disabled answers with an error and no ``__schema``, so a populated
 # ``data.__schema`` is definitive proof, not a heuristic.
 _GRAPHQL_INTROSPECTION = {"query": "{__schema{queryType{name} types{name}}}"}
 
@@ -791,6 +879,7 @@ async def scan_url_misconfig(session: "aiohttp.ClientSession", url: str) -> list
         _check_login_form(session, url),
         _check_session_in_url(session, url),
         _check_padding_oracle(session, url),
+        _check_xsleak_isolation(session, url),
         return_exceptions=True,
     )
     out: list[dict] = []
@@ -826,7 +915,7 @@ async def scan_misconfig(urls: list[str], timeout: float = _DEFAULT_TIMEOUT,
         from heaven.recon.web_crawler import _is_session_destroying
         if get_active_session():
             urls = [u for u in urls if not _is_session_destroying(u)]
-    except Exception:  # noqa: BLE001 — guard must never break the scan
+    except Exception:  # noqa: BLE001 - guard must never break the scan
         logger.debug(
             "auth-session logout guard unavailable; skipping session-destroying "
             "URL filter for this misconfig batch", exc_info=True)
@@ -834,7 +923,7 @@ async def scan_misconfig(urls: list[str], timeout: float = _DEFAULT_TIMEOUT,
     seen: set[str] = set()
     unique: list[str] = []
     # Probe parameter-bearing URLs first. The per-URL checks that actually read a
-    # query parameter — open redirect especially — can only fire on a URL that
+    # query parameter, open redirect especially, can only fire on a URL that
     # carries one, so a large crawl of parameterless pages must not push the few
     # vulnerable param URLs past the cap. Stable sort keeps crawl order within
     # each group.
@@ -860,7 +949,7 @@ async def scan_misconfig(urls: list[str], timeout: float = _DEFAULT_TIMEOUT,
             async with sem:
                 findings.extend(await scan_url_misconfig(session, u))
 
-        # Budget-aware per-URL fan-out — the one that scales with the crawl, so
+        # Budget-aware per-URL fan-out, the one that scales with the crawl, so
         # the one that can outrun the task timeout and lose everything. Findings
         # are appended to the shared list as each URL completes, so the ones done
         # before the soft deadline survive.
@@ -869,7 +958,7 @@ async def scan_misconfig(urls: list[str], timeout: float = _DEFAULT_TIMEOUT,
             [_one(u) for u in unique], time_budget=time_budget)
         _audited = len(_ures)
 
-        # GraphQL introspection is a host-level check — probe each unique origin
+        # GraphQL introspection is a host-level check, probe each unique origin
         # once (not per URL) so a big crawl doesn't hammer /graphql repeatedly.
         origins: set[str] = set()
         for u in unique:
@@ -888,7 +977,7 @@ async def scan_misconfig(urls: list[str], timeout: float = _DEFAULT_TIMEOUT,
             await asyncio.gather(*[_gql(o) for o in origins], return_exceptions=True)
 
         # RIA cross-domain policy (crossdomain.xml / clientaccesspolicy.xml) is a
-        # host-level file — probe each origin once.
+        # host-level file, probe each origin once.
         async def _xd(origin: str) -> None:
             async with sem:
                 findings.extend(await _check_crossdomain(session, origin))
@@ -907,7 +996,7 @@ async def scan_misconfig(urls: list[str], timeout: float = _DEFAULT_TIMEOUT,
         # gathered: on a catch-all host the same page-hygiene issue fires once per
         # audited URL, so skipping the collapse makes a salvaged partial result
         # NOISIER, not just less complete. It is one bounded GET per hygiene origin
-        # (usually a single origin), so it runs even when truncated — but then
+        # (usually a single origin), so it runs even when truncated, but then
         # under its own small budget so a slow host can never push it past the
         # task's drain margin (~10% of the effective timeout). If it cannot finish
         # in time the findings are simply left uncollapsed, no worse than before.

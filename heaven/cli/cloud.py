@@ -1,11 +1,11 @@
-"""HEAVEN — `heaven cloud` credential-free cloud-misconfiguration commands.
+"""HEAVEN: `heaven cloud` credential-free cloud-misconfiguration commands.
 
     heaven cloud storage <target> [--name extra] [--engagement ENG]
 
 ``storage`` hunts for publicly exposed S3 / GCS / Azure Blob buckets whose names
 are guessable from the target domain, and distinguishes a **listable** bucket
 (critical) from one that merely exists (informational). No cloud credentials are
-required — this is the external-tester's first move, complementing the
+required, this is the external-tester's first move, complementing the
 authenticated ``heaven.recon.cloud_enum`` account audit.
 """
 

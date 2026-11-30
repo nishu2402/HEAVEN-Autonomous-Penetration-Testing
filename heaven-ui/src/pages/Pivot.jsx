@@ -1,4 +1,4 @@
-// HEAVEN — Network Pivoting (single / double pivot over authorized SSH jumps)
+// HEAVEN: Network Pivoting (single / double pivot over authorized SSH jumps)
 // Wraps POST /api/pivot/run. Admin-only + explicit written-authorization ack.
 
 import React, { useState } from "react";

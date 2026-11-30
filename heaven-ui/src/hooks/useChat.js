@@ -1,4 +1,4 @@
-// HEAVEN — useChat: shared chat state for the Chat page and the floating widget.
+// HEAVEN: useChat: shared chat state for the Chat page and the floating widget.
 //
 // Streams reply tokens over a WebSocket for a live typing effect, and falls back
 // to the non-streaming POST /api/chat if the socket can't connect or dies before

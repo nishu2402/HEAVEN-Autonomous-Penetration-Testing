@@ -11,7 +11,7 @@
 .gitignore
 .github/
 
-# Python virtualenvs & build/test caches — host-specific (they bake absolute
+# Python virtualenvs & build/test caches, host-specific (they bake absolute
 # paths into editable finders) and bloat the context by hundreds of MB.
 venv/
 .venv/
@@ -30,13 +30,13 @@ dist/
 coverage.xml
 htmlcov/
 
-# Node — UI dependencies and the production build are produced fresh inside the
+# Node, UI dependencies and the production build are produced fresh inside the
 # ui-builder stage, so never ship the host copies.
 node_modules/
 heaven-ui/node_modules/
 heaven-ui/dist/
 
-# Local runtime data, scan output & secrets — must NEVER leak into the image.
+# Local runtime data, scan output & secrets, must NEVER leak into the image.
 data/
 *.db
 *.sqlite

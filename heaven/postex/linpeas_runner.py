@@ -1,5 +1,5 @@
 """
-HEAVEN — linpeas runner
+HEAVEN: linpeas runner
 
 Wraps the popular linpeas.sh privilege-escalation enumeration script:
   https://github.com/peass-ng/PEASS-ng
@@ -13,7 +13,7 @@ Workflow:
 
 Authorization:
   Refuses to run unless `authorized=True`. Caller must pass valid
-  credentials — the runner does NOT brute-force.
+  credentials, the runner does NOT brute-force.
 
 Optional dep: asyncssh (preferred) or paramiko (sync fallback).
 If neither is installed the runner returns a clear error rather than
@@ -41,7 +41,7 @@ def _as_text(data: Any) -> str:
     return data or ""
 
 
-# Default upstream URL — used when the runner is told to fetch live.
+# Default upstream URL, used when the runner is told to fetch live.
 LINPEAS_URL = "https://github.com/peass-ng/PEASS-ng/releases/latest/download/linpeas.sh"
 
 

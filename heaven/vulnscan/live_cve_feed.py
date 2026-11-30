@@ -1,9 +1,9 @@
-"""HEAVEN — dynamic, multi-source live CVE discovery.
+"""HEAVEN: dynamic, multi-source live CVE discovery.
 
 **The gap this closes.** HEAVEN's [cve_mapper.INLINE_CVE_DB] is a curated, offline
 catalogue of ~150 high-value CVEs across ~40 products. It is fast and works
 air-gapped, but it is finite: if a scan turns up a product/version that isn't in
-that table — a new release, a niche service, a CVE published yesterday — the
+that table, a new release, a niche service, a CVE published yesterday, the
 inline DB says "clean" even though the target may be vulnerable. That is the
 "*the vulnerability is not in my DB*" problem.
 
@@ -16,15 +16,15 @@ without an API key allows only ~5 requests / 30 s and 429s aggressively; it also
 404s on some queries. So :class:`LiveCVEFeed` layers sources and degrades
 gracefully at every step:
 
-  1. **NVD API v2** (primary, authoritative) — via the existing
+  1. **NVD API v2** (primary, authoritative), via the existing
      :class:`~heaven.vulnscan.nvd_client.NVDClient`, CPE-matched, KEV-aware.
-  2. **CIRCL CVE Search** (``cve.circl.lu``, keyless fallback/augment) — a
+  2. **CIRCL CVE Search** (``cve.circl.lu``, keyless fallback/augment), a
      vendor/product search that needs no key, so lookups keep working when NVD
      is throttled or a key is absent.
 
 Results from all reachable sources are normalised to :class:`LiveCVE`, merged,
-de-duplicated by CVE id (highest CVSS wins), and — when a concrete version is
-known — filtered to versions the CVE actually affects. Everything is disk-cached
+de-duplicated by CVE id (highest CVSS wins), and, when a concrete version is
+known, filtered to versions the CVE actually affects. Everything is disk-cached
 (``data/cache/cve/``) so a repeat lookup is instant and offline. No ``httpx`` or
 no network → an empty result, never an exception.
 
@@ -61,14 +61,14 @@ _CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "cache" / "cve"
 CIRCL_SEARCH_URL = "https://cve.circl.lu/api/search/{vendor}/{product}"
 _CACHE_TTL_S = 7 * 24 * 3600  # a CVE record is stable enough to cache for a week
 # An EMPTY answer is cached only briefly. A week-long negative cache would freeze
-# a transient feed failure — CIRCL 503, an NVD rate-limit/outage, or a momentarily
-# rejected key — into a permanent "no CVEs" for an otherwise-vulnerable product.
+# a transient feed failure, CIRCL 503, an NVD rate-limit/outage, or a momentarily
+# rejected key, into a permanent "no CVEs" for an otherwise-vulnerable product.
 _NEG_CACHE_TTL_S = 6 * 3600
 # Bump when the cached LiveCVE shape OR the meaning of a field changes, so old
 # entries are treated as a cache miss instead of served stale. v3: version_confirmed
 # now reflects a genuine exact/lower-bounded NVD match (rangeless "before X"
 # matches are no longer auto-confirmed), so pre-v3 caches would keep serving the
-# old over-confident value for up to the TTL — invalidate them.
+# old over-confident value for up to the TTL, invalidate them.
 _CACHE_SCHEMA = "v3"
 
 
@@ -217,7 +217,7 @@ def merge_and_dedupe(records: list[LiveCVE]) -> list[LiveCVE]:
         # onto BOTH records so the survivor keeps it regardless of which wins the
         # `better` comparison. A version-confirmed NVD record that loses on CVSS
         # to a higher-scored CIRCL record (CIRCL often carries a v4 score, NVD a
-        # v3) must not have its confirmation dropped — that would silently demote
+        # v3) must not have its confirmation dropped, that would silently demote
         # a confirmed CVE to a 0.55 "potential" in to_finding().
         confirmed = r.version_confirmed or cur.version_confirmed
         in_kev = r.in_kev or cur.in_kev
@@ -235,7 +235,7 @@ def filter_by_version(records: list[LiveCVE], product_key: str, version: str,
     """Mark records whose affected-version range matches ``version``.
 
     We do not *drop* unmatched records (a live feed may not expose a machine-
-    readable range) — we mark ``version_confirmed`` so triage can prioritise the
+    readable range), we mark ``version_confirmed`` so triage can prioritise the
     proven ones. If HEAVEN's inline DB has an authoritative range for the same
     CVE id, that verdict wins.
     """
@@ -324,7 +324,7 @@ class LiveCVEFeed:
         # unless an explicit CPE pins the real product. The feed would otherwise
         # return every product that speaks the protocol (Apache/nginx CVEs for a
         # bare "http"), producing confident-looking false positives on unrelated
-        # servers. A version does NOT rescue it — a Python http.server's "0.6" is
+        # servers. A version does NOT rescue it, a Python http.server's "0.6" is
         # not Apache's "0.6", so "http"+version must still be rejected.
         if not cpe and _product_key(product) in _GENERIC_PRODUCT_KEYS:
             return []
@@ -355,7 +355,7 @@ class LiveCVEFeed:
             merged = filter_by_version(merged, product_key, version, lookup_inline_cves)
         except Exception:
             logger.debug("suppressed non-fatal exception", exc_info=True)
-        # Cap first, then enrich only what we'll actually return — no point
+        # Cap first, then enrich only what we'll actually return, no point
         # paying EPSS/Exploit-DB cost on records that get sliced off.
         merged = merged[:max_results]
         await self._enrich(merged)
@@ -365,11 +365,11 @@ class LiveCVEFeed:
     async def _enrich(self, records: list[LiveCVE]) -> list[LiveCVE]:
         """Add real-world risk signal to CVE records, in place.
 
-        * **EPSS** — one batched call to the FIRST.org EPSS API (via
+        * **EPSS**, one batched call to the FIRST.org EPSS API (via
           :class:`NVDClient`) gives each CVE its exploitation-probability.
-        * **Exploit-DB** — the top records by CVSS are checked for a public PoC
+        * **Exploit-DB**, the top records by CVSS are checked for a public PoC
           (searchsploit offline first, CSV mirror fallback). Bounded by
-          ``max_exploit_lookups`` and fully graceful — a missing tool or network
+          ``max_exploit_lookups`` and fully graceful, a missing tool or network
           just leaves ``exploit_available=False``.
         """
         if not records:
@@ -417,7 +417,7 @@ class LiveCVEFeed:
         fp = _fingerprint_from_banner(banner) if banner else None
         product_key = fp[0] if fp else _product_key(service)
         # A bare protocol label (e.g. "http") resolves via the CPE map to whatever
-        # product speaks it (Apache), so a generic key must never drive a search —
+        # product speaks it (Apache), so a generic key must never drive a search,
         # that produced Apache CVEs on plain HTTP servers. A concrete product only.
         if product_key in _GENERIC_PRODUCT_KEYS:
             return []
@@ -544,7 +544,7 @@ def _guess_cpe(product: str, version: str) -> str:
 
 
 async def discover_cves(product: str, version: str = "", **kw: Any) -> dict[str, Any]:
-    """Module entry point — returns a JSON-safe dict (CLI/API use this)."""
+    """Module entry point, returns a JSON-safe dict (CLI/API use this)."""
     feed = LiveCVEFeed()
     records = await feed.discover(product, version, **kw)
     return {

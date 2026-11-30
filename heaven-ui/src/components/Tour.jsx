@@ -1,4 +1,4 @@
-// HEAVEN — guided product tour
+// HEAVEN: guided product tour
 //
 // A short, skippable walkthrough that orients a first-time operator: what each
 // area does and how to explore with sample data. Auto-opens once per browser

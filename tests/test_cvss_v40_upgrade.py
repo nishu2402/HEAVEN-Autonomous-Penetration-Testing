@@ -72,7 +72,7 @@ def test_every_class_has_a_scoreable_v40_vector():
         score = cvss.base_score_from_vector(vec)
         assert 0.0 <= score <= 10.0, (key, vec, score)
         # A class scores zero in v4.0 only when it is an informational, no-impact
-        # posture entry — and then its v3.1 counterpart is zero too (parity).
+        # posture entry, and then its v3.1 counterpart is zero too (parity).
         v31_score = cvss.base_score_from_vector(_CVSS_VECTOR_BY_KEY[key])
         if score == 0.0:
             assert v31_score == 0.0, (key, "v4.0 zero but v3.1 non-zero")
@@ -102,7 +102,7 @@ def test_enrich_stamps_v40_companion_without_changing_badge():
             "severity": "critical", "confidence": 0.9, "evidence": {}}
     badge_before = canonical_severity(copy.deepcopy(base))
     out = enrich_finding(copy.deepcopy(base))
-    # The badge is the calibrated (v3.1) severity — unchanged by the upgrade.
+    # The badge is the calibrated (v3.1) severity, unchanged by the upgrade.
     assert out["severity"] == badge_before == "high"
     # A v4.0 companion is present and scored.
     assert out["cvss4_vector"].startswith("CVSS:4.0/")

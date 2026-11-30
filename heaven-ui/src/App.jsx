@@ -5,7 +5,7 @@ import { isAuthenticated, onAuthChange, needsPasswordChange, onSessionExpired, b
 
 // Eager: the app shell + the login screen. These paint first, so they stay in
 // the main bundle. Everything below is code-split (React.lazy) so the heavy
-// stuff — especially the three.js 3D topology — never lands in first load.
+// stuff, especially the three.js 3D topology, never lands in first load.
 import Sidebar from "./components/Sidebar.jsx";
 import Header from "./components/Header.jsx";
 import { ToastProvider, useToast } from "./components/Toast.jsx";
@@ -148,7 +148,7 @@ function Shell() {
       <div className="main-pane">
         <Header onMenu={() => setNavOpen((o) => !o)} />
         <div className="content">
-          {/* Global "update available" banner — detection is gated on the
+          {/* Global "update available" banner, detection is gated on the
               operator's auto-check preference; applying is admin-only. */}
           {!mustChange && <UpdateBanner />}
           {/* Keyed by path so navigating to another route clears a crashed page. */}
@@ -194,7 +194,7 @@ function Shell() {
           </ErrorBoundary>
         </div>
       </div>
-      {/* Floating AI assistant — available on every authenticated page. */}
+      {/* Floating AI assistant, available on every authenticated page. */}
       {!mustChange && <ChatWidget />}
     </div>
   );

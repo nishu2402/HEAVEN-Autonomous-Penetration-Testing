@@ -1,7 +1,7 @@
 -- ============================================================
--- HEAVEN — PostgreSQL Database Schema
+-- HEAVEN: PostgreSQL Database Schema
 -- Automated Vulnerability Scanner & Risk Triage Platform
--- Version 2.0 — Production-Quality Schema
+-- Version 2.0, Production-Quality Schema
 -- ============================================================
 
 -- ============================================================
@@ -16,7 +16,7 @@ CREATE EXTENSION IF NOT EXISTS "pg_trgm";    -- fuzzy text search
 CREATE EXTENSION IF NOT EXISTS "btree_gin";  -- multi-column GIN indexes
 
 -- ============================================================
--- ENUM TYPES — EXISTING (preserved exactly)
+-- ENUM TYPES, EXISTING (preserved exactly)
 -- ============================================================
 
 CREATE TYPE asset_type AS ENUM (
@@ -51,7 +51,7 @@ CREATE TYPE secret_type AS ENUM (
 );
 
 -- ============================================================
--- ENUM TYPES — NEW
+-- ENUM TYPES, NEW
 -- ============================================================
 
 CREATE TYPE engagement_status AS ENUM (
@@ -91,7 +91,7 @@ CREATE TYPE report_format AS ENUM (
 );
 
 -- ============================================================
--- CORE TABLES — EXISTING (preserved exactly)
+-- CORE TABLES, EXISTING (preserved exactly)
 -- ============================================================
 
 -- Scan sessions
@@ -500,7 +500,7 @@ CREATE INDEX idx_reports_engagement ON reports(engagement_id);
 CREATE INDEX idx_reports_type ON reports(report_type);
 CREATE INDEX idx_reports_generated ON reports(generated_at DESC);
 
--- Audit log — partitioned by month for scalability
+-- Audit log, partitioned by month for scalability
 CREATE TABLE audit_log (
     id              BIGSERIAL,
     actor           VARCHAR(256),

@@ -1,5 +1,5 @@
 """
-HEAVEN — Engagement Workflow.
+HEAVEN: Engagement Workflow.
 
 A pentester runs many scans across many targets over the course of a single
 engagement. They need:
@@ -54,7 +54,7 @@ def get_active_engagement() -> Optional[str]:
         if p.exists():
             name = p.read_text(encoding="utf-8").strip()
             return name or None
-    except Exception:  # noqa: BLE001 — a missing/corrupt pointer just means "default"
+    except Exception:  # noqa: BLE001 - a missing/corrupt pointer just means "default"
         logger.debug("suppressed non-fatal exception", exc_info=True)
     return None
 
@@ -80,13 +80,13 @@ def clear_active_engagement() -> bool:
         if p.exists():
             p.unlink()
             return True
-    except Exception as e:  # noqa: BLE001 — a missing pointer is already the goal
+    except Exception as e:  # noqa: BLE001 - a missing pointer is already the goal
         logger.debug("Could not clear active engagement pointer: %s", e)
     return False
 
 
 def best_populated_engagement() -> Optional[str]:
-    """Name of the on-disk engagement richest in real data — most findings,
+    """Name of the on-disk engagement richest in real data, most findings,
     then most scans, then most-recently modified.
 
     Used as a smarter fallback than a bare ``default`` when nothing is
@@ -102,7 +102,7 @@ def best_populated_engagement() -> Optional[str]:
         eng_dir = get_config().data_dir / "engagements"
         if not eng_dir.exists():
             return None
-    except Exception:  # noqa: BLE001 — config problems just mean "no fallback"
+    except Exception:  # noqa: BLE001 - config problems just mean "no fallback"
         return None
 
     best: Optional[str] = None
@@ -112,13 +112,13 @@ def best_populated_engagement() -> Optional[str]:
             continue
         try:
             stats = EngagementStore(db, create=False).stats()
-        except Exception:  # noqa: BLE001 — skip locked/unreadable DBs
+        except Exception:  # noqa: BLE001 - skip locked/unreadable DBs
             logger.debug("suppressed non-fatal exception", exc_info=True)
             continue
         findings = int(stats.get("total_findings", 0) or 0)
         scans = int(stats.get("scans_run", 0) or 0)
         if findings <= 0 and scans <= 0:
-            continue  # empty — not a real fallback candidate
+            continue  # empty, not a real fallback candidate
         try:
             mtime = db.stat().st_mtime
         except OSError:
@@ -159,8 +159,8 @@ def rename_engagement_store(old_path: Path | str, new_path: Path | str) -> None:
     The engagement name is welded to the DB filename (``engagements/<name>.db``)
     and ``EngagementStore.get_engagement`` resolves the canonical row by that
     stem. A correct rename therefore has to (1) fold the WAL back into the main
-    DB, (2) move every sidecar alongside the main file — moving only ``.db``
-    would strand the WAL and let SQLite resurrect stale rows — and (3) update the
+    DB, (2) move every sidecar alongside the main file, moving only ``.db``
+    would strand the WAL and let SQLite resurrect stale rows, and (3) update the
     in-DB ``engagement.name`` to the new filename stem, or the dashboard label
     falls back to a stale row.
 
@@ -179,7 +179,7 @@ def rename_engagement_store(old_path: Path | str, new_path: Path | str) -> None:
     if not old_p.exists():
         raise FileNotFoundError(old_p)
     # A case-insensitive filesystem reports the differently-cased target as
-    # "existing" because it is the same file — that is an allowed case-only
+    # "existing" because it is the same file, that is an allowed case-only
     # rename, not a clobber. Only a genuinely distinct existing file is a clash.
     if new_p.exists() and not new_p.samefile(old_p):
         raise FileExistsError(new_p)
@@ -192,7 +192,7 @@ def rename_engagement_store(old_path: Path | str, new_path: Path | str) -> None:
             conn.commit()
         finally:
             conn.close()
-    except sqlite3.Error as e:  # checkpoint is best-effort — the move still works
+    except sqlite3.Error as e:  # checkpoint is best-effort, the move still works
         logger.debug("WAL checkpoint before rename failed (continuing): %s", e)
 
     def _move(src: Path, dst: Path) -> None:
@@ -307,7 +307,7 @@ CREATE TABLE IF NOT EXISTS host_labels (
 -- not be reproduced/confirmed to the finding bar. They are deliberately kept in
 -- their OWN table, never in `findings`, so a lead can never be miscounted as a
 -- confirmed finding (zero-false-positive by construction). A lead has NO
--- severity column on purpose — it is a "needs a human" pointer, not a verdict —
+-- severity column on purpose, it is a "needs a human" pointer, not a verdict,
 -- only a calibrated confidence, an honest reason it did not confirm, and a
 -- concrete manual next step. Distinct from the in-memory scan-routing leads in
 -- heaven/feedback.py (those steer further probing and are never persisted).
@@ -339,7 +339,7 @@ CREATE INDEX IF NOT EXISTS idx_leads_status ON leads(status);
 # path. A server sends (or fails to send) a security header the same way on
 # every page; TLS config and request-smuggling behaviour belong to the
 # host:port pair; SPF/DMARC belong to the domain. Reporting "CSP missing"
-# once per crawled page is noise — a real pentester reports it once per host.
+# once per crawled page is noise, a real pentester reports it once per host.
 # These dedup on host, ignoring the path/param/endpoint.
 HOST_LEVEL_VULN_TYPES = frozenset({
     # missing / weak HTTP security headers (server-wide)
@@ -351,13 +351,13 @@ HOST_LEVEL_VULN_TYPES = frozenset({
     # Secure/SameSite/HttpOnly flag is one host finding, not one per crawled URL)
     "cookie_no_secure", "cookie_no_samesite", "cookie_no_httponly",
     # server technology / version disclosure (a response header sent site-wide).
-    # NOTE: not the broad "info_disclosure" category — a stack trace or a data
+    # NOTE: not the broad "info_disclosure" category, a stack trace or a data
     # leak on ONE endpoint is genuinely per-URL and must not collapse here.
     "technology_disclosure", "server_version_disclosure",
     # TLS / certificate (property of host:port)
     "weak_cipher", "ssl_weak", "weak_tls", "tls_version", "ssl_expired",
     "ssl_self_signed", "sslv3_enabled", "heartbleed", "ssl_misconfiguration",
-    # request smuggling (front-end/back-end pair — host level)
+    # request smuggling (front-end/back-end pair, host level)
     "request_smuggling", "http_smuggling", "http_smuggling_indicator",
     # email / DNS posture (domain level)
     "spf_analysis", "spf_missing", "spf_weak", "dmarc_missing", "dmarc_weak",
@@ -371,7 +371,7 @@ HOST_LEVEL_VULN_TYPES = frozenset({
     # so on a catch-all / soft-404 host (every path answers 200) the identical
     # observation lands on several register paths and used to persist as up to one
     # copy per crawled URL. Dedup per host (not the matched register path) so it
-    # reports once. NOTE: the exact string only — ``cloud_iam_weak_password_policy``
+    # reports once. NOTE: the exact string only, ``cloud_iam_weak_password_policy``
     # is a distinct per-account finding and is intentionally left untouched.
     "weak_password_policy",
 })
@@ -392,7 +392,7 @@ _HOST_LEVEL_SUBSTRINGS = (
 )
 
 
-# Ports implied by an http/https scheme — normalised away so ``example.com``,
+# Ports implied by an http/https scheme, normalised away so ``example.com``,
 # ``https://example.com`` and ``https://example.com:443`` share one host key.
 _DEFAULT_PORTS = frozenset({"80", "443"})
 
@@ -407,8 +407,8 @@ def _host_key(target: str) -> str:
     ``http://example.com``, ``https://example.com`` and
     ``https://example.com:443`` collapses to ONE finding per host instead of
     duplicating once per representation. That representation split is exactly
-    what a domain scan produces — the DNS/email phase names the bare domain, the
-    web phase probes both ``http://`` and ``https://`` — so keeping the scheme in
+    what a domain scan produces, the DNS/email phase names the bare domain, the
+    web phase probes both ``http://`` and ``https://``, so keeping the scheme in
     the key made site-wide findings (missing headers, TLS, SPF/DMARC) show up two
     or three times for the same host. A genuinely distinct service port
     (``:8080``, ``:8443``) is preserved so two real services never merge.
@@ -443,8 +443,8 @@ def scan_display_name(targets, mode: str = "") -> str:
     """A human, target-based name for a scan, e.g. ``app.example.com`` or
     ``app.example.com +2`` for several targets.
 
-    Used so the scan shows up identifiably by *what it assessed* — in the Scans
-    list, the dashboard, and downloaded reports — instead of a bare id or a
+    Used so the scan shows up identifiably by *what it assessed*, in the Scans
+    list, the dashboard, and downloaded reports, instead of a bare id or a
     generic "HEAVEN Scan". ``targets`` is any iterable of raw target strings
     (URLs, IPs, hosts, CIDRs); ``mode`` is only used as a fallback label when no
     targets are given.
@@ -480,7 +480,7 @@ def _strip_query(url: str) -> str:
     """Drop the query string + fragment so payload-varying URLs collapse to one
     canonical endpoint. Critical for injection findings: `?id=1`, `?id=1' OR 1=1`
     and `?id=1 AND sleep(5)` are the SAME vulnerability (one injectable param),
-    not 188 separate findings — the differing payload lives in the query string."""
+    not 188 separate findings, the differing payload lives in the query string."""
     return url.split("?", 1)[0].split("#", 1)[0]
 
 
@@ -491,7 +491,7 @@ def _canon_url_path(url: str) -> str:
     The SAME endpoint reached from a base spelled ``http://h:5001`` vs
     ``http://h:5001/`` yields ``.../users/v1`` vs ``...//users/v1`` (a scanner
     that joins ``f"{base}/users/v1"``). Those are one endpoint, so a plain
-    trailing-slash strip is not enough — the duplicate slash sits mid-path. Collapse
+    trailing-slash strip is not enough, the duplicate slash sits mid-path. Collapse
     all ``//`` runs in the netloc+path (never in the ``scheme://`` separator) so
     both spellings hash to one finding instead of duplicating per slash variant."""
     u = (url or "").strip().lower()
@@ -510,9 +510,9 @@ def _param_of(f: dict) -> str:
 
     Scanners often carry the parameter only in ``evidence['param']`` (the
     injection scanner does this for every XSS / SQLi / cmdi finding). Without
-    this fallback, two findings that differ ONLY by parameter — reflected XSS on
+    this fallback, two findings that differ ONLY by parameter, reflected XSS on
     a form's ``txtName`` vs its ``mtxMessage``, or two injectable query params on
-    one endpoint — hash to the same id and all but the first silently collapse,
+    one endpoint, hash to the same id and all but the first silently collapse,
     so a genuinely multi-parameter vulnerability is under-reported.
     """
     p = f.get("param", "")
@@ -530,7 +530,7 @@ def _finding_hash(target: str, vuln_type: str, param: str = "",
     Stable hash that identifies a finding across re-scans.
 
     Two scans of the same SQLi on the same parameter and endpoint produce
-    identical hashes — they dedup, not duplicate. Host-level vuln types
+    identical hashes, they dedup, not duplicate. Host-level vuln types
     (missing headers, TLS, smuggling, SPF/DMARC) dedup per host, ignoring the
     URL path, so "CSP missing" reports once per host instead of once per
     crawled page. For path-level vulns the query string is stripped from the
@@ -541,7 +541,7 @@ def _finding_hash(target: str, vuln_type: str, param: str = "",
     CVE)``. Without the CVE in the key every CVE on one host shares the same
     identity (``target=host``, ``vuln_type=vulnerable_service``, no
     endpoint/param), so N distinct CVEs collapse into a single finding and all
-    but the first silently vanish — with a *non-deterministic* surviving
+    but the first silently vanish, with a *non-deterministic* surviving
     ``cve_id`` that decoupled the persisted severity/title from the real
     finding. Only a real ``CVE-…`` id discriminates; ``HEAVEN-HEURISTIC`` and
     empty values fall through to the normal path.
@@ -592,7 +592,7 @@ def _finding_identity(f: dict) -> tuple[str, str, str, str, str, str]:
     # carries no CVE/param/endpoint and is targeted at the bare host, so two
     # DIFFERENT products on one host (ProFTPD on 2121, UnrealIRCd on 6667) would
     # otherwise share the identity ``host|potential_vulnerable_service|`` and
-    # collapse into one row — silently dropping a whole product's candidate-CVE
+    # collapse into one row, silently dropping a whole product's candidate-CVE
     # list. Fold the product into the identity so each product keeps its own
     # roll-up, while the SAME product seen on several ports still collapses.
     if vuln_type.strip().lower() == "potential_vulnerable_service":
@@ -606,7 +606,7 @@ def _risk_value(finding: dict) -> float:
     """Headline risk for the DB ``risk_score`` column.
 
     The ML scoring phase annotates findings with ``predicted_cvss_score`` /
-    ``priority_score`` — **not** ``risk_score`` — so persisting only
+    ``priority_score``, **not** ``risk_score``, so persisting only
     ``finding.get("risk_score")`` left the column at 0 for every finding and the
     web dashboard's risk display (avg + per-finding) was always zero even though
     the CLI/JSON report showed the real CVSS. Fall back through the ML fields.
@@ -618,7 +618,7 @@ def _risk_value(finding: dict) -> float:
                 return round(float(v), 1)
         except (TypeError, ValueError):
             continue
-    # No ML score present — fall back to the finding's genuinely per-finding
+    # No ML score present, fall back to the finding's genuinely per-finding
     # CONTEXTUAL CVSS (base adjusted for exploit maturity from EPSS/KEV/exploit
     # and the detector's confidence), so the risk/priority column is dynamic per
     # finding rather than a flat per-class constant. Degrades to the plain base
@@ -653,7 +653,7 @@ def _confidence_bucket(conf: float) -> str:
 
     Mirrors the thresholds of :func:`heaven.vulnscan.fp_suppress._bucket_for`
     (so buckets are consistent whether or not a finding passed through FP
-    review) but floors at ``tentative`` — a *persisted* finding is never
+    review) but floors at ``tentative``, a *persisted* finding is never
     ``discarded``. Only the FP-review path sets ``confidence_bucket`` on the
     finding dict, so deriving it here keeps the web UI / reports from showing a
     blank bucket for everything else.
@@ -670,21 +670,21 @@ def _confidence_bucket(conf: float) -> str:
 
 
 # A bare MITRE ATT&CK technique id (``T1190``, ``T1059.001``). No real detector
-# ever types a finding this way — descriptive types like ``csp_missing`` /
+# ever types a finding this way, descriptive types like ``csp_missing`` /
 # ``sql_injection`` are used instead. The only thing that does is the AI
 # attack-chain planner, whose *hypothetical* steps are converted for the
 # kill-chain analyzer with ``vuln_type = technique_id`` (see
 # ``attack_chain_planner.plan_to_killchain_findings``). When those steps leaked
 # into the collected findings they persisted as pseudo-findings whose vuln_type
 # misses every knowledge-base lookup, so CWE / OWASP / MITRE / CVSS-vector all
-# rendered blank and confidence showed 0.00 — exactly the "most findings are
+# rendered blank and confidence showed 0.00, exactly the "most findings are
 # empty" symptom. They are plans, not observations, and must never be stored,
 # reported or counted as findings.
 _MITRE_TECHNIQUE_RE = re.compile(r"^t\d{3,}(?:\.\d{1,3})?$", re.IGNORECASE)
 
 # SQL twin of :func:`is_attack_plan_artifact` for headline COUNT queries, so a
 # leaked planner step (vuln_type = a bare MITRE technique id) never inflates the
-# finding counts the dashboard chip, stats and scan cards show — keeping every
+# finding counts the dashboard chip, stats and scan cards show, keeping every
 # count in sync with the filtered findings list. GLOB is case-sensitive, so both
 # cases are covered; "T" + 3 digits mirrors the regex's ``\d{3,}``.
 _NOT_ARTIFACT_SQL = (
@@ -708,19 +708,19 @@ def is_attack_plan_artifact(f: dict) -> bool:
 
 def _is_junk_finding(f: dict) -> bool:
     """True for reportless noise: a finding carrying no usable type, no
-    evidence, and no confidence signal — e.g. a stray log line or docstring that
+    evidence, and no confidence signal, e.g. a stray log line or docstring that
     leaked into a scanner's output (seen live: a Python ``http.cookies.Morsel``
-    deprecation string surfacing as a finding). Deliberately conservative — a
-    genuine finding always has at least one of the three — so it never drops a
+    deprecation string surfacing as a finding). Deliberately conservative, a
+    genuine finding always has at least one of the three, so it never drops a
     real result.
     """
-    # An attack-chain planner step is a hypothesis, not an observation — never a
+    # An attack-chain planner step is a hypothesis, not an observation, never a
     # persistable finding, regardless of the evidence/confidence it carries.
     if is_attack_plan_artifact(f):
         return True
     vt = (f.get("vuln_type") or f.get("type") or "").strip().lower()
     target = (f.get("target") or f.get("target_url") or f.get("host") or "").strip()
-    # A CVE finding that names no host/target points a vulnerability at nothing —
+    # A CVE finding that names no host/target points a vulnerability at nothing,
     # you can't say what to patch. Drop it even though it carries a CVE and a
     # confidence (seen live: a stray CVE-2020-29396 with an empty target and
     # vuln_type 'unknown', which otherwise persisted as a bogus high-severity row).
@@ -738,7 +738,7 @@ def _is_junk_finding(f: dict) -> bool:
 
 
 def _is_fp_reviewed(f: dict) -> bool:
-    """True when a finding carries an FP-suppression verdict — it went through the
+    """True when a finding carries an FP-suppression verdict, it went through the
     validator / FP-review layer, so its confidence is the *adjudicated* value and
     should win over a raw candidate's un-reviewed (usually higher) number."""
     return bool(f.get("fp_check_reasons")) or "confidence_bucket" in f \
@@ -761,7 +761,7 @@ def _richer_finding(a: dict, b: dict) -> dict:
 
       1. Active proof (the exploitation engine's captured live command output, or
          a validator's "confirmed") outranks everything. A finding proven present
-         is never dropped for a weaker banner/version copy of the same identity —
+         is never dropped for a weaker banner/version copy of the same identity,
          not even an FP-reviewed one. This is the fix for a confirmed critical RCE
          (e.g. Samba usermap on host:139:CVE-2007-2447) that deduped against the
          version-based ``vulnerable_service`` match and was silently persisted
@@ -781,7 +781,7 @@ def _richer_finding(a: dict, b: dict) -> dict:
         return a if a_val else b
     if a_val and b_val:
         # Both proven: the worse impact wins, then higher confidence, then richer
-        # evidence — FP-review status must never drop a proven finding.
+        # evidence, FP-review status must never drop a proven finding.
         ra, rb = _sev_rank(a), _sev_rank(b)
         if ra != rb:
             return a if ra > rb else b
@@ -812,7 +812,7 @@ def _richer_finding(a: dict, b: dict) -> dict:
 # finding per header (``csp_missing``, ``no_x_content_type``,
 # ``no_referrer_policy``, ``no_permissions_policy``, ``clickjacking_no_xfo``). On
 # a host where BOTH run, the same missing header is reported two or three times
-# under different vuln_types — and the identity-based dedup cannot merge them,
+# under different vuln_types, and the identity-based dedup cannot merge them,
 # because different vuln_types are different identities by design (that
 # separation is what keeps a per-endpoint XSS distinct from an SQLi).
 #
@@ -897,7 +897,7 @@ def _consolidate_header_family(findings: list) -> list:
             granular_by_host.setdefault(host, set()).add(vt)
 
     if not granular_by_host:
-        return findings  # auth_scanner did not run here — keep everything
+        return findings  # auth_scanner did not run here, keep everything
 
     out: list = []
     for f in findings:
@@ -926,7 +926,7 @@ def dedup_findings(findings: list) -> list:
     Collapse findings that refer to the same vulnerability.
 
     One vuln flows through the pipeline as a candidate, then a validated
-    finding, then a scored finding — and a single scanner emits it under both
+    finding, then a scored finding, and a single scanner emits it under both
     the ``findings`` and ``vulnerabilities`` keys. Summing all of those
     double-counts. This collapses them to one entry per stable identity (the
     same key :func:`_finding_hash` uses), keeping the richest copy, and
@@ -943,8 +943,8 @@ def dedup_findings(findings: list) -> list:
         target, vuln_type, param, endpoint, cve, port = _finding_identity(f)
         key = _finding_hash(target, vuln_type, param, endpoint, cve, port)
         # A finding the FP layer adjudicated as a false positive taints its whole
-        # identity: drop every copy — including any raw candidate for the same
-        # vuln that slipped through unmarked — so a rejected finding never reaches
+        # identity: drop every copy, including any raw candidate for the same
+        # vuln that slipped through unmarked, so a rejected finding never reaches
         # the report, engagement store or UI. This is what makes the suppression
         # layer's verdicts actually take effect on the user-facing output.
         if f.get("suppressed") is True or f.get("result") == "false_positive":
@@ -979,7 +979,7 @@ _LEAD_REASON_PHRASING = {
 def _lead_has_substance(f: dict) -> bool:
     """True when a dropped candidate carried a REAL observation worth a human.
 
-    Pure noise (no evidence, no payload/param/signal) is not a lead — it is
+    Pure noise (no evidence, no payload/param/signal) is not a lead, it is
     dropped as before. This keeps the lead channel meaningful rather than a
     dumping ground for every rejected probe.
     """
@@ -1064,7 +1064,7 @@ class ScopeEntry:
 
 
 # Risk-score multipliers per asset criticality. Used to bias scan
-# prioritisation and report ordering — a critical SQLi on a "crown_jewel"
+# prioritisation and report ordering, a critical SQLi on a "crown_jewel"
 # asset outranks the same finding on a "low"-criticality dev box.
 CRITICALITY_MULTIPLIER = {
     "low":          0.7,
@@ -1175,11 +1175,11 @@ class EngagementStore:
         self._create = create
         # create=True (the default) materialises the DB immediately so writers
         # can persist. create=False opens the store read-only: if the file does
-        # not exist yet it is NOT created — reads are served from an ephemeral
+        # not exist yet it is NOT created, reads are served from an ephemeral
         # in-memory schema instead (see _conn). This stops a page-load that only
         # *reads* the fallback "default" engagement from leaving an empty
         # default.db behind, which used to haunt the dashboard switcher as a
-        # "default — empty" row the user could never get rid of.
+        # "default, empty" row the user could never get rid of.
         if create:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
             self._init_schema()
@@ -1187,7 +1187,7 @@ class EngagementStore:
         elif self.db_path.exists():
             # An existing engagement opened read-only (the findings list uses this
             # path) still gets the one-time data migrations, so a legacy row's
-            # stored severity is reconciled the first time it is *viewed* — not
+            # stored severity is reconciled the first time it is *viewed*, not
             # only after the next re-scan. Guarded by user_version, so it runs once
             # and never blocks a read if anything goes wrong.
             with suppress(Exception):
@@ -1199,13 +1199,13 @@ class EngagementStore:
     def _harden_permissions(self) -> None:
         """Keep the engagement store owner-only on disk (CWE-276).
 
-        A per-engagement DB holds discovered findings — credentials, internal
-        hostnames and evidence captured from the client network — so it must
+        A per-engagement DB holds discovered findings, credentials, internal
+        hostnames and evidence captured from the client network, so it must
         never be world-readable. SQLite creates the ``.db`` file and its
         ``-wal`` / ``-shm`` sidecars honouring the process umask, which on a
         shared host (a team jump box, a CI runner) leaves them 0644. Lock the
-        containing directory to 0700 — the durable backstop that also covers the
-        short-lived WAL/SHM sidecars whatever their own mode — and narrow the DB
+        containing directory to 0700, the durable backstop that also covers the
+        short-lived WAL/SHM sidecars whatever their own mode, and narrow the DB
         file to 0600. Best-effort: a chmod failure (a non-POSIX filesystem, or a
         file owned by another user) must never break opening a store, and only
         an over-broad mode is tightened (this never widens permissions)."""
@@ -1333,7 +1333,7 @@ class EngagementStore:
                 (name, client, statement_of_work, tester, now, now),
             )
             if cur.rowcount == 0:
-                # Already exists — return it
+                # Already exists, return it
                 row = c.execute("SELECT * FROM engagement WHERE name = ?", (name,)).fetchone()
                 return Engagement(**dict(row))
         return Engagement(name=name, client=client, statement_of_work=statement_of_work,
@@ -1342,7 +1342,7 @@ class EngagementStore:
     def get_engagement(self) -> Optional[Engagement]:
         """Return this store's engagement, deterministically.
 
-        A single DB file can end up holding more than one ``engagement`` row —
+        A single DB file can end up holding more than one ``engagement`` row,
         e.g. the demo seeder once wrote ``demo (sample data)`` into a real
         engagement's DB. A bare ``LIMIT 1`` with no ordering then returned an
         arbitrary row (often the stale demo one), so the dashboard label and the
@@ -1392,7 +1392,7 @@ class EngagementStore:
             if clash is not None:
                 # Another row already holds the target name (the column is
                 # UNIQUE). The rename target file did not exist, so this is an
-                # internal duplicate — leave it rather than violate the constraint.
+                # internal duplicate, leave it rather than violate the constraint.
                 return
             c.execute(
                 "UPDATE engagement SET name = ?, updated_at = ? WHERE id = ?",
@@ -1487,7 +1487,7 @@ class EngagementStore:
         in the reserved demo ranges. Even after the operator deleted the demo
         findings, those rows persisted and leaked "demo" into the dashboard
         label / report filename. This removes exactly those artifacts (and
-        nothing else — real findings and scope are never touched). Returns the
+        nothing else, real findings and scope are never touched). Returns the
         number of rows removed. Safe/no-op on a clean or demo DB.
         """
         demo_engagement_name = "demo (sample data)"
@@ -1678,12 +1678,12 @@ class EngagementStore:
         understands the shapes programs actually publish, so a HackerOne /
         Bugcrowd scope can be loaded directly:
 
-        * **JSON** — a list of asset dicts (``asset_identifier`` /
+        * **JSON**, a list of asset dicts (``asset_identifier`` /
           ``eligible_for_submission`` as HackerOne emits, or ``target`` /
           ``in_scope`` as Bugcrowd does), or an object with ``in_scope`` /
           ``out_of_scope`` string lists, or one wrapping either under
           ``scopes`` / ``targets``.
-        * **Text** — one target per line. A line beginning with ``!`` is
+        * **Text**, one target per line. A line beginning with ``!`` is
           out-of-scope; a comment line naming "out of scope" / "excluded"
           switches the following lines to out-of-scope (and "in scope" back).
           A ``*.example.com`` / ``.example.com`` entry is stored as a ``domain``
@@ -1825,7 +1825,7 @@ class EngagementStore:
         """``(scan_id, mode)`` for every scan, with ``mode`` lower-cased.
 
         A deliberately cheap companion to :meth:`list_scans` for callers that
-        only need to classify scans by mode — e.g. the dashboard excluding
+        only need to classify scans by mode, e.g. the dashboard excluding
         SAST/SCA code-analysis scans from the host topology on every poll. It
         skips the ``config_json`` blob and the per-scan finding-count subquery
         that ``SELECT *`` carries, so it stays fast on a long-running engagement
@@ -1914,7 +1914,7 @@ class EngagementStore:
         Includes ``paused`` and ``interrupted`` as well as ``running``/``pending``
         so a scan that was paused, or orphaned by a killed process (see
         :meth:`mark_orphaned_scans_interrupted`), can be continued from its
-        checkpoints — previously those two states were silently unresumable.
+        checkpoints, previously those two states were silently unresumable.
         """
         with self._conn() as c:
             rows = c.execute(
@@ -1929,7 +1929,7 @@ class EngagementStore:
 
         Unlike :meth:`record_scan_start` (INSERT OR REPLACE, which would reset the
         row and wipe the stored config/summary), this only flips status back to
-        ``running`` and clears ``completed_at`` — the checkpoints and replayable
+        ``running`` and clears ``completed_at``, the checkpoints and replayable
         config the resume needs are preserved.
         """
         try:
@@ -1962,7 +1962,7 @@ class EngagementStore:
         from inside the live process; if that process is killed (crash, ``Ctrl-C``,
         the app closed) the row is stranded ``running`` forever and the UI shows a
         perpetual, ticking "running" scan that nothing is driving. Called once at
-        server startup, this flips every such row to ``interrupted`` — checkpoints
+        server startup, this flips every such row to ``interrupted``, checkpoints
         are preserved, so the scan becomes resumable. Returns the number reconciled.
         """
         with self._conn() as c:
@@ -1979,7 +1979,7 @@ class EngagementStore:
         """Upsert an operator-set device name/type for a host (bare host/IP key).
 
         Only the provided fields are changed; passing an empty string clears a
-        field, ``None`` leaves it untouched. Authoritative human input — the
+        field, ``None`` leaves it untouched. Authoritative human input, the
         inventory ranks these above any scan-inferred value.
         """
         host = (host or "").strip().lower()
@@ -2036,7 +2036,7 @@ class EngagementStore:
         # RE-collided here at persist and one product's candidate CVEs vanished).
         target, vuln_type, param, endpoint, cve, port = _finding_identity(finding)
         # Always derive the id from content. A scanner-supplied "id" is not a
-        # stable cross-scan identifier and would defeat dedup — the content
+        # stable cross-scan identifier and would defeat dedup, the content
         # hash IS the canonical id. The CVE + port are part of the identity so
         # distinct CVEs on the same host each get their own row instead of
         # collapsing into one (with a non-deterministic surviving cve_id).
@@ -2050,7 +2050,7 @@ class EngagementStore:
         now = datetime.now(timezone.utc).isoformat()
 
         with self._conn() as c:
-            # Auto-register scan if missing — keeps the API forgiving when callers
+            # Auto-register scan if missing, keeps the API forgiving when callers
             # drop a finding without explicit record_scan_start
             scan_exists = c.execute(
                 "SELECT 1 FROM scans WHERE id = ?", (scan_id,)
@@ -2078,7 +2078,7 @@ class EngagementStore:
                     evidence[mlk] = finding[mlk]
             # Preserve the component-identity fields (product / version / CWE /
             # exploit availability) so per-CVE remediation and the finding detail
-            # can be reconstructed after the DB round-trip — the columns don't
+            # can be reconstructed after the DB round-trip, the columns don't
             # hold these, so without this they'd be lost.
             for ck in ("product", "version", "cwe", "exploit_available"):
                 if ck not in evidence and finding.get(ck):
@@ -2087,7 +2087,7 @@ class EngagementStore:
             # The findings table has no cvss column, so without this every CVE
             # finding loses its true score (8.1, 9.8, 5.9, …) and the report/UI
             # collapse them ALL onto the vulnerable_component class "typical"
-            # constant (7.5) — the "every Critical shows 7.5" bug. evidence is the
+            # constant (7.5), the "every Critical shows 7.5" bug. evidence is the
             # round-trip-safe channel objective_base_score already reads first.
             if "cvss_base" not in evidence:
                 for sk in ("cvss_base", "cvss_score", "cvss"):
@@ -2100,13 +2100,13 @@ class EngagementStore:
                         break
             if finding.get("cvss_vector") and "cvss_vector" not in evidence:
                 evidence["cvss_vector"] = finding["cvss_vector"]
-            # Calibrated confidence — the ONE place raw detector confidence is
+            # Calibrated confidence, the ONE place raw detector confidence is
             # turned into a probability via the source-weighted calibration curve
             # (heaven.ml.ai_brain.ConfidenceCalibrator, trained by `heaven
             # train-priors`). Additive: it stamps evidence.calibrated_confidence +
             # an audit block and never touches the adjudicated `confidence`, so the
             # zero-FP FP-suppression / active-confirmation adjudication is
-            # preserved. Best-effort — a calibration failure never blocks a write.
+            # preserved. Best-effort, a calibration failure never blocks a write.
             with suppress(Exception):
                 from heaven.vulnscan.calibration import calibrated_confidence
                 prob, audit = calibrated_confidence({**finding, "evidence": evidence})
@@ -2118,11 +2118,11 @@ class EngagementStore:
             # the label; an unconfirmed indicator is capped to its low band).
             # Storing the reconciled band is what keeps the findings list,
             # dashboard tally, severity filter/sort and the detail/report in
-            # agreement — they used to disagree because only the detail/report
+            # agreement, they used to disagree because only the detail/report
             # reconciled on read (an LFI at CVSS 8.1 showed as Critical in the list
             # but High on its detail page). Crucially, we also persist the
             # reconciled cvss_base: storing only the capped LABEL while leaving the
-            # raw, higher base in evidence made the export surfaces drift — a
+            # raw, higher base in evidence made the export surfaces drift, a
             # finding capped to Low still carried its class base of 7.5, so a SARIF
             # export's security-severity read 7.5 (GitHub code-scanning buckets
             # that as High) while HEAVEN's own badge said Low. The KB is optional,
@@ -2154,7 +2154,7 @@ class EngagementStore:
             )
 
             if existing:
-                # Dedup — refresh last_seen_at + seen_count + the (re-computed) risk
+                # Dedup, refresh last_seen_at + seen_count + the (re-computed) risk
                 # score and reconciled severity (a re-scan may resolve a better
                 # score), but preserve human-set fields (status, notes).
                 #
@@ -2162,7 +2162,7 @@ class EngagementStore:
                 # can't drift from it: a finding the store already holds as PROVEN
                 # (its stored evidence carries live proof output) must not be
                 # silently demoted by a later, weaker, unproven banner/version
-                # match of the same identity — e.g. re-scanning without exploit
+                # match of the same identity, e.g. re-scanning without exploit
                 # mode after an exploit scan must not turn a confirmed Critical RCE
                 # back into a Medium. Only when the incoming copy is the stronger
                 # evidence does it overwrite the stored severity/evidence.
@@ -2240,7 +2240,7 @@ class EngagementStore:
 
         evidence = dict(lead.get("evidence", {}) or {})
         # Calibrated confidence: prefer an explicit value, else the stamped one,
-        # else compute it from the observation. Best-effort — never blocks.
+        # else compute it from the observation. Best-effort, never blocks.
         calibrated = lead.get("calibrated_confidence")
         source = str(lead.get("source") or evidence.get("source") or "")
         if calibrated is None:
@@ -2357,7 +2357,7 @@ class EngagementStore:
         Number of distinct (deduped) findings in the store.
 
         Scoped to one scan when *scan_id* is given. This is the authoritative
-        finding count — the scan list, kill chain and engagement view all read
+        finding count, the scan list, kill chain and engagement view all read
         it so they never disagree.
         """
         with self._conn() as c:

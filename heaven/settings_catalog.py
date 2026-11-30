@@ -1,18 +1,18 @@
-"""HEAVEN — the single source of truth for operator-configurable settings.
+"""HEAVEN: the single source of truth for operator-configurable settings.
 
 Every API key / integration credential HEAVEN understands is described here
 *once*, with a human label, the group it belongs to, a one-line help string and
 a "where do I get this?" URL. Three surfaces consume this catalog so they can
 never drift apart:
 
-  - ``heaven config`` (CLI)            — list / get / set / unset keys
-  - ``heaven init`` (CLI wizard)       — optional-key prompts
-  - ``GET/POST /api/settings`` (API)   — the web-UI **Settings** page
+  - ``heaven config`` (CLI), list / get / set / unset keys
+  - ``heaven init`` (CLI wizard), optional-key prompts
+  - ``GET/POST /api/settings`` (API), the web-UI **Settings** page
 
 All three read and write the **same** ``.env`` file (via
 :mod:`heaven.utils.env_file`) and update ``os.environ`` for the running process,
 so a key entered in the browser is immediately live for the API, persists across
-restarts, and is picked up by the next CLI command — one value, everywhere.
+restarts, and is picked up by the next CLI command, one value, everywhere.
 
 Secrets are **never** returned in full by :func:`catalog_status`; only a short
 masked preview (e.g. ``AIza…1b2c``) plus a boolean "is it set?".
@@ -114,17 +114,19 @@ SETTINGS: tuple[SettingSpec, ...] = (
     SettingSpec(
         "HEAVEN_LLM_FALLBACK_PROVIDER", "Fallback provider", "AI / LLM",
         "Optional hybrid mode. If the primary provider is unavailable or returns "
-        "nothing, fall back to this one (needs its own key/endpoint). E.g. local "
-        "primary + gemini fallback.",
+        "nothing, fall back to this one first (needs its own key/endpoint). E.g. "
+        "local primary + gemini fallback. With auto failover on, any other keyed "
+        "cloud provider is tried after this first hop.",
         secret=False, placeholder="gemini",
         choices=("", "ollama", "local", "gemini", "anthropic", "openai", "deepseek"),
     ),
     SettingSpec(
-        "HEAVEN_LLM_AUTO_FALLBACK", "Auto local fallback", "AI / LLM",
-        "On by default. When a cloud key hits its quota (429) and no explicit "
-        "fallback provider is set, serve the AI roles through a reachable local "
-        "model (Ollama) instead of standing down to the deterministic floor. Set "
-        "to off to keep the gateway strictly single-provider.",
+        "HEAVEN_LLM_AUTO_FALLBACK", "Auto failover", "AI / LLM",
+        "On by default. When the active provider hits its quota (429) or is down, "
+        "automatically serve the AI roles through another available model instead of "
+        "standing down to the deterministic floor: a reachable local model (Ollama) "
+        "first, then every other cloud provider you have a key for, in turn. Set to "
+        "off to keep the gateway strictly single-provider.",
         secret=False, placeholder="on", choices=("", "on", "off"),
     ),
 
@@ -336,7 +338,7 @@ def apply_settings(updates: dict[str, str]) -> dict:
     """Persist ``{key: value}`` updates to ``.env`` and the running process.
 
     - Only keys present in the catalog are accepted (unknown keys raise
-      ``ValueError`` — this is the validation boundary for the API).
+      ``ValueError``, this is the validation boundary for the API).
     - An empty / whitespace value **unsets** the key (removed from ``.env`` and
       ``os.environ``).
     - Returns ``{"changed": [...], "status": <catalog_status()>}`` so callers
@@ -344,7 +346,7 @@ def apply_settings(updates: dict[str, str]) -> dict:
 
     The dual write (``.env`` + ``os.environ``) is what makes a value entered in
     the browser take effect immediately *and* survive a restart, and be visible
-    to the next CLI invocation — ``.env`` is the shared source of truth.
+    to the next CLI invocation, ``.env`` is the shared source of truth.
     """
     unknown = [k for k in updates if k not in VALID_KEYS]
     if unknown:
@@ -356,7 +358,7 @@ def apply_settings(updates: dict[str, str]) -> dict:
         value = (value or "").strip()
         current = (os.environ.get(key) or "").strip()
         if value == current:
-            continue  # no-op — don't churn the file or the changed list
+            continue  # no-op, don't churn the file or the changed list
         if value:
             set_env_var(env_path, key, value)
             os.environ[key] = value
@@ -366,7 +368,7 @@ def apply_settings(updates: dict[str, str]) -> dict:
         changed.append(key)
 
     # Refresh the process-wide cached singletons so a key entered in the browser
-    # (or via `heaven config set`) takes effect IMMEDIATELY, without a restart —
+    # (or via `heaven config set`) takes effect IMMEDIATELY, without a restart,
     # this is the promise made in this module's docstring. Two things cache
     # env-derived values at process start and would otherwise stay stale in a
     # long-running `heaven serve`:
@@ -378,19 +380,19 @@ def apply_settings(updates: dict[str, str]) -> dict:
         try:
             from heaven.ai.llm_gateway import reset_gateway
             reset_gateway()
-        except Exception:  # noqa: BLE001 — settings must persist even if AI import fails
+        except Exception:  # noqa: BLE001 - settings must persist even if AI import fails
             logger.debug("suppressed non-fatal exception", exc_info=True)
         try:
             from heaven.config import reload_config
             reload_config()
-        except Exception:  # noqa: BLE001 — settings must persist even if config reload fails
+        except Exception:  # noqa: BLE001 - settings must persist even if config reload fails
             logger.debug("suppressed non-fatal exception", exc_info=True)
         # 3. the egress resolver (mode/proxy/wg + the *_PROXY env it exports) →
         #    so a change on the Egress panel takes effect for the next scan.
         try:
             from heaven.net.egress import reset_egress
             reset_egress()
-        except Exception:  # noqa: BLE001 — settings must persist even if egress reload fails
+        except Exception:  # noqa: BLE001 - settings must persist even if egress reload fails
             logger.debug("suppressed non-fatal exception", exc_info=True)
 
     return {"changed": changed, "status": catalog_status()}

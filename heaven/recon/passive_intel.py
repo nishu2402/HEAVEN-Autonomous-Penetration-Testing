@@ -1,8 +1,8 @@
-"""HEAVEN — Passive internet-scan intelligence (key-less OSINT enrichment).
+"""HEAVEN: Passive internet-scan intelligence (key-less OSINT enrichment).
 
 Cross-references a **public** target against Shodan's free, key-less InternetDB
 (``https://internetdb.shodan.io/{ip}``) so HEAVEN never misses a port, service or
-CVE that is *already publicly visible* — even when a single active nmap run
+CVE that is *already publicly visible*, even when a single active nmap run
 flakes, is rate-limited, or times out (the exact class of miss where an
 authenticated Shodan record shows 80/443 + MySQL/PostgreSQL but the scan came
 back without them).
@@ -16,12 +16,12 @@ subsequent *active, read-only* re-probe confirms it (``source="passive+active"``
 Design contract
 ---------------
 * **Public IPs only.** InternetDB has nothing for RFC1918 / loopback / reserved
-  space, so private targets short-circuit to ``{}`` — no wasted call, no FP.
+  space, so private targets short-circuit to ``{}``, no wasted call, no FP.
 * **Always-on, kill-switchable.** Enrichment runs by default; set
   ``HEAVEN_NO_PASSIVE_INTEL=1`` (or ``true``/``yes``/``on``) to disable it
   entirely for OPSEC-silent engagements.
 * **Graceful.** Any network/parse error, a 404 (host unknown to Shodan), a
-  missing ``aiohttp`` — all degrade to ``{}`` and the scan proceeds exactly as it
+  missing ``aiohttp``, all degrade to ``{}`` and the scan proceeds exactly as it
   would have without enrichment.
 """
 
@@ -46,15 +46,15 @@ logger = get_logger("recon.passive_intel")
 
 _INTERNETDB_URL = "https://internetdb.shodan.io/{ip}"
 _LOOKUP_TIMEOUT = 8.0
-_CACHE_TTL = 900.0  # 15 minutes — a host's public surface doesn't change fast
+_CACHE_TTL = 900.0  # 15 minutes, a host's public surface doesn't change fast
 _CACHE: dict[str, tuple[float, dict]] = {}
 
 # ── Enrichment time budgets ───────────────────────────────────────────────────
 # The re-probe touches the target, so it is hard-bounded twice: nmap's own
 # --host-timeout makes it self-terminate on a firewalled host (no orphaned
 # process), and an asyncio backstop guarantees the coroutine returns. The whole
-# enrichment pass has a global deadline so passive merging — which touches only
-# Shodan's public dataset, never the target — always completes for every host
+# enrichment pass has a global deadline so passive merging, which touches only
+# Shodan's public dataset, never the target, always completes for every host
 # while re-probing runs only while budget remains. All comfortably inside the
 # orchestrator's network-task slack, so enrichment can NEVER blow the scan's
 # timeout and take the (already-collected, active) results down with it.
@@ -66,7 +66,7 @@ _ENRICH_TOTAL_BUDGET = 45.0     # global wall-clock deadline for the whole pass
 # passive port still merges, it just stays "passive-observed" (never re-probed).
 _NO_REPROBE_STEALTH = frozenset({"paranoid", "stealth"})
 
-# Conventional service label for a bare port number — used only to *label* a
+# Conventional service label for a bare port number, used only to *label* a
 # passively-observed port so downstream detectors (exposed-DB, cleartext, CVE
 # mapping) can key on a service name. Never invents a version.
 _PORT_SERVICE: dict[int, str] = {
@@ -231,7 +231,7 @@ def _same_product(existing: str, cpe_product: str) -> bool:
     nmap product invents a nonexistent release (``Apache httpd 1.29.8``) that then
     reads as end-of-life. Require a shared product token before lending a version;
     when in doubt, don't (a missed version backfill is harmless, a wrong one is a
-    false EOL/CVE finding). An empty side never matches — the caller handles the
+    false EOL/CVE finding). An empty side never matches, the caller handles the
     "port had no product, take the whole CPE pair" case explicitly.
     """
     a, b = _product_tokens(existing), _product_tokens(cpe_product)
@@ -297,13 +297,13 @@ def _passive_port(port: int, product: str, version: str, cpe: str = "") -> dict:
 
 async def _reprobe_ports(host: str, ports: list[int], stealth_level: str) -> dict[int, dict]:
     """Targeted, read-only re-scan of *specific* ports. Returns ``{port: dict}``
-    for those that actually answered — the honest confirmation step.
+    for those that actually answered, the honest confirmation step.
 
     Hard-bounded two ways so a firewalled host that silently drops probes can
     never delay (let alone hang) the scan: nmap's own ``--host-timeout`` makes it
     self-terminate, and an outer :func:`asyncio.wait_for` is the backstop. On
     either bound we simply return ``{}`` and the ports keep their honest
-    ``passive-observed`` label — nothing is fabricated, nothing hangs."""
+    ``passive-observed`` label, nothing is fabricated, nothing hangs."""
     if not ports:
         return {}
     try:
@@ -350,7 +350,7 @@ async def _enrich_one(host_dict: dict, query_ip: str, info: dict, *,
     ``passive-observed`` **first**, then an optional read-only re-probe UPGRADES
     the ones it can actively confirm. So even if the re-probe is skipped, times
     out, or is cancelled by the outer budget, the host's public surface is
-    already captured — enrichment can only ever ADD coverage, never lose it (the
+    already captured, enrichment can only ever ADD coverage, never lose it (the
     exact failure that let a firewalled host's slow re-probe sink the whole
     scan's active results).
     """
@@ -359,7 +359,7 @@ async def _enrich_one(host_dict: dict, query_ip: str, info: dict, *,
     cpe_by_port = _cpe_port_map(info.get("cpes", []))
     cpe_str_by_port = _cpe_strings_by_port(info.get("cpes", []))
 
-    # Corroborate ports we already found actively with the public record — and,
+    # Corroborate ports we already found actively with the public record, and,
     # where the active scan left a field blank, backfill it from the public CPE
     # (real Shodan-observed data, never fabricated; active data is never overwritten).
     reported = set(info.get("ports", []))
@@ -378,7 +378,7 @@ async def _enrich_one(host_dict: dict, query_ip: str, info: dict, *,
             p["product"] = prod
             took_product = True
         # The CPE's version is that CPE product's; attach it only when it is also
-        # the port's product (we just took it, or it matches) — never graft a
+        # the port's product (we just took it, or it matches), never graft a
         # different product's version onto an nmap guess (see _same_product).
         if (ver and not (p.get("version") or "").strip()
                 and (took_product or _same_product(existing_prod, prod))):
@@ -391,7 +391,7 @@ async def _enrich_one(host_dict: dict, query_ip: str, info: dict, *,
             if sv:
                 p["service_version"] = sv
 
-    # 1) Merge EVERY new port immediately as passive-observed — no target traffic,
+    # 1) Merge EVERY new port immediately as passive-observed, no target traffic,
     #    so this is instant and unconditional. This is what guarantees the surface
     #    lands even when the active re-probe below can't run or complete.
     ports_list = host_dict.setdefault("open_ports", [])
@@ -419,7 +419,7 @@ async def _enrich_one(host_dict: dict, query_ip: str, info: dict, *,
             pd["state"] = active.get("state") or "open"
             pd["corroborated_by"] = "internetdb"
             # Backfill product/version from the CPE only where active came back
-            # bare — and keep the CPE's version tied to the CPE's product, so a
+            # bare, and keep the CPE's version tied to the CPE's product, so a
             # port whose active product disagrees never borrows its version.
             existing_prod = (pd.get("product") or "").strip()
             took_product = False
@@ -467,7 +467,7 @@ async def enrich_hosts(hosts: list[dict], *, reprobe: bool = True,
 
     Mutates and returns ``hosts``. For each host (and each explicitly-requested
     ``target`` that produced no active host dict at all) it resolves the IP,
-    looks the IP up in InternetDB, and merges any additional ports/CPEs/CVEs —
+    looks the IP up in InternetDB, and merges any additional ports/CPEs/CVEs,
     re-probing the new ports read-only to confirm them when the stealth profile
     permits. A no-op when disabled, offline, or the target isn't public.
     """
@@ -494,7 +494,7 @@ async def enrich_hosts(hosts: list[dict], *, reprobe: bool = True,
     # Global wall-clock deadline for the whole pass. Passive MERGING (which never
     # touches the target) always runs for every candidate; the active RE-PROBE is
     # only attempted while budget remains, so a large host list can't let the
-    # re-probes run away — the surface still lands, just labelled passive.
+    # re-probes run away, the surface still lands, just labelled passive.
     deadline = time.monotonic() + _ENRICH_TOTAL_BUDGET
     total_added = 0
     for key in candidates:
@@ -507,7 +507,7 @@ async def enrich_hosts(hosts: list[dict], *, reprobe: bool = True,
 
         host_dict = by_key.get(key)
         if host_dict is None:
-            # The active scan produced no result for this public target — create
+            # The active scan produced no result for this public target, create
             # a minimal, honestly-labelled host so its public surface isn't lost.
             host_dict = {
                 "host": key, "ip": key, "is_alive": True,

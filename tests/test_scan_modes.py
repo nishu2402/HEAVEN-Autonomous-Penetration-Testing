@@ -4,7 +4,7 @@ Tests for mode-aware scan dispatch + scanner accuracy (no fabricated findings).
 Covers:
 * build_full_scan registers a focused, distinct task set per ScanMode (FULL runs
   everything; specialised modes run their dedicated scanner + the shared tail).
-* IoT/OT scanners never fabricate a finding from an open port — a protocol-
+* IoT/OT scanners never fabricate a finding from an open port, a protocol-
   correct response is required; garbage yields nothing.
 * The vendor fingerprint matches whole words only (no "GE" in "imaGE").
 * The container scanner never attributes the scanner's own docker.sock to a
@@ -94,7 +94,7 @@ def test_active_exploitation_absent_from_non_exploit_focused_modes():
 
 def test_active_exploitation_gated_off_by_default_under_full():
     # FULL registers the task (FULL runs everything) but the body must refuse to
-    # exploit unless explicitly requested — no implicit RCE during a normal scan.
+    # exploit unless explicitly requested, no implicit RCE during a normal scan.
     orch = _build(ScanMode.FULL)
     task = _find_task(orch, "Active Exploitation")
     assert task is not None
@@ -104,7 +104,7 @@ def test_active_exploitation_gated_off_by_default_under_full():
 
 def test_active_exploitation_gate_passes_when_requested():
     # With active_exploit set, the gate opens; recon has no data in this unit
-    # test, so it falls through to "no hosts" — proving the gate was passed, not
+    # test, so it falls through to "no hosts", proving the gate was passed, not
     # that it fabricated a compromise.
     orch = _build(ScanMode.FULL, {"active_exploit": True})
     task = _find_task(orch, "Active Exploitation")
@@ -182,7 +182,7 @@ def _fake_aiohttp_session(fingerprint: dict, login: dict | None = None):
         async def text(self, errors="ignore"): return self._s.get("text", "")
 
     class _Session:
-        # Accept (and ignore) any ClientSession constructor kwargs — real aiohttp
+        # Accept (and ignore) any ClientSession constructor kwargs, real aiohttp
         # takes connector/timeout/trace_configs/etc., and HEAVEN now attaches the
         # per-target throttle as a trace_config on every session.
         def __init__(self, *a, **k): pass
@@ -198,7 +198,7 @@ def _fake_aiohttp_session(fingerprint: dict, login: dict | None = None):
 
 def test_iot_open_panel_is_not_reported_as_default_creds():
     """A vendor panel that answers 200 with NO auth challenge must be a
-    fingerprint-only info finding — never a fabricated 'accepts default
+    fingerprint-only info finding, never a fabricated 'accepts default
     credentials' critical (the panel never required a credential at all)."""
     from heaven.recon import iot_scanner as m
     fake = _fake_aiohttp_session(
@@ -283,7 +283,7 @@ def test_opcua_and_iec104_probes_require_valid_reply():
 
 def test_ot_open_port_without_protocol_is_info_not_critical():
     """An open ICS port whose handshake did NOT confirm must be an honest
-    low-confidence info finding — never a fabricated critical."""
+    low-confidence info finding, never a fabricated critical."""
     from heaven.recon import iot_scanner as m
 
     async def probe_none(*a, **k):
@@ -307,7 +307,7 @@ def test_dnp3_crc_matches_spec_check_value():
 def test_rtsp_unauthenticated_uses_status_code_not_substring():
     """probe_rtsp must flag an unauthenticated stream only on a real 200 status
     code, never because the status line's reason phrase happens to contain the
-    substring '200' — otherwise an auth-protected 401 camera would be reported
+    substring '200', otherwise an auth-protected 401 camera would be reported
     HIGH as an open stream (a false positive)."""
     from heaven.recon import iot_scanner as m
 

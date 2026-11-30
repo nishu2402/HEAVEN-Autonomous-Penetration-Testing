@@ -1,7 +1,7 @@
-"""HEAVEN — Web-tier technology fingerprinting from HTTP response headers.
+"""HEAVEN: Web-tier technology fingerprinting from HTTP response headers.
 
-Network reconnaissance (nmap) identifies the *listener* on a web port — usually
-the front server ("Apache httpd 2.2.8") — but the application stack *behind* it
+Network reconnaissance (nmap) identifies the *listener* on a web port, usually
+the front server ("Apache httpd 2.2.8"), but the application stack *behind* it
 (the PHP/ASP.NET runtime, the OpenSSL the server links, the CMS) is disclosed in
 HTTP response headers, not in the TCP banner. ``X-Powered-By: PHP/5.2.4``,
 ``Server: Apache/2.2.8 ... OpenSSL/0.9.8g PHP/5.2.4`` and ``X-AspNet-Version``
@@ -10,12 +10,12 @@ each name a concrete component **with a version**.
 The EOL scanner (:mod:`heaven.vulnscan.eol_scanner`) and the CVE mapper
 (:mod:`heaven.vulnscan.cve_mapper`) already know how to turn a
 ``(product, version)`` into a CWE-1104 end-of-life finding or a version-matched
-CVE — but they read only nmap-derived ``open_ports[].product/version``. So an
+CVE, but they read only nmap-derived ``open_ports[].product/version``. So an
 end-of-life PHP disclosed purely in a header was previously invisible to both.
 
 This module closes that gap without new dependencies or a new detection engine:
 it extracts structured web components from response headers (**only when a real
-version is present** — a bare ``Server: nginx`` is not actionable and is
+version is present**, a bare ``Server: nginx`` is not actionable and is
 ignored), synthesises host records from them, and feeds those through the two
 *existing* pipelines. The resulting findings flow through the normal
 validation → report → inventory → kill-chain → methodology path automatically.
@@ -45,14 +45,14 @@ except ImportError:  # pragma: no cover
 logger = get_logger("recon.web_tech")
 
 # A "name/version" token, e.g. "PHP/5.2.4", "Apache/2.2.8", "OpenSSL/0.9.8g".
-# At least major.minor is required — a bare "nginx" or "Apache/2" is too coarse
+# At least major.minor is required, a bare "nginx" or "Apache/2" is too coarse
 # to map to an EOL date or a CVE window, so it is deliberately not captured.
 _TOKEN_RE = re.compile(r"([A-Za-z][A-Za-z0-9_+.-]*?)/\s*v?(\d+(?:\.\d+){1,3})")
 _BARE_VERSION_RE = re.compile(r"\s*v?(\d+(?:\.\d+)+)")
 _GENERATOR_RE = re.compile(r"\s*([A-Za-z][\w.+-]*)\s+v?(\d+(?:\.\d+)*)")
 
 # Header token name (lowercased) → (inventory label, detection product/service
-# key). The detection key is what the EOL table and the inline CVE DB match on —
+# key). The detection key is what the EOL table and the inline CVE DB match on,
 # "php", "openssl", "nginx" and "tomcat" are real keys there, so those components
 # gain both EOL and CVE findings; "apache"/"iis" match the EOL table (and are
 # handled by the CVE mapper's own server pipeline). Ambiguous sub-modules
@@ -96,7 +96,7 @@ def _ci_get(headers: Mapping[str, str]) -> Callable[[str], str]:
         # CIMultiDict / anything with case-insensitive .get already works.
         if hasattr(headers, "getone") or hasattr(headers, "getall"):
             return lambda k: str(headers.get(k, "") or "")  # type: ignore[union-attr]
-    except Exception as e:  # noqa: BLE001 — fall back to the folded-dict getter
+    except Exception as e:  # noqa: BLE001 - fall back to the folded-dict getter
         logger.debug("case-insensitive header probe failed, folding: %s", e)
     folded = {str(k).lower(): str(v) for k, v in dict(headers).items()}
     return lambda k: folded.get(k.lower(), "") or ""
@@ -118,7 +118,7 @@ def extract_web_components(headers: Mapping[str, str], *, url: str = "") -> list
     """Turn HTTP response headers into versioned web components.
 
     Returns a list of ``{product, service, version, source_header, banner, url}``
-    dicts — one per distinct ``(service, version)`` disclosed. A component is
+    dicts, one per distinct ``(service, version)`` disclosed. A component is
     emitted **only** when a concrete dotted version is present; header values
     without a version (``Server: nginx``) yield nothing, by design.
     """
@@ -135,7 +135,7 @@ def extract_web_components(headers: Mapping[str, str], *, url: str = "") -> list
         seen.add(key)
         out.append(_component(label, service, version, hdr, banner, url))
 
-    # 1. Server / X-Powered-By — one or more "name/version" tokens.
+    # 1. Server / X-Powered-By, one or more "name/version" tokens.
     for hdr in _TOKENIZED_HEADERS:
         val = get(hdr)
         if not val:
@@ -147,13 +147,13 @@ def extract_web_components(headers: Mapping[str, str], *, url: str = "") -> list
             label, service = info
             _add(label, service, ver, hdr, f"{name}/{ver}")
 
-    # 2. ASP.NET version headers — the value *is* the version by definition.
+    # 2. ASP.NET version headers, the value *is* the version by definition.
     for hdr in _ASPNET_HEADERS:
         m = _BARE_VERSION_RE.match(get(hdr))
         if m:
             _add("ASP.NET", "asp.net", m.group(1), hdr, f"ASP.NET/{m.group(1)}")
 
-    # 3. X-Generator — CMS/framework banners like "Drupal 7 (https://...)".
+    # 3. X-Generator, CMS/framework banners like "Drupal 7 (https://...)".
     gen = get("X-Generator")
     if gen:
         m = _GENERATOR_RE.match(gen)
@@ -315,7 +315,7 @@ async def scan_web_tech(
 
     if not flat_components:
         # No versioned component, but an edge appliance may still have been
-        # fingerprinted from its cookies/headers — keep those.
+        # fingerprinted from its cookies/headers, keep those.
         return {"findings": edge_findings, "vulnerabilities": [],
                 "web_components": [], "hosts": [], "total": len(edge_findings)}
 
@@ -343,7 +343,7 @@ async def scan_web_tech(
 
     # Stamp provenance so the report reads honestly: the *version* that drove
     # these findings was disclosed in an HTTP response header. This is a distinct
-    # axis from the CVE mapper's own ``source`` (e.g. ``inline_db`` — the origin
+    # axis from the CVE mapper's own ``source`` (e.g. ``inline_db``, the origin
     # of the CVE *match*), so we never clobber that: detection_source records how
     # the version was observed, source records how the CVE was matched.
     for f in findings:

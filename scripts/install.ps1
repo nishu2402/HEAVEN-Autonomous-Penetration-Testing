@@ -254,7 +254,17 @@ Write-Step "Step 6/9 - Installing external scanner tools..."
 if ($SkipTools) {
     Write-Info "Skipping external tool install (run later with: heaven install-tools)"
 } else {
+    # A lean / core-only install skips the big SecLists download (the curated
+    # shipped wordlist is present either way); a normal install fetches it so a
+    # scan with HEAVEN_WORDLIST=auto works with no extra step. Opt out any time
+    # with HEAVEN_SKIP_SECLISTS=1.
+    if ($CoreOnly) { $env:HEAVEN_SKIP_SECLISTS = '1' }
     Write-Info "Installing nmap / nuclei / sqlmap / ffuf / semgrep / docker via winget / choco / scoop / pip / go"
+    if ($env:HEAVEN_SKIP_SECLISTS -eq '1') {
+        Write-Info "plus the Playwright browser (SecLists skipped: lean install)"
+    } else {
+        Write-Info "plus the Playwright browser and the SecLists wordlists (full power)"
+    }
     Write-Info "This downloads real binaries and can take a few minutes - progress prints below."
     if (-not (Get-Command winget -ErrorAction SilentlyContinue) -and
         -not (Get-Command choco  -ErrorAction SilentlyContinue) -and

@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven init` interactive first-time-setup wizard.
+"""HEAVEN: `heaven init` interactive first-time-setup wizard.
 
 Asks the operator the bare minimum to bring HEAVEN to "ready":
   - HEAVEN_ADMIN_USERNAME       (optional; Web UI login name, defaults to "admin")
@@ -9,7 +9,7 @@ Asks the operator the bare minimum to bring HEAVEN to "ready":
   - HEAVEN_SHODAN_API_KEY       (optional; enables passive recon)
   - HEAVEN_AUTHORIZED_SCOPE     (optional; pre-authorize a target list)
 
-Writes the result to .env in the current directory. Idempotent — if .env
+Writes the result to .env in the current directory. Idempotent, if .env
 already exists, offers to update individual keys.
 """
 
@@ -146,7 +146,7 @@ def init_cmd(env_file: str, minimal: bool, non_interactive: bool) -> None:
         _print(f"  HEAVEN_ADMIN_PASSWORD = [green]{admin}[/green] (generated)")
         _print(f"  HEAVEN_DB_PASSWORD    = [green]{dbpw}[/green] (generated)")
     else:
-        # Admin username — what you'll log into the Web UI with and what the
+        # Admin username, what you'll log into the Web UI with and what the
         # header badge shows (so it's no longer a generic "admin").
         admin_user = _prompt(
             "Web UI admin username",
@@ -205,7 +205,7 @@ def init_cmd(env_file: str, minimal: bool, non_interactive: bool) -> None:
                           hide=True, allow_empty=True)
         if api_key:
             values[key_var] = api_key
-        # NOTE: don't print the ".[gemini]" extras form here — Rich (and the
+        # NOTE: don't print the ".[gemini]" extras form here, Rich (and the
         # plain-text fallback) both treat the square brackets as markup and
         # eat them, so it rendered as `pip install -e "."`. The plain package
         # name is unambiguous and is all the user needs.
@@ -218,7 +218,7 @@ def init_cmd(env_file: str, minimal: bool, non_interactive: bool) -> None:
     # ── Optional: API keys & integrations (recon / alerting / SIEM / ticketing) ──
     # This is the wizard's API-key setup. It's driven by the shared settings
     # catalog so the wizard, `heaven config`, and the web-UI Settings page always
-    # offer the EXACT same keys + help text + where-to-get links — change a key
+    # offer the EXACT same keys + help text + where-to-get links, change a key
     # in one place (heaven/settings_catalog.py) and all three update together.
     _print("\n[bold]API keys & integrations[/bold] "
            "[dim](all optional, press Enter to skip any)[/dim]")
@@ -244,7 +244,7 @@ def init_cmd(env_file: str, minimal: bool, non_interactive: bool) -> None:
 
     # ── Helpful next-steps reminder ────────────────────────────────────
     # HEAVEN auto-loads .env from the working directory on every command, so
-    # there's no `source .env` / `export` step — just run from this directory.
+    # there's no `source .env` / `export` step, just run from this directory.
     is_default = env_path == (Path.cwd() / ".env").resolve()
     _print("\n[bold]Next steps:[/bold]")
     _print(f"  [dim]HEAVEN auto-loads {env_path.name} from this directory ·  "

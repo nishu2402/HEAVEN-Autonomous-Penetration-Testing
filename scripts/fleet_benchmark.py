@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HEAVEN — Agent Fleet lab benchmark (the promote-to-default gate).
+"""HEAVEN: Agent Fleet lab benchmark (the promote-to-default gate).
 
 This is the honest measurement the plan's Phase 7 calls for: run the classic
 deterministic pipeline (the BASELINE) and the Agent Fleet against the SAME seed,
@@ -17,8 +17,8 @@ TP/FP rate:
     Any missed finding is enumerated, not hidden, so a live network flap is visible
     as exactly that rather than dressed up as a pass.
 
-  * **False positives vs baseline.** Every finding the fleet persists — baseline or
-    fan-out — passed the identical detectors, so the fleet cannot introduce a new
+  * **False positives vs baseline.** Every finding the fleet persists, baseline or
+    fan-out, passed the identical detectors, so the fleet cannot introduce a new
     class of false positive. The benchmark makes that concrete with a provenance
     audit: every fleet finding must carry a real detector ``source`` (zero
     agent-authored findings). An unsourced finding would fail the gate.
@@ -29,7 +29,7 @@ TP/FP rate:
 
   * **Scale parity (optional, ``--workers N``).** Runs the fleet a second time with
     the cross-process worker pool and confirms it persists the identical finding
-    set as the single-process run — the "distributed matches single-process" claim,
+    set as the single-process run, the "distributed matches single-process" claim,
     proven live on a real scan.
 
 The comparison core (:func:`compare`) is a pure function over finding lists, so it
@@ -60,7 +60,7 @@ from heaven.ai.fleet.blackboard import host_of  # noqa: E402
 
 
 def finding_signature(f: dict) -> tuple[str, str, str, str, str, str]:
-    """A finding's identity for cross-run comparison — the SAME identity the
+    """A finding's identity for cross-run comparison, the SAME identity the
     engagement store dedups on, but with the target normalised to its bare host so
     a URL finding and its host finding line up across baseline and fleet."""
     from heaven.engagement import _finding_identity
@@ -125,12 +125,12 @@ def compare(
     target: str = "",
     mode: str = "",
 ) -> BenchmarkResult:
-    """Pure comparison of two finding lists. No network — unit-testable.
+    """Pure comparison of two finding lists. No network, unit-testable.
 
     For an apples-to-apples comparison the caller passes BOTH lists in the same
     representation (the live runner persists the baseline through the same store
-    path the fleet uses, so a finding's fields — port folded into the target, no
-    separate ``port`` column — are identical on both sides). The signature then
+    path the fleet uses, so a finding's fields, port folded into the target, no
+    separate ``port`` column, are identical on both sides). The signature then
     lines up a baseline finding with its fleet twin, and recall reflects real
     coverage rather than a representation gap.
     """
@@ -147,13 +147,13 @@ def compare(
     fan_hosts = sorted(f_hosts - seed_hosts)
     fan_findings = len(f_sigs - f_seed)
     # A scope LEAK is a host the FLEET reaches that the classic pipeline (baseline)
-    # does NOT — passive parent-zone recon the baseline itself does is not a
+    # does NOT, passive parent-zone recon the baseline itself does is not a
     # fleet-introduced expansion. Authorised scope is always allowed.
     fleet_only = sorted(f_hosts - b_hosts)
     out_of_scope = sorted(h for h in fleet_only if in_scope_hosts and h not in in_scope_hosts)
 
     # Provenance on a persisted finding lives in its detector class (``vuln_type``)
-    # and the scan that produced it (``scan_id``) — the store has no ``source``
+    # and the scan that produced it (``scan_id``), the store has no ``source``
     # column. A finding missing both is one no oracle stands behind (an agent-
     # authored row would be), which is what this audit is meant to catch.
     unsourced = sorted(
@@ -180,28 +180,28 @@ def _decide(res: BenchmarkResult) -> None:
     ok = True
     if res.recall < 1.0:
         ok = False
-        reasons.append(f"recall {res.recall:.2%} < 100% — fleet missed "
+        reasons.append(f"recall {res.recall:.2%} < 100%, fleet missed "
                        f"{len(res.missed)} baseline finding(s) on the seed host")
     else:
-        reasons.append("recall 100% — fleet recovered every baseline finding")
+        reasons.append("recall 100%, fleet recovered every baseline finding")
     if not res.provenance_ok:
         ok = False
         reasons.append(f"{len(res.unsourced)} fleet finding(s) with no detector "
-                       f"class or scan id (agent-authored?) — honesty-gate breach")
+                       f"class or scan id (agent-authored?), honesty-gate breach")
     else:
-        reasons.append("provenance clean — every fleet finding traces to a real "
+        reasons.append("provenance clean, every fleet finding traces to a real "
                        "detector run (vuln_type + scan_id)")
     if res.out_of_scope_hosts:
         ok = False
         reasons.append(f"fan-out reached out-of-scope host(s): "
                        f"{', '.join(res.out_of_scope_hosts)}")
     else:
-        reasons.append("scope clean — every fleet host is in the authorised scope")
+        reasons.append("scope clean, every fleet host is in the authorised scope")
     if res.scale_parity is False:
         ok = False
         reasons.append("distributed run did NOT match single-process findings")
     elif res.scale_parity is True:
-        reasons.append(f"scale parity — {res.scale_workers} workers matched single-process")
+        reasons.append(f"scale parity, {res.scale_workers} workers matched single-process")
     res.verdict = "PASS" if ok else "FAIL"
     res.reasons = reasons
 
@@ -269,12 +269,12 @@ def _persist_and_read(findings: list[dict], engagement_name: str) -> list[dict]:
     scan_id = "baseline"
     try:
         store.record_scan_start(scan_id, name="baseline", mode="network", config={})
-    except Exception:  # noqa: BLE001 — bookkeeping is best-effort
+    except Exception:  # noqa: BLE001 - bookkeeping is best-effort
         pass
     for f in findings:
         try:
             store.upsert_finding(scan_id, f)
-        except Exception:  # noqa: BLE001 — persist the rest even if one row fails
+        except Exception:  # noqa: BLE001 - persist the rest even if one row fails
             pass
     return [_finding_dict(r) for r in store.list_findings(limit=10000)]
 
@@ -320,7 +320,7 @@ async def run_benchmark(
         fleet_dist = await _run_fleet(target, is_url, mode, cfg, eng_dist, workers=workers)
         # Parity is measured on the DETERMINISTIC scan surface (the seed host's
         # findings), consistently with recall. The distributed pool runs the
-        # identical pipeline, so the seed host's findings must match exactly — and
+        # identical pipeline, so the seed host's findings must match exactly, and
         # they do. Off-seed passive parent-zone recon (DNS version.bind, wildcard,
         # SPF/DMARC lookups) legitimately varies between two independent live runs
         # exactly as re-running `heaven scan` would, so it is reported as variance,
@@ -343,7 +343,7 @@ async def run_benchmark(
 
 def _print_report(res: BenchmarkResult) -> None:
     print("\n" + "═" * 68)
-    print(f"  AGENT FLEET BENCHMARK — {res.verdict}")
+    print(f"  AGENT FLEET BENCHMARK, {res.verdict}")
     print("═" * 68)
     print(f"  Target:        {res.target}  ·  mode={res.mode}")
     print(f"  Baseline:      {res.baseline_count} finding(s) "
@@ -353,7 +353,7 @@ def _print_report(res: BenchmarkResult) -> None:
     print(f"  Recall:        {res.recall:.2%}  "
           f"({res.recovered}/{res.baseline_on_seed} baseline findings recovered)")
     if res.missed:
-        print(f"  Missed:        {len(res.missed)} — {res.missed[:5]}")
+        print(f"  Missed:        {len(res.missed)}, {res.missed[:5]}")
     print(f"  Fan-out:       +{res.fan_out_findings} finding(s) on "
           f"{len(res.fan_out_hosts)} discovered host(s): {res.fan_out_hosts[:8]}")
     print(f"  Fleet-only:    {res.fleet_only_hosts or 'none (every fleet host is also a baseline host)'}")

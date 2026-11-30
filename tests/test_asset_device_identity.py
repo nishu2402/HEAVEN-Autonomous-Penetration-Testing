@@ -1,10 +1,10 @@
-"""Device identity in the Host & Service Inventory — MAC, device name, type.
+"""Device identity in the Host & Service Inventory, MAC, device name, type.
 
 Locks in that the scanner captures a host's MAC address, device / computer name
 and device type straight from nmap output, that each is blank when nmap didn't
 observe it (never fabricated), and that the shared inventory model carries and
 honestly labels them through to the CLI / API / reports. A MAC is an ARP fact, so
-it is only present for a same-subnet privileged scan — the tests assert it stays
+it is only present for a same-subnet privileged scan, the tests assert it stays
 blank otherwise rather than being invented, and that a device type derived from a
 MAC vendor is labelled a hint, never a fingerprint.
 """
@@ -70,7 +70,7 @@ _XML_PTR_AND_MAC_VENDOR = b"""<?xml version="1.0"?>
  </host>
 </nmaprun>"""
 
-# Nothing observed beyond the IP and an open port — every device field stays blank.
+# Nothing observed beyond the IP and an open port, every device field stays blank.
 _XML_BARE = b"""<?xml version="1.0"?>
 <nmaprun>
  <host>
@@ -83,7 +83,7 @@ _XML_BARE = b"""<?xml version="1.0"?>
  </host>
 </nmaprun>"""
 
-# Only a type="user" hostname (the target we passed in) — not a discovered name,
+# Only a type="user" hostname (the target we passed in), not a discovered name,
 # so device_name must stay blank.
 _XML_USER_HOSTNAME_ONLY = b"""<?xml version="1.0"?>
 <nmaprun>
@@ -168,7 +168,7 @@ def test_device_type_from_mac_vendor_is_conservative():
     assert _device_type_from_mac_vendor("Raspberry Pi Trading Ltd") == "single-board computer"
     assert _device_type_from_mac_vendor("Hikvision Digital Technology") == "IP camera"
     assert _device_type_from_mac_vendor("Brother Industries") == "printer"
-    # An unrecognised vendor yields nothing — never a guessed role.
+    # An unrecognised vendor yields nothing, never a guessed role.
     assert _device_type_from_mac_vendor("Totally Unknown Widgets Co") == ""
     assert _device_type_from_mac_vendor("") == ""
 

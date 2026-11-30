@@ -1,4 +1,4 @@
-// HEAVEN — SAST (Semgrep) launcher + results viewer
+// HEAVEN: SAST (Semgrep) launcher + results viewer
 // Mirrors `heaven sast scan` from the CLI.
 
 import React, { useEffect, useState } from "react";
@@ -35,7 +35,7 @@ export default function SastPage() {
   useEffect(() => {
     if (result?.engagement_scan_id) {
       setHistoryRefresh((n) => n + 1);
-      // The scan just persisted into (and activated) an engagement — tell the
+      // The scan just persisted into (and activated) an engagement, tell the
       // header chip and dashboard so they reflect the run without a reload.
       try { window.dispatchEvent(new Event("heaven:engagement-changed")); }
       catch { /* non-browser, no-op */ }
@@ -201,7 +201,7 @@ export default function SastPage() {
         </>
       )}
 
-      {/* Persisted SAST runs for the active engagement — its own section, so
+      {/* Persisted SAST runs for the active engagement, its own section, so
           they never merge into the general Scans list. */}
       <div style={{ marginTop: 12 }}>
         <ScanList

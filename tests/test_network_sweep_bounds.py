@@ -1,7 +1,7 @@
 """The pure-Python liveness sweep must bound concurrent SOCKETS, not just hosts.
 
 Each host in a CIDR fans out to every liveness port at once, so a host-only
-semaphore let peak sockets reach hosts x ports (~16.5k for a /16) — enough to
+semaphore let peak sockets reach hosts x ports (~16.5k for a /16), enough to
 blow past a default file-descriptor limit or the local ephemeral-port range, at
 which point every connect errors and live hosts are silently misread as dead.
 The sweep now caps concurrent connections globally; these tests pin that.

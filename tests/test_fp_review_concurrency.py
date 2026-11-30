@@ -116,7 +116,7 @@ def test_no_provider_is_a_noop(monkeypatch):
 
 
 def test_no_provider_with_borderline_logs_actionable_hint(monkeypatch, caplog):
-    """When there's nothing to review with, say so once — actionably."""
+    """When there's nothing to review with, say so once, actionably."""
     fpr = _fpr()
 
     class _Down:

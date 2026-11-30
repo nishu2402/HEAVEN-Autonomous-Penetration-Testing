@@ -1,4 +1,4 @@
-"""Guards for external-integration correctness — the NVD-class bugs.
+"""Guards for external-integration correctness, the NVD-class bugs.
 
 These are functional-contract checks that static analysis (ruff/mypy) and the
 existing unit tests don't catch: wrong endpoints and refresh no-ops compile and

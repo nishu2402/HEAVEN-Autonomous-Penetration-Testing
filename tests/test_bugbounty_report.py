@@ -1,4 +1,4 @@
-"""Phase 5 — submission-ready per-finding bug-bounty report exporter."""
+"""Phase 5, submission-ready per-finding bug-bounty report exporter."""
 
 from __future__ import annotations
 

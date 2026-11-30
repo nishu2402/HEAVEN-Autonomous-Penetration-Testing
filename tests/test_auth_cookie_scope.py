@@ -5,7 +5,7 @@ response. When the target 302s to an off-site SSO/CDN/parking host, those cookie
 belong to that other server, so flagging their missing flags against the in-scope
 target is a wrong-target false positive. The header audit already guards this with
 ``_same_site``; the cookie audit must apply the same guard. (A same-registered-
-domain hop — apex↔www, http→https — is still the target and stays in scope.)
+domain hop, apex↔www, http→https, is still the target and stays in scope.)
 """
 from __future__ import annotations
 

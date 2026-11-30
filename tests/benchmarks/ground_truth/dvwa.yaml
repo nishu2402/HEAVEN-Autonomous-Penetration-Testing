@@ -1,4 +1,4 @@
-# HEAVEN Benchmark Ground Truth — DVWA (Damn Vulnerable Web Application)
+# HEAVEN Benchmark Ground Truth, DVWA (Damn Vulnerable Web Application)
 #
 # Source app: https://github.com/digininja/DVWA
 # Image used: ghcr.io/digininja/dvwa (the official multi-arch image, native on
@@ -57,7 +57,7 @@ vulnerabilities:
     severity: critical
     difficulty: medium
     detection_required: true
-    notes: "Numeric-only client-side check + mysql_real_escape_string — bypassable by integer payloads."
+    notes: "Numeric-only client-side check + mysql_real_escape_string, bypassable by integer payloads."
 
   - id: dvwa-sqli-blind-low-id
     endpoint: /vulnerabilities/sqli_blind/
@@ -70,7 +70,7 @@ vulnerabilities:
     severity: critical
     difficulty: low
     detection_required: true
-    notes: "Blind SQLi — output suppressed but boolean/time-based payloads work."
+    notes: "Blind SQLi, output suppressed but boolean/time-based payloads work."
 
   - id: dvwa-sqli-brute-low-username
     endpoint: /vulnerabilities/brute/
@@ -82,13 +82,13 @@ vulnerabilities:
     cwe: CWE-89
     severity: critical
     difficulty: low
-    # Opportunistic, not required for the recall floor — but a REAL vulnerability,
+    # Opportunistic, not required for the recall floor, but a REAL vulnerability,
     # so it is credited when found instead of being scored as a false positive.
     detection_required: false
     notes: >-
       Brute-force login interpolates the username straight into the auth SELECT
       (SELECT * FROM users WHERE user='$user' AND password='$pass'; only $pass is
-      md5'd), so it is genuinely error- and UNION-based SQL-injectable — distinct
+      md5'd), so it is genuinely error- and UNION-based SQL-injectable, distinct
       from, and co-located with, the no-throttle weak_auth issue (dvwa-brute-low).
       Verified live: `username='` returns the MySQL syntax error and a UNION
       SELECT surfaces the injected marker.
@@ -106,7 +106,7 @@ vulnerabilities:
     severity: high
     difficulty: low
     detection_required: true
-    notes: "Reflected XSS — name parameter echoed unescaped into HTML."
+    notes: "Reflected XSS, name parameter echoed unescaped into HTML."
 
   - id: dvwa-xss-reflected-medium-name
     endpoint: /vulnerabilities/xss_r/
@@ -119,7 +119,7 @@ vulnerabilities:
     severity: high
     difficulty: medium
     detection_required: true
-    notes: "str_replace('<script>') filter — bypassable by case variation or other tags."
+    notes: "str_replace('<script>') filter, bypassable by case variation or other tags."
 
   - id: dvwa-xss-stored-low-message
     endpoint: /vulnerabilities/xss_s/
@@ -131,9 +131,9 @@ vulnerabilities:
     cwe: CWE-79
     severity: high
     difficulty: low
-    # Stored XSS detection requires GET-back to confirm — harder for unauthenticated scanners
+    # Stored XSS detection requires GET-back to confirm, harder for unauthenticated scanners
     detection_required: false
-    notes: "Stored XSS in guestbook — payload persists across sessions."
+    notes: "Stored XSS in guestbook, payload persists across sessions."
 
   - id: dvwa-xss-stored-low-name
     endpoint: /vulnerabilities/xss_s/
@@ -145,7 +145,7 @@ vulnerabilities:
     cwe: CWE-79
     severity: high
     difficulty: low
-    # The guestbook 'name' field is stored and reflected unescaped too — a real,
+    # The guestbook 'name' field is stored and reflected unescaped too, a real,
     # distinct stored-XSS sink. Opportunistic: credited when found, not required.
     detection_required: false
     notes: "Stored XSS in the guestbook name field (txtName), reflected unescaped."
@@ -180,7 +180,7 @@ vulnerabilities:
     # a genuine reflected script-injection sink (the documented CSP-low exercise).
     # Opportunistic, not required.
     detection_required: false
-    notes: "Reflected script injection — the 'include' value is written into a <script src> unescaped (CSP-low)."
+    notes: "Reflected script injection, the 'include' value is written into a <script src> unescaped (CSP-low)."
 
   # ── Command Injection ───────────────────────────────────────────────────
 
@@ -195,7 +195,7 @@ vulnerabilities:
     severity: critical
     difficulty: low
     detection_required: true
-    notes: "shell_exec($_REQUEST['ip']) — direct OS command injection via ; or && separators."
+    notes: "shell_exec($_REQUEST['ip']), direct OS command injection via ; or && separators."
 
   - id: dvwa-cmdi-medium-ip
     endpoint: /vulnerabilities/exec/
@@ -208,7 +208,7 @@ vulnerabilities:
     severity: critical
     difficulty: medium
     detection_required: true
-    notes: "Blacklist of ;,&&,| — bypassable with backticks, |, newline."
+    notes: "Blacklist of ;,&&,|, bypassable with backticks, |, newline."
 
   # ── File Inclusion ──────────────────────────────────────────────────────
 
@@ -223,7 +223,7 @@ vulnerabilities:
     severity: high
     difficulty: low
     detection_required: true
-    notes: "include($_GET['page']) — full LFI, /etc/passwd readable."
+    notes: "include($_GET['page']), full LFI, /etc/passwd readable."
 
   - id: dvwa-lfi-medium-page
     endpoint: /vulnerabilities/fi/
@@ -236,7 +236,7 @@ vulnerabilities:
     severity: high
     difficulty: medium
     detection_required: true
-    notes: "str_replace('../') applied — bypassable by ....// or absolute paths."
+    notes: "str_replace('../') applied, bypassable by ....// or absolute paths."
 
   # ── File Upload ─────────────────────────────────────────────────────────
 
@@ -250,9 +250,9 @@ vulnerabilities:
     cwe: CWE-434
     severity: critical
     difficulty: low
-    # Unrestricted upload requires multipart payload + post-upload retrieval — hard for unauth scanners
+    # Unrestricted upload requires multipart payload + post-upload retrieval, hard for unauth scanners
     detection_required: false
-    notes: "No filename / content-type validation — direct PHP shell upload possible."
+    notes: "No filename / content-type validation, direct PHP shell upload possible."
 
   # ── CSRF ────────────────────────────────────────────────────────────────
 
@@ -281,9 +281,9 @@ vulnerabilities:
     cwe: CWE-601
     severity: medium
     difficulty: low
-    # Open redirect is opportunistic — many scanners don't probe for it
+    # Open redirect is opportunistic, many scanners don't probe for it
     detection_required: false
-    notes: "header('Location: ' . $_GET['redirect']) — arbitrary external redirect."
+    notes: "header('Location: ' . $_GET['redirect']), arbitrary external redirect."
 
   # ── Weak Login (Brute-Forceable) ────────────────────────────────────────
 
@@ -297,9 +297,9 @@ vulnerabilities:
     cwe: CWE-307
     severity: high
     difficulty: low
-    # Brute-force detection requires the scanner to attempt enumeration — opt-in for most
+    # Brute-force detection requires the scanner to attempt enumeration, opt-in for most
     detection_required: false
-    notes: "No login throttling — admin/password works without any backoff."
+    notes: "No login throttling, admin/password works without any backoff."
 
   # ── Infrastructure / configuration findings ─────────────────────────────
   # DVWA ships with none of the standard HTTP hardening, and exposes several

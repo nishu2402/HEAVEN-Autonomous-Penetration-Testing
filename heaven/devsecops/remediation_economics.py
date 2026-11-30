@@ -1,21 +1,21 @@
 """
-HEAVEN — Remediation economics (risk x effort, and quick wins).
+HEAVEN: Remediation economics (risk x effort, and quick wins).
 
 Severity alone does not tell a client what to fix first. A senior tester's
 report says "these three are quick wins, do them this week; this one is
 expensive, plan it for next quarter." This module adds that economic dimension
 to every finding:
 
-* **effort** — how much work the fix is (``low`` / ``medium`` / ``high``),
+* **effort**, how much work the fix is (``low`` / ``medium`` / ``high``),
   derived from the weakness class, because remediation effort really does cluster
   by class: a missing security header is a config flip (low), a dependency CVE is
   a version bump (medium), and an injection flaw is a code change plus review
   (high). A curated ``effort`` override in the vuln knowledge base wins when
   present.
-* **priority_score** — risk divided by effort, so the roadmap can lead with the
+* **priority_score**, risk divided by effort, so the roadmap can lead with the
   highest return-on-effort items. Risk is the severity weight lifted by concrete
   exploit signals (CISA KEV, a public exploit, a high EPSS probability).
-* **quick_win** — a high-impact finding whose fix is low effort: the items a
+* **quick_win**, a high-impact finding whose fix is low effort: the items a
   client should knock out immediately.
 
 Everything here is deterministic and offline. :func:`annotate` stamps the three
@@ -39,13 +39,13 @@ _SEV_WEIGHT = {"critical": 10.0, "high": 7.0, "medium": 4.0, "low": 2.0, "info":
 # (``sql_injection``) is never captured by a generic lower rule. Each tier lists
 # vuln_type / CWE substrings. Matching is on the normalised key and the CWE id.
 _HIGH_EFFORT = (
-    # injection & code-execution classes — a code change plus review
+    # injection & code-execution classes, a code change plus review
     "sql_injection", "sqli", "xss", "cross_site_scripting", "command_injection",
     "cmdi", "os_command", "rce", "code_injection", "remote_code", "ssti",
     "template_injection", "xxe", "xml_external", "ldap_injection", "nosql",
     "deserialization", "insecure_deserialization", "expression_language",
     "ognl", "el_injection", "prototype_pollution", "crlf_injection",
-    # access-control & logic classes — design/code change
+    # access-control & logic classes, design/code change
     "idor", "bola", "bfla", "broken_access", "access_control",
     "insecure_direct_object", "privilege_escalation", "mass_assignment",
     "business_logic", "workflow", "numeric_tampering", "auth_bypass",
@@ -97,7 +97,7 @@ def _kb_effort(vuln_type: str) -> str:
         from heaven.devsecops.vuln_kb import lookup
         val = str(lookup(vuln_type).get("effort") or "").strip().lower()
         return val if val in _EFFORT_COST else ""
-    except Exception:  # noqa: BLE001 — KB is optional
+    except Exception:  # noqa: BLE001 - KB is optional
         return ""
 
 
@@ -105,7 +105,7 @@ def remediation_effort(finding: dict[str, Any]) -> str:
     """Classify the fix effort for a finding: ``low`` / ``medium`` / ``high``.
 
     A curated knowledge-base override wins; otherwise the weakness class decides
-    (its vuln_type and CWE). Unknown classes default to ``medium`` — neither a
+    (its vuln_type and CWE). Unknown classes default to ``medium``, neither a
     quick win nor assumed to be a rewrite.
     """
     vt = _norm(finding.get("vuln_type") or finding.get("type") or "")
@@ -149,7 +149,7 @@ def _severity(finding: dict[str, Any]) -> str:
 
 
 def risk_weight(finding: dict[str, Any]) -> float:
-    """Severity weight lifted by exploit signals — the numerator of the ROI."""
+    """Severity weight lifted by exploit signals, the numerator of the ROI."""
     return _SEV_WEIGHT[_severity(finding)] * _exploit_multiplier(finding)
 
 
@@ -184,7 +184,7 @@ def is_quick_win(finding: dict[str, Any]) -> bool:
 def annotate(findings: Iterable[dict[str, Any]]) -> int:
     """Stamp ``remediation_effort``, ``priority_score`` and ``quick_win`` onto
     each finding, in place. Returns the count annotated. Idempotent and never
-    raises — economics are additive metadata.
+    raises, economics are additive metadata.
     """
     n = 0
     for f in findings:
@@ -196,7 +196,7 @@ def annotate(findings: Iterable[dict[str, Any]]) -> int:
             f["priority_score"] = priority_score(f)
             f["quick_win"] = is_quick_win(f)
             n += 1
-        except Exception:  # noqa: BLE001 — never block on one finding  # nosec B112
+        except Exception:  # noqa: BLE001 - never block on one finding  # nosec B112
             continue
     return n
 

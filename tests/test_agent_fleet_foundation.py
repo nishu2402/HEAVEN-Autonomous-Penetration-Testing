@@ -2,7 +2,7 @@
 
 These lock the data contracts, the offline-safe blackboard, the intelligence
 ladder's tier resolution, and the bounded/failure-isolating/authorization-gated
-scheduler. Everything must work with NO LLM and NO keys — that is the whole point
+scheduler. Everything must work with NO LLM and NO keys, that is the whole point
 of the deterministic-first design, so the brain is exercised with hermetic fakes
 rather than a live provider.
 """
@@ -270,7 +270,7 @@ async def test_agent_gateway_counts_errors_and_reraises():
 
 async def test_agent_gateway_and_think_do_not_double_count():
     """think() and the counting gateway are separate paths over the same brain and
-    must each count exactly once — never the same request twice."""
+    must each count exactly once, never the same request twice."""
     m = FleetMetrics()
     canned = LLMResponse(text="ok", output_tokens=1)
     brain = FleetBrain(

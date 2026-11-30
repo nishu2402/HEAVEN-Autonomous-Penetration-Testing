@@ -1,4 +1,4 @@
-"""HEAVEN — `vpn` command: the OpenVPN control-channel exposure probe.
+"""HEAVEN: `vpn` command: the OpenVPN control-channel exposure probe.
 
 A read-only, unauthenticated check for an OpenVPN server whose control channel
 answers packets without ``tls-auth`` / ``tls-crypt``. It sends a genuine

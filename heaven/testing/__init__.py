@@ -1,1 +1,1 @@
-"""HEAVEN testing utilities — self-test, accuracy measurement, fixtures."""
+"""HEAVEN testing utilities, self-test, accuracy measurement, fixtures."""

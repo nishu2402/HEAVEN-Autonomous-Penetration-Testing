@@ -1,18 +1,18 @@
-# HEAVEN — Java security rules
+# HEAVEN: Java security rules
 #
 # A curated, high-signal Java pack that mirrors the vulnerability classes
 # HEAVEN's runtime (DAST) scanner targets, so static and dynamic findings
 # reinforce each other. Two styles:
 #
-#   * Taint rules (mode: taint) for the injection classes — untrusted servlet
+#   * Taint rules (mode: taint) for the injection classes, untrusted servlet
 #     request data (getParameter / getHeader / getCookies / getReader, and the
 #     SeparateClassRequest wrappers) reaching a dangerous sink. Generic taint
 #     propagators (collection add/put, StringBuilder append/insert) follow the
 #     data through the intermediates real code uses; category-appropriate
 #     sanitizers (ESAPI encoders, LDAP/DN/XPath encoders) clear it.
-#   * Pattern rules for the insecure-API classes — a broken PRNG, a weak
+#   * Pattern rules for the insecure-API classes, a broken PRNG, a weak
 #     message digest, a weak cipher/mode, or a cookie sent without the Secure
-#     flag — where the weakness is the API call itself, not a data flow.
+#     flag, where the weakness is the API call itself, not a data flow.
 #
 # CWE tags are the canonical matching key (they line up with the OWASP
 # Benchmark categories: CWE-78 cmdi, CWE-89 sqli, CWE-22 pathtraver, CWE-90
@@ -493,7 +493,7 @@ rules:
   # Reading an object graph from an ObjectInputStream is the canonical Java
   # deserialization RCE sink: gadget chains on the classpath (Commons
   # Collections, etc.) turn readObject() into arbitrary code execution. Deny
-  # native serialization for untrusted data — use a data-only format (JSON) with
+  # native serialization for untrusted data, use a data-only format (JSON) with
   # an allow-list, or an ObjectInputFilter. Matched both inline and on a typed
   # local so `ObjectInputStream ois = ...; ois.readObject();` is caught too.
   - id: heaven.java.unsafe-deserialization

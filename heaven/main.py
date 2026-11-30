@@ -1,5 +1,5 @@
 """
-HEAVEN — CLI entry-point shim.
+HEAVEN: CLI entry-point shim.
 
 The real CLI lives in the heaven.cli subpackage. This file exists only to
 preserve the `heaven = heaven.main:cli` entry point declared in pyproject.toml
@@ -15,7 +15,7 @@ __all__ = ["cli"]
 
 if __name__ == "__main__":
     # Pin prog_name so `python -m heaven.main` behaves identically to the
-    # `heaven` entry point: consistent "heaven" usage text, and — crucially —
+    # `heaven` entry point: consistent "heaven" usage text, and, crucially,
     # Click's shell-completion hook resolves the right _HEAVEN_COMPLETE var
     # (the `heaven completion` command spawns this module to emit the script).
     cli(prog_name="heaven")

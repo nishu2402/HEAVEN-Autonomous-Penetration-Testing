@@ -1,4 +1,4 @@
-// HEAVEN — Loading skeletons + empty-state component
+// HEAVEN: Loading skeletons + empty-state component
 //
 // Replaces the "Loading..." text scattered across pages with proper
 // shimmer placeholders, and the bare "no entries" text with a richer

@@ -1,4 +1,4 @@
-"""HEAVEN — End-of-Life / unsupported software detector.
+"""HEAVEN: End-of-Life / unsupported software detector.
 
 Professional infrastructure health-checks consistently flag *unsupported
 software* as a high-risk finding (CWE-1104): operating systems and components
@@ -8,7 +8,7 @@ vulnerability discovered after that date stays permanently exploitable.
 This module turns the discovered host/service inventory (product + version + OS,
 as produced by network reconnaissance) into concrete EOL findings. It is
 **deterministic and evidence-based**: a finding fires only on a positive product
-match, and — for version-gated rules — only when the detected version is at or
+match, and, for version-gated rules, only when the detected version is at or
 below the last supported release. Every finding carries the vendor EOL date as
 proof, never a guess. Products with no clean vendor EOL policy (rolling-release
 servers, etc.) are deliberately excluded to avoid false positives; their risk is
@@ -113,7 +113,7 @@ _OS_EOL: list[tuple[str, str, str, str]] = [
      "Windows Server 2008/2008 R2 reached end of support on 2020-01-14."),
     (r"windows\s+server\s+2012", "2023-10-10", "high",
      "Windows Server 2012/2012 R2 reached end of support on 2023-10-10."),
-    # macOS 10.0–10.15: every 10.x release is past Apple's ~3-year security
+    # macOS 10.0-10.15: every 10.x release is past Apple's ~3-year security
     # window (10.15 Catalina's last update shipped 2022). Requires the "10.x"
     # token so a supported macOS 11+ (Big Sur and later) never matches.
     (r"mac\s*os\s*x?\s*10\.(?:[0-9]|1[0-5])\b", "2022-09-12", "medium",
@@ -131,14 +131,14 @@ _PRODUCT_EOL: list[tuple[str, str, Optional[tuple[int, ...]], str, str, str]] = 
     ("Adobe Flash Player", r"flash\s*player|shockwave\s*flash", None, "2020-12-31",
      "high", "Adobe Flash Player reached end of life on 2020-12-31 and is blocked "
      "by modern browsers."),
-    # Match Apache HTTP Server ONLY — require an explicit "apache" token (an
+    # Match Apache HTTP Server ONLY, require an explicit "apache" token (an
     # `apache httpd` / `Apache/<n>` context). This keeps the OTHER "Apache"
     # products (Tomcat, Jserv/AJP, Coyote, Traffic Server) from matching off their
     # PROTOCOL version (AJP 1.3, Coyote 1.1 are < 2.4 and used to fire a bogus
     # "Apache httpd 2.2" finding on Metasploitable's :8009 / :8180). A bare
     # `httpd` token is deliberately NOT matched: nmap fingerprints non-Apache
-    # servers as "<vendor> httpd" too — a filtered Windows box answering on
-    # 5357/wsdapi is "Microsoft HTTPAPI httpd 2.0", busybox is "busybox httpd" —
+    # servers as "<vendor> httpd" too, a filtered Windows box answering on
+    # 5357/wsdapi is "Microsoft HTTPAPI httpd 2.0", busybox is "busybox httpd",
     # so a bare `httpd` matched them and mislabeled the host as EOL Apache 2.0.
     # Real Apache always carries the "apache" token in its banner. Display carries
     # no branch number so the detected version isn't doubled ("Apache httpd 2.2 2.2.8").
@@ -149,7 +149,7 @@ _PRODUCT_EOL: list[tuple[str, str, Optional[tuple[int, ...]], str, str, str]] = 
     # Apache JServ / AJP connector. Version-less (cutoff None) on purpose: the
     # `jserv` token is unambiguous (no non-AJP service fingerprints as "Jserv"),
     # and the "1.3" in "Protocol v1.3" is the AJP PROTOCOL version, never a
-    # software release — so we must NOT version-compare it (that is exactly the
+    # software release, so we must NOT version-compare it (that is exactly the
     # bogus "Apache httpd 2.2" FP the rule above avoids). The finding is framed
     # as an exposure, which is correct for any AJP version: the connector must
     # never be network-reachable (it is the Ghostcat / CVE-2020-1938 surface),
@@ -232,7 +232,7 @@ def _product_findings(target: str, product: str, version: str,
 # ── Dynamic EOL via the live endoflife.date feed ─────────────────────────────
 # The static tables above are curated, offline and precise but finite. The live
 # endoflife.date API (key-less) covers hundreds more products, so HEAVEN can flag
-# an EOL component that isn't in the hand-maintained list — the "if it's on the
+# an EOL component that isn't in the hand-maintained list, the "if it's on the
 # target but not in our DB, don't miss it" case. A finding still fires ONLY on a
 # real, published EOL date (or an explicit ``eol:true``); "still supported" and
 # "unknown" never raise a finding. endoflife.date receives only a product SLUG
@@ -294,7 +294,7 @@ _ENDOFLIFE_SLUGS: list[tuple[str, str]] = [
 _NON_LTS_CURRENCY_SLUGS = {"fortios", "fortiproxy"}
 
 # A newer release LINE must have been generally available at least this long before
-# a release-line-behind finding fires — appliances are often deliberately kept on
+# a release-line-behind finding fires, appliances are often deliberately kept on
 # the previous mature branch for a while, so this avoids flagging a recent major.
 _RELEASE_LINE_MIN_MONTHS = 12
 
@@ -386,7 +386,7 @@ def _months_since(iso_date: str) -> Optional[int]:
 
 
 # A newer patch must have been available at least this long before the lag is
-# reported — avoids flagging a release that came out days ago.
+# reported, avoids flagging a release that came out days ago.
 _CURRENCY_MIN_MONTHS = 3
 
 
@@ -399,7 +399,7 @@ def _release_line_currency_finding(target: str, display: str, slug: str,
     ``latest`` field but does carry per-cycle ``releaseDate``), find the newest
     already-released, non-EOL cycle that is strictly newer than the host's line. If
     it has been generally available long enough, report the host as behind. Uses
-    only live feed dates — no firmware version numbers are hard-coded, so it cannot
+    only live feed dates, no firmware version numbers are hard-coded, so it cannot
     go stale into a false positive.
     """
     if slug not in _NON_LTS_CURRENCY_SLUGS:
@@ -418,7 +418,7 @@ def _release_line_currency_finding(target: str, display: str, slug: str,
         if cv is None or not _lt(obs_ver, cv):   # not newer than the host's line
             continue
         st = _cycle_status(c)
-        if st and st[2]:                          # newer line already EOL — skip
+        if st and st[2]:                          # newer line already EOL, skip
             continue
         rd = str(c.get("releaseDate") or "")
         try:
@@ -455,7 +455,7 @@ def _release_line_currency_finding(target: str, display: str, slug: str,
 
 # ── Recently-superseded (fast-cadence) EOL vs genuine abandonment ────────────
 # Some products ship release *lines* on a fast cadence and mark a branch
-# end-of-life the moment a newer branch supersedes it — nginx is the archetype:
+# end-of-life the moment a newer branch supersedes it, nginx is the archetype:
 # branch 1.29 (shipped 2025-06, EOL 2026-05 after ~11 months) was retired simply
 # because 1.31 shipped, while 1.30/1.31 remain supported. A branch like that is a
 # *patch-currency* gap (move to the supported line) rather than the abandoned,
@@ -479,12 +479,12 @@ def _recently_superseded(cycle: dict, detected_cycle: str, eol_date: str,
 
       1. the branch's EOL date is real and within ``_RECENT_EOL_MONTHS`` (a
          vendor-marked ``eol: true`` with no date, or a long-past EOL, never
-         qualifies — those are abandonment);
+         qualifies, those are abandonment);
       2. the branch had a *short* support lifetime (``eol - releaseDate`` ≤
-         ``_SHORT_SUPPORT_MONTHS``) — a fast-cadence release line, not a multi-year
+         ``_SHORT_SUPPORT_MONTHS``), a fast-cadence release line, not a multi-year
          long-term-support line (a PostgreSQL major, an OS/appliance line) that
          reached a genuine end of support; and
-      3. the product is still actively maintained — a non-EOL cycle strictly newer
+      3. the product is still actively maintained, a non-EOL cycle strictly newer
          than the host's branch exists (a product with no supported line left is
          itself abandoned).
     """
@@ -521,7 +521,7 @@ async def _dynamic_eol_finding(target: str, product: str, version: str,
     Priority: a genuinely end-of-life release is reported as unsupported_software;
     otherwise a still-supported release that is behind the latest patch (for long
     enough to matter) is reported as outdated_patch_level with the real month lag.
-    Returns None when the version is current or the feed lacks the data — never a
+    Returns None when the version is current or the feed lacks the data, never a
     guess.
     """
     slug = _endoflife_slug(product, banner)
@@ -545,7 +545,7 @@ async def _dynamic_eol_finding(target: str, product: str, version: str,
         eol_date, cycle_label, _ = status
         # A short-lived branch that was recently superseded by a still-supported
         # newer line (fast-cadence products such as nginx) is a patch-currency gap,
-        # not abandoned software — report it as such (medium) so reconcile_severity
+        # not abandoned software, report it as such (medium) so reconcile_severity
         # does not escalate it to the full unsupported_software band. Genuine
         # abandonment (vendor-marked EOL, a long-past EOL, a multi-year support line,
         # or no supported successor) falls through to the finding below.
@@ -624,7 +624,7 @@ async def scan_eol_from_net(net_data: dict, *, dynamic: bool = True) -> dict:
     ``net_data`` is the ``scan_network`` dict (``{"hosts": [...]}``). The static
     tables above are checked first (curated, offline, precise); for any product
     they don't cover, the live endoflife.date feed is consulted so a supported
-    fact-based EOL finding is still raised — never a guess. Returns the standard
+    fact-based EOL finding is still raised, never a guess. Returns the standard
     scanner result shape.
     """
     from heaven.recon.passive_intel import passive_intel_enabled
@@ -664,7 +664,7 @@ async def scan_eol_from_net(net_data: dict, *, dynamic: bool = True) -> dict:
                         seen.add(key)
                         findings.append(f)
                 continue
-            # Gap-fill: nothing in the static table matched this product — ask the
+            # Gap-fill: nothing in the static table matched this product, ask the
             # live feed (bounded per scan; cache dedups repeat products).
             dyn = None
             if use_dynamic and live_used < _EOL_MAX_LOOKUPS and product:
@@ -679,7 +679,7 @@ async def scan_eol_from_net(net_data: dict, *, dynamic: bool = True) -> dict:
                 continue
             # Curated currency dataset (offline) for products endoflife.date does
             # not cover (e.g. OpenSSH). It is part of the currency layer, so it
-            # honours the same passive-intel gate as the live feed — off in the
+            # honours the same passive-intel gate as the live feed, off in the
             # test suite, on by default in production.
             if use_dynamic and (product or banner):
                 from heaven.vulnscan.firmware_currency import (

@@ -1,5 +1,5 @@
 """
-HEAVEN — NVD API 2.0 Pipeline
+HEAVEN: NVD API 2.0 Pipeline
 Downloads, caches, and parses CVE data from NVD. Enriches with EPSS + KEV.
 """
 
@@ -194,7 +194,7 @@ class NVDPipeline:
           - y: numpy array of CVSS base scores (regression target)
           - feature_cols: list of the 13 feature names
 
-        With ``return_years=True`` a fourth element is appended — a numpy array of
+        With ``return_years=True`` a fourth element is appended, a numpy array of
         each kept row's CVE publication year (0 when the date is unparseable),
         aligned row-for-row with X/y. The trainer uses it for an honest temporal
         holdout (train on older CVEs, test on the newest, unseen year) without a

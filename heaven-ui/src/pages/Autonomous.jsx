@@ -1,13 +1,13 @@
-// HEAVEN — Autonomous Loop launcher + live result viewer
+// HEAVEN: Autonomous Loop launcher + live result viewer
 //
 // The run executes as a BACKGROUND job on the server (POST /api/autonomous/run
 // returns a job_id immediately). This page then shows progress two ways:
 //   1. A WebSocket (/api/autonomous/jobs/{id}/stream) pushes each iteration the
-//      instant it finishes — a live, real-time table.
+//      instant it finishes, a live, real-time table.
 //   2. Polling GET /api/autonomous/jobs/{id} is kept as a fallback (covers a
 //      dropped socket, a proxy that blocks WS, or a late page load).
 // The active job_id is persisted to sessionStorage, so the run survives
-// navigating away and back — and a full page refresh.
+// navigating away and back, and a full page refresh.
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import NavIcon from "../components/NavIcons.jsx";
@@ -34,7 +34,7 @@ function storeJob(job) {
     if (job) sessionStorage.setItem(JOB_KEY, JSON.stringify(job));
     else sessionStorage.removeItem(JOB_KEY);
   } catch {
-    /* sessionStorage unavailable — degrade to in-memory only */
+    /* sessionStorage unavailable, degrade to in-memory only */
   }
 }
 
@@ -284,7 +284,7 @@ export default function AutonomousPage() {
         </div>
       )}
 
-      {/* Iteration table — live while running, authoritative summary when done */}
+      {/* Iteration table, live while running, authoritative summary when done */}
       {(rows.length > 0 || result) && (
         <div className="card" style={{ marginTop: 12 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -308,7 +308,7 @@ export default function AutonomousPage() {
             </div>
           )}
 
-          {/* Executive summary — the professional headline */}
+          {/* Executive summary, the professional headline */}
           {result?.executive_summary && (
             <div style={{
               marginTop: 12, padding: "12px 14px", borderRadius: 8,

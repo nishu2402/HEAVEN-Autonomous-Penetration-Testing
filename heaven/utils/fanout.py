@@ -20,7 +20,7 @@ It serves both fan-out shapes already in the codebase:
   * results-returned: ``results, truncated = await gather_budgeted(...)`` then
     the scanner flattens ``results`` (submission order is preserved; only the
     completed coroutines are present, so never positional-zip the result back
-    against the full input list — iterate it directly);
+    against the full input list, iterate it directly);
   * findings-on-shared-state: the scanner ignores the returned list because each
     coroutine appends to a shared ``self._findings`` as it completes; a cancelled
     pending coroutine simply never appended, exactly like the injection sweep.
@@ -72,7 +72,7 @@ async def gather_budgeted(
         # declared element type.
         return cast("list[T]", list(gathered)), False
 
-    # asyncio.wait never raises on timeout — it returns the done/pending split,
+    # asyncio.wait never raises on timeout, it returns the done/pending split,
     # so the already-completed coroutines' results are ours to keep.
     done, pending = await asyncio.wait(tasks, timeout=time_budget)
     truncated = bool(pending)

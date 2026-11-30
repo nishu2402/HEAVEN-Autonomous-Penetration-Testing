@@ -1,4 +1,4 @@
-// HEAVEN — Recycle Bin
+// HEAVEN: Recycle Bin
 //
 // Deleted scans and engagements land here first (the Scans "Remove" action, the
 // Dashboard engagement delete, and `heaven engage delete`). From here an operator

@@ -1,9 +1,9 @@
-// HEAVEN — Benchmark page
+// HEAVEN: Benchmark page
 //
 // Shows the latest scanner benchmarks: precision / recall / F1 against labelled
 // ground-truth targets, one card per tier. The API returns every tier present on
-// disk — the always-on native web + API tiers, plus the live DVWA / Metasploitable-2
-// runs once an operator has produced them — and never surfaces a failed washout
+// disk, the always-on native web + API tiers, plus the live DVWA / Metasploitable-2
+// runs once an operator has produced them, and never surfaces a failed washout
 // run. Each card renders the parsed headline metrics as tiles plus the full report
 // as real Markdown, and says exactly which target produced the numbers so nothing
 // is overstated.
@@ -33,7 +33,7 @@ function fmtWhen(iso) {
 
 const pct = (x) => (x == null ? "n/a" : `${(x * 100).toFixed(1)}%`);
 
-// Per-source explanatory caption — keeps the claim honest.
+// Per-source explanatory caption, keeps the claim honest.
 const SOURCE_NOTE = {
   "native-controlled":
     "Controlled functional benchmark: HEAVEN's real web detectors run against a " +

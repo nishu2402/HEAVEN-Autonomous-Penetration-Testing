@@ -1,7 +1,7 @@
 """
-HEAVEN — Database Layer Tests
+HEAVEN: Database Layer Tests
 Tests for: models, connection helpers, repository DAL, SQLite fallback.
-All tests run without a real PostgreSQL — they use SQLite (aiosqlite) or
+All tests run without a real PostgreSQL, they use SQLite (aiosqlite) or
 pure-Python unit tests where no DB is needed.
 """
 
@@ -25,7 +25,7 @@ def _now() -> datetime:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Models — import & sanity checks (no DB required)
+# Models, import & sanity checks (no DB required)
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestModelsImport:
@@ -128,7 +128,7 @@ class TestModelsImport:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Connection layer — public API & backend detection
+# Connection layer, public API & backend detection
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestConnectionPublicAPI:
@@ -162,7 +162,7 @@ class TestConnectionPublicAPI:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# PostgreSQL TLS — _build_ssl_context (pure function, no socket / no server)
+# PostgreSQL TLS, _build_ssl_context (pure function, no socket / no server)
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestBuildSSLContext:
@@ -171,7 +171,7 @@ class TestBuildSSLContext:
     The latent gap these cover: a Postgres connection was permanently
     ``CERT_NONE`` / ``check_hostname=False`` (encrypted but MITM-exposed) with no
     config knob to enable verification. ``_build_ssl_context`` now honours
-    libpq-style ssl_mode values. These are pure checks — no PostgreSQL, no socket.
+    libpq-style ssl_mode values. These are pure checks, no PostgreSQL, no socket.
     """
 
     def _cfg(self, **kw):
@@ -442,7 +442,7 @@ class TestSQLiteOfflineStore:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Repository — unit tests with mocked AsyncSession
+# Repository, unit tests with mocked AsyncSession
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestRepositoryImports:
@@ -478,7 +478,7 @@ class TestScanRepositoryUnit:
     def _make_repo(self):
         from heaven.db.repository import ScanRepository
         session = AsyncMock()
-        # session.add() is synchronous in SQLAlchemy — use MagicMock to avoid
+        # session.add() is synchronous in SQLAlchemy, use MagicMock to avoid
         # "coroutine never awaited" RuntimeWarnings from AsyncMock.
         session.add = MagicMock()
         return ScanRepository(session), session
@@ -525,7 +525,7 @@ class TestVulnRepositoryUnit:
     def _make_repo(self):
         from heaven.db.repository import VulnerabilityRepository
         session = AsyncMock()
-        # session.add() is synchronous in SQLAlchemy — prevent AsyncMock warnings.
+        # session.add() is synchronous in SQLAlchemy, prevent AsyncMock warnings.
         session.add = MagicMock()
         return VulnerabilityRepository(session), session
 
@@ -578,7 +578,7 @@ class TestNotificationRepositoryUnit:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Schema SQL — structural integrity checks (pure text, no DB)
+# Schema SQL, structural integrity checks (pure text, no DB)
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestSchemaSQLIntegrity:
@@ -667,7 +667,7 @@ class TestSchemaSQLIntegrity:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Migration file — structural checks
+# Migration file, structural checks
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestMigration0002:
@@ -712,7 +712,7 @@ class TestMigration0002:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# heaven.db.__init__ — public surface completeness
+# heaven.db.__init__, public surface completeness
 # ─────────────────────────────────────────────────────────────────────────────
 
 class TestDBPackagePublicSurface:

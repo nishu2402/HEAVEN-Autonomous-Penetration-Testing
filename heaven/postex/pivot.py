@@ -1,4 +1,4 @@
-"""HEAVEN — network pivoting (single and double) over authorized SSH jumps.
+"""HEAVEN: network pivoting (single and double) over authorized SSH jumps.
 
 Reproduces the CPENT pivot / double-pivot workflow: once you hold credentials
 on a foothold host, you tunnel *through* it to reach subnets your own machine
@@ -8,9 +8,9 @@ behind it. A second jump chains through the first for a double pivot.
 Implementation uses asyncssh's connection multiplexing:
 
 * ``conn.open_connection(host, port)`` opens a TCP stream *from the jump host*
-  to an internal target — a connect-scan through the pivot.
+  to an internal target, a connect-scan through the pivot.
 * ``conn.connect_ssh(host2, ...)`` opens a further SSH connection tunnelled
-  inside the first — the double pivot.
+  inside the first, the double pivot.
 * ``conn.forward_socks(...)`` exposes a local SOCKS proxy so external tools can
   ride the same tunnel.
 
@@ -122,7 +122,7 @@ class PivotChain:
                     is_open = True
                     with contextlib.suppress(asyncio.TimeoutError, Exception):
                         data = await asyncio.wait_for(reader.read(80), timeout=1.5)
-                        # Keep printable ASCII only — service banners carry binary
+                        # Keep printable ASCII only, service banners carry binary
                         # that would otherwise corrupt display / JSON.
                         banner = "".join(
                             c for c in data.decode("latin1", "replace")

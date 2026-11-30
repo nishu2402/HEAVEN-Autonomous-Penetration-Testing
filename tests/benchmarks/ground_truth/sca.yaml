@@ -3,13 +3,13 @@
 # The corpus lives in tests/benchmarks/labs/sca-corpus/. The `vulnerable/`
 # manifests pin real, long-published releases; every CVE listed below is a
 # permanent OSV.dev advisory whose affected range provably includes the pinned
-# version (each was live-confirmed against OSV before being added here — nothing
+# version (each was live-confirmed against OSV before being added here, nothing
 # is assumed). The scorer (tests/benchmarks/sca_benchmark.py) audits the corpus
 # live and measures:
 #
-#   * recall    — of these curated must-find CVEs, how many HEAVEN detects.
+#   * recall, of these curated must-find CVEs, how many HEAVEN detects.
 #                 The advisories are historical and immutable, so this is stable.
-#   * precision — the `patched/` manifests pin the versions that FIXED each CVE;
+#   * precision, the `patched/` manifests pin the versions that FIXED each CVE;
 #                 HEAVEN must NOT report any must-find CVE against them. This
 #                 proves version-range precision (a fixed dependency is never
 #                 flagged for the vuln it resolved), independent of any newer,

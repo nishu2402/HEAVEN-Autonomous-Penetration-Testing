@@ -1,7 +1,7 @@
-// HEAVEN — AI Assistant page.
+// HEAVEN: AI Assistant page.
 //
 // A grounded security chatbot over the LLM gateway. Works with a local model
-// (Ollama / OpenAI-compatible — private, no rate limits) or a cloud key, and can
+// (Ollama / OpenAI-compatible, private, no rate limits) or a cloud key, and can
 // answer about the active engagement's findings. Streams replies token-by-token.
 
 import React, { useEffect, useState } from "react";
@@ -20,8 +20,8 @@ export default function Chat() {
     Settings.aiLocalStatus().then(setLocal).catch(() => setLocal(null));
   }, []);
 
-  const localReady = local && (local.reachable && (local.models || []).length > 0);
-  const showSetupHint = local && local.provider === "ollama" && !localReady;
+  const localReady = local && local.reachable && (local.models || []).length > 0;
+  const showSetupHint = local && !localReady;
 
   return (
     <div className="page">
@@ -43,10 +43,10 @@ export default function Chat() {
 
       {showSetupHint && (
         <div className="card chat-setup-hint">
-          <strong><NavIcon name="leads" size={14} /> Set up a free local model</strong>, no API key, no rate limits.
-          Run <code>heaven ai setup</code> in your terminal (installs Ollama +
-          pulls <code>{local.default_model}</code>), or configure a provider in{" "}
-          <Link to="/settings">Settings</Link>.
+          <strong><NavIcon name="leads" size={14} /> Tip: run a free local model</strong>, no API key and no rate limits.
+          Set it up in <Link to="/settings">Settings → AI / LLM</Link> (detect, download, use),
+          or run <code>heaven ai setup</code> in your terminal (installs Ollama + pulls{" "}
+          <code>{local.default_model || "qwen2.5:7b"}</code>). Already using a cloud key? You can ignore this.
         </div>
       )}
 

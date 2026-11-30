@@ -1,11 +1,11 @@
 """
-Host & Service Inventory — open ports, service versions and OS.
+Host & Service Inventory, open ports, service versions and OS.
 
 Locks in that the network scanner captures accurate service/version/OS data and
 that it surfaces, unchanged, through the shared inventory model into the CLI,
 the API and every report format. The through-line is *no fabrication*: values
 are reported exactly as nmap observed them, and an OS inferred from a TTL is
-always labelled as a guess — never presented as a confirmed fact.
+always labelled as a guess, never presented as a confirmed fact.
 """
 
 from __future__ import annotations
@@ -122,7 +122,7 @@ def test_host_to_dict_exposes_service_version_and_os_fields(monkeypatch):
 # unprivileged, so those flags are added only when we're certain we have the
 # privileges (root, or passwordless sudo). When we don't, the OS is inferred
 # from real service-detection evidence (ostype / OS CPEs, which -sV reports
-# without root) and always labelled unconfirmed — never faked.
+# without root) and always labelled unconfirmed, never faked.
 
 # service reports its OS type but there's no -O osmatch and no TTL distance
 _NMAP_XML_OSTYPE_ONLY = b"""<?xml version="1.0"?>
@@ -444,7 +444,7 @@ def test_cli_inventory_prefers_scan_with_open_ports(tmp_path, monkeypatch):
          "open_ports": [{"port": 80, "service": "http"},
                         {"port": 443, "service": "https"}]},
     ]})
-    # Newer scan: a mistyped/dead host — a bare host row, no ports.
+    # Newer scan: a mistyped/dead host, a bare host row, no ports.
     store.record_scan_start("scan-new", name="192.186.1.100", mode="network")
     store.record_scan_complete("scan-new", {"assets": [
         {"ip": "192.186.1.100", "is_alive": False, "open_ports": []},
@@ -578,7 +578,7 @@ def test_api_assets_scopes_to_one_scan_not_merged(api_client):
 
 # ── hostname target → resolved IP shown in the inventory ────────────────────
 # When the scan target is a website/webapp (a hostname), the inventory should
-# also record and render the IP address it resolved to — not just the domain.
+# also record and render the IP address it resolved to, not just the domain.
 
 def test_looks_like_ip():
     from heaven.devsecops.inventory import looks_like_ip

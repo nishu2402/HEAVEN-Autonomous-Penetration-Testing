@@ -1,5 +1,5 @@
 """
-HEAVEN — Tamper-Proof Audit Logging
+HEAVEN: Tamper-Proof Audit Logging
 HMAC-chained audit log with CEF/JSON export for SIEM integration.
 """
 

@@ -1,9 +1,9 @@
-"""HEAVEN — MITRE ATT&CK technique catalog for post-exploitation.
+"""HEAVEN: MITRE ATT&CK technique catalog for post-exploitation.
 
 The web-vuln side of HEAVEN already maps findings to ATT&CK via
 :mod:`heaven.mitre.attack_mapper` (keyed by CWE / vuln_type). Post-exploitation
 findings are different: they describe *what an operator can do once inside a
-host* — abuse a SUID binary, read an AWS credential file, reuse an SSH key — so
+host*, abuse a SUID binary, read an AWS credential file, reuse an SSH key, so
 they need their own technique subset, keyed symbolically rather than by CWE.
 
 This module is deliberately dependency-free and reuses the canonical
@@ -59,7 +59,7 @@ T_FILE_PERMS = "T1222.002"     # File and Directory Permissions Modification (Li
 T_PATH_HIJACK = "T1574.007"    # Path Interception by PATH Environment Variable
 T_CAPABILITIES = "T1548"       # Abuse Elevation Control Mechanism (file capabilities)
 
-# Privilege escalation — Windows
+# Privilege escalation, Windows
 T_UAC_BYPASS = "T1548.002"     # Abuse Elevation Control Mechanism: Bypass UAC
 T_WINDOWS_SERVICE = "T1543.003"  # Create or Modify System Process: Windows Service
 T_UNQUOTED_PATH = "T1574.009"  # Path Interception by Unquoted Path

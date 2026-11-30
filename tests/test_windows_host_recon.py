@@ -1,9 +1,9 @@
-"""HEAVEN — hardened-Windows-host reconnaissance tests.
+"""HEAVEN: hardened-Windows-host reconnaissance tests.
 
 Regression suite for the reproduced live bug: a Windows 7 box (`HEAVEN-PC`,
 192.168.0.102) with Windows Firewall on silently FILTERS 135/139/445/3389, so an
 unprivileged connect scan of the common range found nothing and the Assets view
-showed "OS not determined, 0 open ports" — even though the host answers on
+showed "OS not determined, 0 open ports", even though the host answers on
 5357/wsdapi (TCP) and NBSTAT (UDP/137).
 
 These pin the fixes:
@@ -38,7 +38,7 @@ def test_windows_management_ports_in_always_probe():
 
 
 def test_key_windows_ports_in_liveness_set():
-    # A hardened Windows box most often survives on 5357 / WinRM — they must count
+    # A hardened Windows box most often survives on 5357 / WinRM, they must count
     # as a liveness signal so the host isn't declared down.
     for p in (5357, 5985):
         assert p in N._LIVENESS_PROBE_PORTS
@@ -107,7 +107,7 @@ def test_nbstat_encoded_name_is_34_bytes():
 
 
 def test_nbstat_skips_public_targets_by_default():
-    # UDP/137 is not routed off-LAN — a public target must be skipped, not probed.
+    # UDP/137 is not routed off-LAN, a public target must be skipped, not probed.
     assert asyncio.run(NB.nbstat("8.8.8.8")) is None
 
 

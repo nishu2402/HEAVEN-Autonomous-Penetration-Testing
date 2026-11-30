@@ -1,7 +1,7 @@
-// HEAVEN — Assets / Host & Service Inventory
+// HEAVEN: Assets / Host & Service Inventory
 // Mirrors `heaven assets`. Shows the open ports, service versions and OS the
-// network scanner discovered for the active engagement — exactly as nmap
-// observed them. An OS flagged "heuristic — unconfirmed" is a TTL guess, not a
+// network scanner discovered for the active engagement, exactly as nmap
+// observed them. An OS flagged "heuristic, unconfirmed" is a TTL guess, not a
 // stack fingerprint, and is labelled so it's never read as a confirmed fact.
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -40,7 +40,7 @@ function compareHosts(a, b) {
 }
 
 // Does a host row match the free-text search? Matches the host/IP, the OS
-// label, and any port's service or version — so "mysql", "apache", "3306" or an
+// label, and any port's service or version, so "mysql", "apache", "3306" or an
 // IP prefix all find the right box.
 function hostMatches(h, q) {
   if (!q) return true;
@@ -100,7 +100,7 @@ export default function AssetsPage() {
   const [query, setQuery] = useState("");
   // Inline device-label editor: which host is being edited, the draft values, and
   // a saving flag. Lets an operator set a device name/type the scan couldn't
-  // observe — persisted per engagement and synced into the report.
+  // observe, persisted per engagement and synced into the report.
   const [editHost, setEditHost] = useState(null);
   const [editVals, setEditVals] = useState({ device_name: "", device_type: "" });
   const [savingLabel, setSavingLabel] = useState(false);
@@ -125,7 +125,7 @@ export default function AssetsPage() {
       .finally(() => setLoading(false));
   }
 
-  // Reload when the operator switches engagements from the header chip — reset
+  // Reload when the operator switches engagements from the header chip, reset
   // to that engagement's most recent scan (don't carry a stale scan id over).
   useEffect(() => {
     load(null);
@@ -138,7 +138,7 @@ export default function AssetsPage() {
   function startEdit(h) {
     setLabelError(null);
     setEditHost(h.host);
-    // Seed with the operator's own values only — an inferred/observed name/type
+    // Seed with the operator's own values only, an inferred/observed name/type
     // is shown as a placeholder, so saving a blank never overwrites a real
     // scan-observed fact with the guess.
     setEditVals({

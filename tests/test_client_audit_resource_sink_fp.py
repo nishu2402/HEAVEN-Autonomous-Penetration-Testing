@@ -31,7 +31,7 @@ def test_href_equality_comparison_is_not_resource_manipulation():
 
 def test_src_equality_with_source_present_is_not_flagged():
     # A real taint source (location.hash) sits right next to `.src ==`/`.src ===`,
-    # so only the lookahead — not the absence of a source — keeps this clean.
+    # so only the lookahead, not the absence of a source, keeps this clean.
     for op in ("===", "=="):
         js = f"if (el.src {op} location.hash) {{ doThing(); }}"
         out = C._analyse_js("https://h/", js, "inline")

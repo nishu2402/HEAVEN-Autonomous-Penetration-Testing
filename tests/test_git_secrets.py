@@ -6,7 +6,7 @@ Two report-facing false-positive classes are pinned here:
    is page furniture that litters docker-compose / config files, not a leaked
    secret. Only ``user:password@host`` forms carry a credential.
 2. A templated placeholder (``${DB_PASSWORD}``, ``{{ token }}``, ``<your-pass>``)
-   is config scaffolding, not a live credential — the same placeholder class
+   is config scaffolding, not a live credential, the same placeholder class
    the client_audit source review already screens.
 """
 
@@ -79,7 +79,7 @@ def test_is_template_placeholder_unit():
     assert _is_template_placeholder("<your-key>")
     assert _is_template_placeholder("%(password)s")
     assert _is_template_placeholder("YOUR_API_KEY")
-    # Real values — a bare '$' or '<' alone is not a signal.
+    # Real values, a bare '$' or '<' alone is not a signal.
     assert not _is_template_placeholder("P@$$w0rd1234")
     assert not _is_template_placeholder("changeme")
     assert not _is_template_placeholder("R3al!SecretValue99")

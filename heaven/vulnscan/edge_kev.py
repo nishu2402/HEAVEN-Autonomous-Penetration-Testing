@@ -1,8 +1,8 @@
-"""HEAVEN — Internet-facing edge/VPN appliance KEV fingerprint.
+"""HEAVEN: Internet-facing edge/VPN appliance KEV fingerprint.
 
 The remote-access edge (Citrix NetScaler/Gateway, Ivanti Connect Secure, FortiOS
 SSL-VPN, Palo Alto GlobalProtect, Microsoft Exchange/OWA, F5 BIG-IP) is the single
-most-abused external entry point in real-world intrusions — each family has
+most-abused external entry point in real-world intrusions, each family has
 CVE(s) on CISA's Known-Exploited-Vulnerabilities (KEV) catalog. HEAVEN's general
 product→CVE pipeline only fires when a dotted version is disclosed in a header,
 which these appliances usually do not do; they are recognised instead by
@@ -14,7 +14,7 @@ immediately and points the tester at the exact patches to verify. It is careful
 not to over-claim: recognising the family is not proof the box is unpatched, so
 the finding is framed as an exposure to verify (medium, "confirm patch level")
 unless a concrete vulnerable version is actually observed. Everything is a
-read-only GET of the login surface — no exploit payload is ever sent.
+read-only GET of the login surface, no exploit payload is ever sent.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ class EdgeSignature:
     remediation: str = ""
 
 
-# Curated, conservative KEV set — only CVEs confidently known to be
+# Curated, conservative KEV set, only CVEs confidently known to be
 # actively-exploited (CISA KEV) for each family. Version-independent: presence of
 # the family surfaces the list to verify; a confirmed vulnerable version would be
 # matched by the standard CVE pipeline separately.
@@ -182,8 +182,8 @@ def _match_signature(sig: EdgeSignature, headers_l: dict[str, str],
         for rgx in sig.body_regexes:
             # A bare URL-path fragment (e.g. "/dana-na/", "/tmui/") is NOT a
             # reliable appliance signal: a normal web server reflects the
-            # requested path in its error page — Apache's 404 body literally
-            # reads "The requested URL /dana-na/ was not found on this server" —
+            # requested path in its error page, Apache's 404 body literally
+            # reads "The requested URL /dana-na/ was not found on this server",
             # so probing an appliance login path against any Apache/nginx/IIS host
             # made every path-fragment match its own probe, flagging one Ubuntu box
             # as Citrix AND Ivanti AND Fortinet AND F5 at once. The path is already
@@ -256,7 +256,7 @@ async def scan_edge_appliances(urls: list[str], *, session: Any = None,
                                time_budget: Optional[float] = None) -> dict:
     """Active (read-only) edge-appliance fingerprint. Fetches each host's root and
     a few well-known appliance login paths, fingerprints the family, and surfaces
-    its KEV CVEs. Bounded and safe — plain GETs, no exploit payloads."""
+    its KEV CVEs. Bounded and safe, plain GETs, no exploit payloads."""
     try:
         import aiohttp
     except Exception:

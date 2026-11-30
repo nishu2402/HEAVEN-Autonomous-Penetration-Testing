@@ -1,5 +1,5 @@
 """
-HEAVEN — Evidence integrity & chain of custody.
+HEAVEN: Evidence integrity & chain of custody.
 
 A penetration-test report is a defensible document. When a client's auditor,
 insurer or legal team reviews it, evidence that cannot be shown to be untampered
@@ -49,7 +49,7 @@ def _tool_version() -> str:
     try:
         from heaven import __version__
         return str(__version__)
-    except Exception:  # noqa: BLE001 — version lookup must never break stamping
+    except Exception:  # noqa: BLE001 - version lookup must never break stamping
         return "unknown"
 
 
@@ -96,7 +96,7 @@ def collection_method(finding: dict[str, Any]) -> str:
     """A short, human-readable label for HOW the proof was collected.
 
     Prefers the probe technique, then an active-verification technique, then the
-    detector source, then a generic scan label — so the manifest always names the
+    detector source, then a generic scan label, so the manifest always names the
     mechanism that produced the evidence.
     """
     ev = finding.get("evidence") if isinstance(finding.get("evidence"), dict) else {}
@@ -138,7 +138,7 @@ def stamp_finding(finding: dict[str, Any], *, collected_at: Optional[str] = None
 
     Idempotent: a finding that already carries a record is left untouched unless
     ``force=True`` (which re-stamps, e.g. after a deliberate re-hash). Returns
-    True when a record was written. Never raises — evidence stamping must never
+    True when a record was written. Never raises, evidence stamping must never
     break a scan or a report render.
     """
     if not isinstance(finding, dict):
@@ -153,7 +153,7 @@ def stamp_finding(finding: dict[str, Any], *, collected_at: Optional[str] = None
         ev[_RECORD_KEY] = custody_record(
             finding, collected_at=collected_at, tool_version=tool_version)
         return True
-    except Exception:  # noqa: BLE001 — never let integrity stamping abort a run
+    except Exception:  # noqa: BLE001 - never let integrity stamping abort a run
         logger.debug("chain-of-custody stamp failed for a finding", exc_info=True)
         return False
 

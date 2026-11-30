@@ -1,9 +1,9 @@
 """
-HEAVEN — Async Database Connection Layer  (Ultra Edition)
+HEAVEN: Async Database Connection Layer  (Ultra Edition)
 ==========================================================
 Provides two backends:
   • PostgreSQL via asyncpg (high-perf raw queries) + SQLAlchemy async ORM
-  • SQLite via aiosqlite (offline / local mode — zero-config fallback)
+  • SQLite via aiosqlite (offline / local mode, zero-config fallback)
 
 All callers use the same public interface regardless of which backend is active.
 """
@@ -73,7 +73,7 @@ def is_connected() -> bool:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# PostgreSQL — asyncpg raw pool
+# PostgreSQL, asyncpg raw pool
 # ═════════════════════════════════════════════════════════════════════════════
 
 def _build_ssl_context(cfg) -> ssl.SSLContext | bool:
@@ -86,7 +86,7 @@ def _build_ssl_context(cfg) -> ssl.SSLContext | bool:
     ctx.verify_mode = ssl.CERT_REQUIRED if ssl_mode in ("verify-ca", "verify-full") else ssl.CERT_NONE
     global _ssl_verify_warned
     if ctx.verify_mode == ssl.CERT_NONE and not _ssl_verify_warned:
-        # TLS is on but the server certificate isn't verified — the connection is
+        # TLS is on but the server certificate isn't verified, the connection is
         # encrypted yet still open to an active MITM. Fine for local dev; for
         # production set ssl_mode=verify-full (+ ssl_ca_cert). Warn once so it's
         # a deliberate choice, not a silent default.
@@ -191,7 +191,7 @@ async def get_transaction() -> AsyncGenerator[Any, None]:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# PostgreSQL — SQLAlchemy async ORM
+# PostgreSQL, SQLAlchemy async ORM
 # ═════════════════════════════════════════════════════════════════════════════
 
 def get_engine(echo: bool | None = None) -> Any:
@@ -265,7 +265,7 @@ async def get_nested_session(parent: Any) -> AsyncGenerator[Any, None]:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# SQLite — offline / local fallback via aiosqlite
+# SQLite, offline / local fallback via aiosqlite
 # ═════════════════════════════════════════════════════════════════════════════
 
 async def init_sqlite(path: str = "data/heaven.db") -> None:
@@ -467,7 +467,7 @@ async def execute_scalar(sql: str, *args: Any) -> Any:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# SQLite offline schema (core tables only — keeps PG and SQLite in sync)
+# SQLite offline schema (core tables only, keeps PG and SQLite in sync)
 # ═════════════════════════════════════════════════════════════════════════════
 
 _SQLITE_SCHEMA = """

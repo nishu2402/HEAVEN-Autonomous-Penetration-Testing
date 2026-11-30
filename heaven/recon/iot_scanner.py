@@ -1,22 +1,22 @@
 """
-HEAVEN — IoT / SCADA / OT Security Scanner
+HEAVEN: IoT / SCADA / OT Security Scanner
 
 Two distinct scan surfaces share this module:
 
-* ``scan_iot_targets`` — consumer / building-automation devices: Modbus, MQTT,
+* ``scan_iot_targets``, consumer / building-automation devices: Modbus, MQTT,
   SNMP, RTSP cameras, CoAP, UPnP/SSDP and vendor web panels.
-* ``scan_ot_targets``  — operational-technology / ICS: Modbus, Siemens S7comm,
+* ``scan_ot_targets``, operational-technology / ICS: Modbus, Siemens S7comm,
   EtherNet/IP, DNP3, IEC 60870-5-104, OPC-UA and BACnet.
 
 Every finding is either
 
-* **proven** — a real, protocol-correct handshake elicited a valid response
+* **proven**, a real, protocol-correct handshake elicited a valid response
   (high confidence, evidence attached), or
-* **detected-but-unconfirmed** — a well-known port is open but the protocol
+* **detected-but-unconfirmed**, a well-known port is open but the protocol
   handshake did not confirm (``info`` severity, low confidence, "verify"),
 
 so nothing is ever fabricated from an open port alone. All probes are
-**READ-ONLY** — identification / read requests only; the scanner never writes
+**READ-ONLY**, identification / read requests only; the scanner never writes
 to a PLC, changes a register, or issues a control command.
 """
 
@@ -58,7 +58,7 @@ class IoTFinding:
 
 
 # IoT default credentials (vendor, service, username, password). Used to
-# ACTIVELY verify a login against a fingerprinted web panel — never reported
+# ACTIVELY verify a login against a fingerprinted web panel, never reported
 # as a vulnerability without a confirmed authentication.
 IOT_DEFAULT_CREDS = [
     ("Hikvision", "web", "admin", "12345"),
@@ -151,7 +151,7 @@ async def _tcp_query(host: str, port: int, payload: bytes,
         writer.close()
         try:
             await writer.wait_closed()
-        except Exception:  # noqa: BLE001 — best-effort close
+        except Exception:  # noqa: BLE001 - best-effort close
             logger.debug("suppressed non-fatal exception", exc_info=True)
 
 
@@ -230,7 +230,7 @@ def _dnp3_crc(data: bytes) -> bytes:
 
 # ── protocol probes: each returns evidence dict on confirmation, else None ──
 async def probe_modbus(host: str, port: int = 502, timeout: float = 4.0) -> Optional[dict]:
-    """Modbus Read Device Identification (FC 43 / MEI 14) — read-only. Even a
+    """Modbus Read Device Identification (FC 43 / MEI 14), read-only. Even a
     Modbus *exception* reply confirms an unauthenticated Modbus endpoint."""
     req = struct.pack(">HHHBBBBB", 1, 0, 5, 0xFF, 0x2B, 0x0E, 0x01, 0x00)
     resp = await _tcp_query(host, port, req, timeout)
@@ -271,7 +271,7 @@ async def probe_snmp(host: str, port: int = 161, timeout: float = 4.0) -> Option
 
 
 async def probe_rtsp(host: str, port: int = 554, timeout: float = 4.0) -> Optional[dict]:
-    """RTSP DESCRIBE — 200 = unauthenticated stream, 401 = auth-protected."""
+    """RTSP DESCRIBE, 200 = unauthenticated stream, 401 = auth-protected."""
     req = f"DESCRIBE rtsp://{host}:{port}/ RTSP/1.0\r\nCSeq: 1\r\n\r\n"
     resp = await _tcp_query(host, port, req.encode(), timeout)
     if not resp:
@@ -298,7 +298,7 @@ async def probe_bacnet(host: str, port: int = 47808, timeout: float = 4.0) -> Op
 
 
 async def probe_coap(host: str, port: int = 5683, timeout: float = 4.0) -> Optional[dict]:
-    """CoAP GET /.well-known/core — a version-1 CoAP reply confirms the service."""
+    """CoAP GET /.well-known/core, a version-1 CoAP reply confirms the service."""
     well_known = b".well-known"
     header = bytes([0x40, 0x01, 0x12, 0x34])  # ver1, CON, GET, msg-id
     opts = bytes([(11 << 4) | len(well_known)]) + well_known + bytes([0x04]) + b"core"
@@ -381,7 +381,7 @@ async def probe_enip(host: str, port: int = 44818, timeout: float = 4.0) -> Opti
             info["product_name"] = body[idx + 1:idx + 1 + name_len].decode(
                 errors="replace")
             info["vendor_id"] = struct.unpack("<H", body[6:8])[0]
-    except Exception:  # noqa: BLE001 — parse is best-effort; presence already proven
+    except Exception:  # noqa: BLE001 - parse is best-effort; presence already proven
         logger.debug("suppressed non-fatal exception", exc_info=True)
     return info
 
@@ -442,7 +442,7 @@ class IoTScanner:
             elif port in (80, 443, 8080, 8443):
                 await self._iot_web(host, port)
 
-        # UDP services (the protocol probe IS the discovery — no fabrication)
+        # UDP services (the protocol probe IS the discovery, no fabrication)
         await self._snmp(host)
         await self._coap(host)
         await self._bacnet(host)
@@ -594,10 +594,10 @@ class IoTScanner:
                     # A default-credential login can only be *proven* against an
                     # HTTP-Basic challenge (401 + WWW-Authenticate). An open panel
                     # that answers 200 without any challenge must NOT be reported as
-                    # "accepts default credentials" — that would be a false positive.
+                    # "accepts default credentials", that would be a false positive.
                     auth_required = resp.status == 401 and bool(realm)
                     vendor = _match_vendor(f"{body}\n{server}\n{realm}")
-        except Exception:  # noqa: BLE001 — panel may be down / TLS error
+        except Exception:  # noqa: BLE001 - panel may be down / TLS error
             return
         if not vendor:
             return
@@ -726,7 +726,7 @@ class OTScanner:
                             "unidirectional gateway); restrict to engineering hosts.",
             ))
         else:
-            # Open ICS port but the handshake did not confirm — honest info finding.
+            # Open ICS port but the handshake did not confirm, honest info finding.
             self._findings.append(IoTFinding(
                 target=host, protocol=name, severity="info", port=port,
                 title=f"Port {port} open on {host} ({name} default port)",

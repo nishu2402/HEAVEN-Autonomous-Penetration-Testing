@@ -1,13 +1,13 @@
 """
-HEAVEN — regression tests for the dynamic-progress + engagement-fallback batch.
+HEAVEN: regression tests for the dynamic-progress + engagement-fallback batch.
 
 Covers:
 
-* **Dynamic scan progress** — an in-flight task earns fractional, time-based
+* **Dynamic scan progress**, an in-flight task earns fractional, time-based
   credit so the bar advances continuously instead of teleporting between task
   completions ("2 → 12 → 35 → 89"). Progress stays monotonic and never shows a
   premature 100 while the scan is still running.
-* **Smarter engagement fallback** — when nothing is explicitly selected and no
+* **Smarter engagement fallback**, when nothing is explicitly selected and no
   active pointer exists, the app resolves to the most-populated real engagement
   on disk instead of a blank ``default`` (which silently absorbed scans and made
   work look "lost").
@@ -56,7 +56,7 @@ class TestProgressPartialCredit:
         assert 89.0 <= p.progress_pct <= 91.0
 
     def test_never_premature_hundred(self):
-        # Even with everything "done" the property clamps below 100 — the final
+        # Even with everything "done" the property clamps below 100, the final
         # 100 is set by the runner once run() returns the summary.
         p = ScanProgress(scan_id="z", total_tasks=4, completed_tasks=4)
         assert p.progress_pct <= 99.0
@@ -82,7 +82,7 @@ class TestWeightedProgress:
 
     def test_heavy_task_outweighs_cheap_task(self):
         # A cheap task (timeout 30 → weight 30) finishing advances the bar far
-        # less than a heavy task (timeout 600 → weight 600) — the whole point.
+        # less than a heavy task (timeout 600 → weight 600), the whole point.
         cheap = ScanProgress(scan_id="a", total_weight=630.0)
         cheap.completed_weight = ScanProgress.task_weight(30)
         heavy = ScanProgress(scan_id="b", total_weight=630.0)

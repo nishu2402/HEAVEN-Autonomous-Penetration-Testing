@@ -1,5 +1,5 @@
 """
-HEAVEN — Threat Intelligence Correlation Engine
+HEAVEN: Threat Intelligence Correlation Engine
 Maps findings to known APT groups, campaigns, and CISA KEV catalog.
 Adjusts risk scoring based on active threat actor usage.
 """
@@ -14,7 +14,7 @@ from heaven.utils.logger import get_logger
 logger = get_logger("mitre.threat_intel")
 
 # ═══════════════════════════════════════════
-# CISA KEV (Known Exploited Vulnerabilities) — top entries
+# CISA KEV (Known Exploited Vulnerabilities), top entries
 # Full catalog fetched at runtime from https://www.cisa.gov/known-exploited-vulnerabilities-catalog
 # ═══════════════════════════════════════════
 

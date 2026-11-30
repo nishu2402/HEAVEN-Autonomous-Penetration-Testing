@@ -1,25 +1,25 @@
-"""HEAVEN — Agent Fleet role registry (Phase 1).
+"""HEAVEN: Agent Fleet role registry (Phase 1).
 
 Adopts HEAVEN's existing agent primitives as first-class fleet roles behind the
 :class:`~heaven.ai.fleet.roles.AgentRole` contract, with no capability change:
 each role delegates to the same module that already does the work, and every role
 degrades to its deterministic path (or to proposing nothing) when no brain is
-available. A role never emits a finding — it proposes an :class:`AgentTask` that a
+available. A role never emits a finding, it proposes an :class:`AgentTask` that a
 real oracle later verifies.
 
 Roles here:
-  * ``ReconRole``      — deterministic fan-out: scan every un-reconned seed
+  * ``ReconRole``, deterministic fan-out: scan every un-reconned seed
                          (mirrors the rule-based playbook's recon phase).
-  * ``StrategistRole`` — wraps :class:`AttackChainPlanner`; proposes the top chain's
+  * ``StrategistRole``, wraps :class:`AttackChainPlanner`; proposes the top chain's
                          first step as a scan. Works deterministically (grounded
                          chains) and is enriched by an LLM when one is present.
-  * ``HypothesisRole`` — wraps :class:`VulnHypothesisAgent`; proposes vuln-class
+  * ``HypothesisRole``, wraps :class:`VulnHypothesisAgent`; proposes vuln-class
                          hypotheses to verify. Pure enrichment: no brain → nothing
                          (the deterministic web/api scanners already cover the
                          surface), so it never lowers precision.
-  * ``CriticRole``     — schedules the borderline-finding FP second opinion
+  * ``CriticRole``, schedules the borderline-finding FP second opinion
                          (:func:`review_borderline_findings`), advisory only.
-  * ``GapRole``        — schedules the self-grading coverage assessment
+  * ``GapRole``, schedules the self-grading coverage assessment
                          (:func:`grade_engagement`), which has a deterministic path.
 """
 
@@ -141,7 +141,7 @@ class StrategistRole:
                     findings=state.findings[:50],
                     objective_hint=state.objective or "discover and prove the highest-impact vulnerability",
                 )
-        except Exception as e:  # noqa: BLE001 — planning must never abort the fleet
+        except Exception as e:  # noqa: BLE001 - planning must never abort the fleet
             logger.debug("strategist plan failed: %s", e, exc_info=True)
             return []
         plans = getattr(plan, "plans", None) or []
@@ -251,7 +251,7 @@ class GapRole:
 
     async def propose(self, state: FleetState, brain: Any) -> list[AgentTask]:
         # Self-grading has a deterministic rule-based path, so this runs with or
-        # without a brain — but only once, and only after there is work to grade.
+        # without a brain, but only once, and only after there is work to grade.
         if not state.has_findings():
             return []
         already = any(
@@ -268,7 +268,7 @@ class GapRole:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# MODE LEADS — one per backend ScanMode, so agent coverage == scanner coverage
+# MODE LEADS, one per backend ScanMode, so agent coverage == scanner coverage
 # ═══════════════════════════════════════════════════════════════════════════
 
 # Every backend ScanMode except FULL (FULL is the meta-mode a single full scan
@@ -281,7 +281,7 @@ BACKEND_MODES: tuple[str, ...] = (
 )
 
 # Modes whose scan is more than read-only observation. The lead flags its tasks
-# ``requires_auth`` so the scheduler refuses them unless the run is authorized —
+# ``requires_auth`` so the scheduler refuses them unless the run is authorized,
 # the same gate ``heaven scan --mode exploit`` enforces.
 AUTH_REQUIRED_MODES: frozenset[str] = frozenset({"exploit"})
 
@@ -331,12 +331,12 @@ def _done_by_target(state: FleetState) -> dict[str, set[str]]:
 
 
 def scope_guard(state: FleetState) -> ScopeGuard:
-    """A containment-only scope gate built from the operator's authorised inputs —
+    """A containment-only scope gate built from the operator's authorised inputs,
     the seed targets plus the engagement's in-scope entries. It can only ever
     *contain*: a finding-derived host must pass this before the fleet will scan it,
     so a run deepens coverage onto in-scope surface it discovers (a live host in a
     seeded CIDR, a subdomain of a deliberately named domain) but never silently
-    expands to a host nobody authorised — a parent domain, or third-party infra
+    expands to a host nobody authorised, a parent domain, or third-party infra
     reached via a redirect or a certificate SAN."""
     ips: list[str] = []
     urls: list[str] = []
@@ -361,7 +361,7 @@ def _surface_targets(state: FleetState, *, want_urls: bool, want_hosts: bool) ->
     scans have already surfaced (findings). Seed and scope targets are authorised by
     definition; a finding-derived host/URL is included only when it falls inside the
     operator's authorised scope (:func:`scope_guard`). In-scope discovered surface is
-    how a real engagement grows past its seeds toward ~dozens of agents — but a host
+    how a real engagement grows past its seeds toward ~dozens of agents, but a host
     the operator never authorised is never auto-scanned, whatever a finding says."""
     guard = scope_guard(state)
     urls: set[str] = set()
@@ -373,7 +373,7 @@ def _surface_targets(state: FleetState, *, want_urls: bool, want_hosts: bool) ->
             return
         host = host_of(t) or t
         if not authorised and not guard.allows(host):
-            return  # discovered surface outside authorised scope — never auto-scan it
+            return  # discovered surface outside authorised scope, never auto-scan it
         if t.startswith("http"):
             urls.add(t)
         else:
@@ -451,7 +451,7 @@ def base_roles() -> list[AgentRole]:
 
 def mode_lead_roles() -> list[AgentRole]:
     """One lead per backend ScanMode, so the fleet's mode coverage is exactly the
-    scanner's mode set — a mode cannot exist without an agent that drives it."""
+    scanner's mode set, a mode cannot exist without an agent that drives it."""
     return [ModeLeadRole(m) for m in BACKEND_MODES]
 
 

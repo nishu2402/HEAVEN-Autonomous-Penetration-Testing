@@ -1,4 +1,4 @@
-"""`heaven update` self-updater — code path is git-checkout aware and, above all,
+"""`heaven update` self-updater, code path is git-checkout aware and, above all,
 never destroys uncommitted work.
 
 The whole flow is exercised without a network or a real git repo by monkeypatching
@@ -121,6 +121,12 @@ def _no_real_subprocess(monkeypatch):
     monkeypatch.setattr(U, "_pip_reinstall", lambda root: (True, "OK (stub)"))
     monkeypatch.setattr(U, "_ui_rebuild", lambda root: (True, "OK (stub)"))
     monkeypatch.setattr(U, "_probe_tcp", lambda host, port, timeout: (True, ""))
+    # An ambient proxy (a sandbox's filtering HTTP(S)_PROXY, or a corporate one)
+    # makes _preflight_remote fail OPEN before the TCP probe is ever consulted, so
+    # the probe/host assertions would wrongly see reachable=True, host="". Scrub the
+    # proxy keys for a clean baseline; the proxy-path tests re-set one explicitly.
+    for _k in U._PROXY_ENV_KEYS:
+        monkeypatch.delenv(_k, raising=False)
 
 
 # ── pure helpers ─────────────────────────────────────────────────────────────
@@ -152,7 +158,7 @@ def test_needs_pip_reinstall_only_on_dependency_files():
 def test_needs_ui_rebuild_only_on_frontend_source():
     assert U._needs_ui_rebuild(["heaven-ui/src/App.jsx"])
     assert U._needs_ui_rebuild(["heaven/x.py", "heaven-ui/package.json"])
-    # The built output is gitignored — never a trigger on its own.
+    # The built output is gitignored, never a trigger on its own.
     assert not U._needs_ui_rebuild(["heaven-ui/dist/index.html"])
     assert not U._needs_ui_rebuild(["heaven/api/server.py"])
 
@@ -381,7 +387,7 @@ def test_apply_refuses_dirty_without_force_and_touches_nothing(tmp_path, monkeyp
 def test_apply_regenerable_dirt_applies_without_force(tmp_path, monkeypatch):
     """The core 'every user is blocked' bug: a just-installed tree dirty ONLY on
     the npm lockfile (rewritten by the install's `npm install`) must update
-    cleanly — the artifact is reset with `git checkout` and the fast-forward
+    cleanly, the artifact is reset with `git checkout` and the fast-forward
     proceeds, with NO --force and NO stash needed."""
     root = _mk_repo(tmp_path, "2.0.0")
     fake = FakeGit(behind=2, current="2.0.0", latest="2.1.0",

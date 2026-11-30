@@ -2,7 +2,7 @@
 
 Verifies the packet builder, the opcode parser for both UDP and TCP framing, and
 that a finding is emitted ONLY when the server actually returns a hard-reset
-(proving the control channel is unauthenticated) — never on silence or noise.
+(proving the control channel is unauthenticated), never on silence or noise.
 """
 from __future__ import annotations
 

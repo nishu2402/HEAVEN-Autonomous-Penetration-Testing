@@ -2,8 +2,8 @@
 
 A ``#fragment`` is never sent to the server, so ``page.php#a`` and ``page.php#b``
 are the SAME resource. Before this fix the crawler deduped on the full URL
-(fragment included), so a page whose body links to many in-page anchors — the
-canonical case is phpinfo's ~40 ``#module_*`` table-of-contents links — was
+(fragment included), so a page whose body links to many in-page anchors, the
+canonical case is phpinfo's ~40 ``#module_*`` table-of-contents links, was
 crawled, and then fully re-scanned by every downstream web audit, once PER
 fragment. That burned the scan budget and produced duplicate findings keyed on
 the fragmented URL. These tests pin the normalisation so the regression can't
@@ -101,7 +101,7 @@ def test_crawler_collapses_fragment_only_links_to_one_endpoint() -> None:
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# SPA escalation — a JS-rendered app's routes/forms are invisible to the static
+# SPA escalation, a JS-rendered app's routes/forms are invisible to the static
 # crawler, so a framework marker in the shell must escalate to the Playwright
 # renderer and MERGE the rendered surface (never drop the seed page's forms).
 # ═══════════════════════════════════════════════════════════════════════════
@@ -269,12 +269,12 @@ def test_crawl_targets_discloses_gap_without_chromium(monkeypatch) -> None:
     assert "Angular" in note.get("frameworks", [])
     assert "install-tools" in note.get("remediation", "")
     assert "UNDER-REPORTED" in note.get("impact", "")
-    # The note reports what static analysis recovered — it is not a bare "skipped".
+    # The note reports what static analysis recovered, it is not a bare "skipped".
     assert "recovered_endpoints" in note and "recovered_input_vectors" in note
 
 
 def test_crawl_targets_no_gap_note_when_no_spa(monkeypatch) -> None:
-    """A plain (non-SPA) page produces no coverage note — nothing was skipped."""
+    """A plain (non-SPA) page produces no coverage note, nothing was skipped."""
     import heaven.recon.web_crawler as wc
     monkeypatch.setattr(wc, "_chromium_available", lambda: False)
     monkeypatch.delenv("HEAVEN_AUTO_INSTALL_BROWSER", raising=False)
@@ -349,7 +349,7 @@ def test_crawl_targets_discloses_gap_when_provisioning_fails(monkeypatch) -> Non
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Browser-FREE SPA request-surface recovery — extract_js_surface() mines the
+# Browser-FREE SPA request-surface recovery, extract_js_surface() mines the
 # JS bundles for endpoints + methods + PARAMETERS in pure Python, so a JS app's
 # attack surface is never gated on the ~150 MB Chromium download. These pin the
 # recovery and its precision (no third-party / MIME / bare-word noise).
@@ -495,7 +495,7 @@ def test_crawl_targets_recovers_spa_surface_without_browser(monkeypatch) -> None
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Crawl-trap fan-out cap — a self-regenerating site (infinite calendar / id tree
+# Crawl-trap fan-out cap, a self-regenerating site (infinite calendar / id tree
 # / ?page=N / session-in-path) must not monopolise the page budget. ``max_pages``
 # already bounds the crawl; these pin that the budget is spent on DISTINCT URL
 # templates, so a real endpoint co-present with a trap is still reached, while
@@ -533,7 +533,7 @@ def test_crawl_trap_fanout_capped_real_endpoint_survives() -> None:
     spawning a fresh child) must not consume the page budget: the distinct
     ``/login`` page enqueued AFTER the trap is still crawled, and the trap
     template is bounded to the fan-out cap. Without the cap a BFS fetches
-    ``max_pages`` trap pages first and never reaches /login — this pins that it
+    ``max_pages`` trap pages first and never reaches /login, this pins that it
     does."""
     from heaven.recon.web_crawler import _MAX_URLS_PER_TEMPLATE, crawl_url
 

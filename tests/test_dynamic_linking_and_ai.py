@@ -1,20 +1,20 @@
 """
-HEAVEN — regression tests for the dynamic-linking + AI batch.
+HEAVEN: regression tests for the dynamic-linking + AI batch.
 
 Covers the user-reported gaps:
 
-* **Scan mode dispatch** — network reconnaissance runs for WEB/API/NETWORK (not
+* **Scan mode dispatch**, network reconnaissance runs for WEB/API/NETWORK (not
   only NETWORK) and receives the host parsed from a URL target, so the Host &
   Service Inventory populates for any host-based mode.
-* **Attack-chain planner** — always returns grounded chains built from the real
+* **Attack-chain planner**, always returns grounded chains built from the real
   findings, even with no LLM key.
-* **Knowledge graph** — a completed scan's findings populate the cross-engagement
+* **Knowledge graph**, a completed scan's findings populate the cross-engagement
   memory (previously nothing wrote to it, so it was permanently empty).
-* **OWASP Top 10 coverage** — the report maps every finding to its OWASP-2021
+* **OWASP Top 10 coverage**, the report maps every finding to its OWASP-2021
   category dynamically (finding's enriched category first, keyword fallback).
-* **Cyber Kill Chain** — real scanner vuln_types map to phases via substring
+* **Cyber Kill Chain**, real scanner vuln_types map to phases via substring
   aliases instead of dumping into the Reconnaissance default.
-* **Dynamic CVE linking** — the report links each CVE to its live NVD record.
+* **Dynamic CVE linking**, the report links each CVE to its live NVD record.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""Regression tests for `scan_display_name` — the target-based scan label.
+"""Regression tests for `scan_display_name`, the target-based scan label.
 
 A scan is named after what it assessed (e.g. "app.example.com +2") so it reads
 identifiably in the Scans list, the dashboard and downloaded reports instead of

@@ -3,7 +3,7 @@
 Every positive case is proven against the native vulnerable app
 (``tests/benchmarks/native/vuln_app.py``); every class also has a negative case
 proving HEAVEN does not false-positive on well-configured behaviour. SSRF and XXE
-are confirmed out-of-band via the in-house OAST collaborator — a finding only
+are confirmed out-of-band via the in-house OAST collaborator, a finding only
 appears if the target actually calls us back.
 """
 from __future__ import annotations
@@ -132,7 +132,7 @@ async def test_misconfig_detects_all_classes_on_native_app():
     assert "insecure_cookie" in types
     assert "jwt_weak_secret" in types
     assert "open_redirect" in types
-    # the CORS+credentials case is the dangerous one — verify severity
+    # the CORS+credentials case is the dangerous one, verify severity
     cors = next(f for f in res["findings"] if f["vuln_type"] == "cors_misconfig")
     assert cors["severity"] == "high"
     jwt = next(f for f in res["findings"] if f["vuln_type"] == "jwt_weak_secret")
@@ -249,8 +249,8 @@ async def test_catch_all_collapse_runs_even_when_budget_truncates(monkeypatch):
     page-hygiene duplicates.
 
     The collapse is a dedup QUALITY step over findings already gathered (one
-    bounded probe per origin), not fresh discovery, so — unlike the GraphQL /
-    crossdomain follow-ons — it runs even when the per-URL budget was spent.
+    bounded probe per origin), not fresh discovery, so, unlike the GraphQL /
+    crossdomain follow-ons, it runs even when the per-URL budget was spent.
     Skipping it (the old behaviour) made a salvaged partial result report the same
     login-form nag once per audited URL on a catch-all / soft-404 host. Verified
     live against a real catch-all host (certifiedhacker.com): a 5s-budget run went
@@ -286,7 +286,7 @@ async def test_catch_all_collapse_runs_even_when_budget_truncates(monkeypatch):
 
         async def _force_truncated(coros, *, time_budget=None, return_exceptions=True):
             # Run every coroutine to completion (so URLs are actually audited and
-            # their findings gathered), but report truncation — exactly the
+            # their findings gathered), but report truncation, exactly the
             # "deadline hit with work already done" state, without a timing race.
             results, _ = await real_gb(list(coros), time_budget=None,
                                        return_exceptions=return_exceptions)

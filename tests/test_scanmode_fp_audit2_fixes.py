@@ -37,7 +37,7 @@ def _rec(*ranges):
 
 
 def test_osv_fixed_version_skips_git_commit_sha():
-    # A GIT range's `fixed` event is a commit hash, never a version — it must not
+    # A GIT range's `fixed` event is a commit hash, never a version, it must not
     # surface as the "fixed version" (that produced "Upgrade to 644124e… or later").
     rec = _rec(
         {"type": "GIT", "events": [{"introduced": "0"},
@@ -179,7 +179,7 @@ def test_der_cert_with_embedded_jffs2_magic_is_not_firmware():
     header) are now checked first, so a cert can never be mistaken for firmware.
 
     Rather than depend on a lucky random key, embed the JFFS2 magic explicitly
-    behind a valid ASN.1 SEQUENCE header — the exact collision that used to
+    behind a valid ASN.1 SEQUENCE header, the exact collision that used to
     trip the firmware scan.
     """
     der = b"\x30\x82\x01\x00" + b"\x00" * 40 + b"\x85\x19" + b"\x00" * 40
@@ -212,7 +212,7 @@ def test_firmware_detection_still_fires_for_real_images():
 
 
 # A real 1024-bit, SHA-1-signed, self-signed DER certificate (openssl-generated).
-# cryptography refuses to *create* SHA-1 signatures, but parses an existing one —
+# cryptography refuses to *create* SHA-1 signatures, but parses an existing one,
 # exactly the field case where a weak signature must be flagged.
 _SHA1_1024_CERT_B64 = (
     "MIICBDCCAW2gAwIBAgIUDvLFcViSHC3QtWtJRyY8ntkJxcAwDQYJKoZIhvcNAQEFBQAwFDESMBAG"
@@ -268,7 +268,7 @@ def test_forensics_private_key_is_flagged():
 
 
 def test_forensics_non_cert_der_degrades_gracefully():
-    # ASN.1 SEQUENCE header but not a cert/key — must not crash or error.
+    # ASN.1 SEQUENCE header but not a cert/key, must not crash or error.
     res = analyze_certificate(_write(b"\x30\x82\x00\x05hello", ".bin"))
     assert "error" not in res
     assert res["findings"] == []
@@ -279,7 +279,7 @@ def test_forensics_non_cert_der_degrades_gracefully():
 
 def test_container_named_volume_is_not_dangerous():
     # Docker-managed named/anonymous volumes live under /var/lib/docker/volumes but
-    # are Type=="volume" — not a host bind, so not a dangerous mount.
+    # are Type=="volume", not a host bind, so not a dangerous mount.
     assert _is_dangerous_mount(
         {"Type": "volume", "Source": "/var/lib/docker/volumes/data/_data"}) is False
     assert _is_dangerous_mount({"Type": "tmpfs", "Source": ""}) is False

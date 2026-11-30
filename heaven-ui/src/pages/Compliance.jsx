@@ -1,9 +1,9 @@
-// HEAVEN — Compliance coverage (live).
+// HEAVEN: Compliance coverage (live).
 //
 // The control-coverage analogue of the Methodology page: it maps the ACTIVE
 // engagement's real findings onto each compliance framework's controls, so an
 // operator (or auditor) can see, control-by-control, which requirements this
-// assessment produced evidence of a gap against — and click straight through to
+// assessment produced evidence of a gap against, and click straight through to
 // the findings. It is an honest coverage view, NOT an attestation of compliance.
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -45,8 +45,8 @@ function Tile({ label, value, sub, alert }) {
   );
 }
 
-// The findings that provide evidence against one control — each links straight to
-// its finding detail (BrowserRouter — never hash-nav).
+// The findings that provide evidence against one control, each links straight to
+// its finding detail (BrowserRouter, never hash-nav).
 function ControlFindings({ control }) {
   const refs = control.findings || [];
   if (refs.length === 0) {
@@ -172,7 +172,7 @@ function FrameworkView({ cov }) {
         )}
       </div>
 
-      {/* Honesty banner — this is a coverage view, not an attestation. */}
+      {/* Honesty banner, this is a coverage view, not an attestation. */}
       <div style={{
         margin: "12px 0 14px", padding: "10px 14px", borderRadius: "var(--radius-md)",
         border: "1px solid color-mix(in srgb, var(--amber) 40%, transparent)",

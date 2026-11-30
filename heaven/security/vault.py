@@ -1,5 +1,5 @@
 """
-HEAVEN — Encrypted Credential Vault
+HEAVEN: Encrypted Credential Vault
 AES-256-GCM encrypted storage for API keys, database credentials, and scan tokens.
 Master key derived from PBKDF2 with 600,000 iterations.
 Supports auto-lock, key rotation, and secure memory wiping.
@@ -183,7 +183,7 @@ class CredentialVault:
         """Persist the vault to disk.
 
         Public wrapper over the internal writer so callers can materialise a
-        freshly ``initialize()``-d (still empty) vault — ``store()`` persists on
+        freshly ``initialize()``-d (still empty) vault, ``store()`` persists on
         its own, but a brand-new vault has nothing to store yet.
         """
         self._save()
@@ -276,7 +276,7 @@ class CredentialVault:
         ]
 
     def rotate_key(self, new_master_password: str) -> None:
-        """Rotate the master encryption key — re-encrypts all entries."""
+        """Rotate the master encryption key, re-encrypts all entries."""
         if self.is_locked:
             raise PermissionError("Vault is locked, unlock first")
 
@@ -378,7 +378,7 @@ class CredentialVault:
         else:
             self._vault_path.write_bytes(vault_data)
 
-        # The vault holds (encrypted) credentials — keep it owner-only (0600) so a
+        # The vault holds (encrypted) credentials, keep it owner-only (0600) so a
         # stray default umask can't leave it world-readable. Best-effort: chmod is
         # a no-op on filesystems/OSes that don't support POSIX modes.
         try:
@@ -405,7 +405,7 @@ class CredentialVault:
 # read from ``os.environ`` (through :mod:`heaven.settings_catalog`), so a key
 # placed in the vault and loaded here drives the running scanner, the LLM
 # gateway, NVD enrichment, SIEM/ticketing, etc. exactly as a ``.env`` value
-# would — but it never touches the disk in plaintext.
+# would, but it never touches the disk in plaintext.
 
 def default_vault_path() -> Path:
     """Resolve the vault file: ``HEAVEN_VAULT_PATH`` > config > ``data/vault.enc``."""
@@ -416,7 +416,7 @@ def default_vault_path() -> Path:
         from heaven.config import get_config
 
         return Path(get_config().security.vault_path)
-    except Exception:  # config not importable in a bare context — fall back
+    except Exception:  # config not importable in a bare context, fall back
         return Path("data/vault.enc")
 
 
@@ -443,7 +443,7 @@ def load_into_env(
     password comes from the ``password`` argument or ``HEAVEN_VAULT_PASSWORD``.
     Existing environment values are preserved unless ``override`` is set (so a
     key already exported in the shell or written to ``.env`` still wins by
-    default). The vault is locked again before returning — nothing is kept
+    default). The vault is locked again before returning, nothing is kept
     unlocked in memory. Returns ``(count_loaded, human_message)``.
     """
     pw = password if password is not None else os.environ.get("HEAVEN_VAULT_PASSWORD", "")

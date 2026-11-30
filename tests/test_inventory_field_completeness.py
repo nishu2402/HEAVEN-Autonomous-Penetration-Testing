@@ -2,7 +2,7 @@
 
 Guards the fix for "the inventory shows blank Service / Version / CPE cells that a
 side-by-side nmap fills". Every value asserted here is derived from data nmap (or
-Shodan's public record) actually reported — nothing is fabricated:
+Shodan's public record) actually reported, nothing is fabricated:
 
   1. a well-known port nmap leaves unnamed still gets its conventional service
      label (e.g. 2077 -> cpanel-webdav), while a port with no conventional

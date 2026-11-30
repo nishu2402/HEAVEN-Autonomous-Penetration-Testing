@@ -1,5 +1,5 @@
 """
-HEAVEN — Remediation Retest Report
+HEAVEN: Remediation Retest Report
 
 Turns the raw scan-diff buckets (``heaven.devsecops.diff_finder``) into the
 client-facing deliverable a real engagement produces after the customer says
@@ -7,15 +7,15 @@ client-facing deliverable a real engagement produces after the customer says
 (how many of the original findings are verified fixed) plus four sections in
 plain remediation language:
 
-  • Remediated      — findings present at baseline, no longer observed (fixed).
-  • Still open      — findings present at baseline and still observed.
-  • Reintroduced    — findings that had been marked fixed but came back (URGENT).
-  • Newly introduced— findings first seen after the baseline (new surface).
+  • Remediated, findings present at baseline, no longer observed (fixed).
+  • Still open, findings present at baseline and still observed.
+  • Reintroduced, findings that had been marked fixed but came back (URGENT).
+  • Newly introduced- findings first seen after the baseline (new surface).
 
 The remediation rate counts only the findings that existed at baseline (the set
 actually under retest); newly-introduced findings are reported separately so a
 new issue never flatters or penalises the remediation percentage. Nothing is
-fabricated — every row comes straight from the diff engine's timestamped buckets.
+fabricated, every row comes straight from the diff engine's timestamped buckets.
 """
 
 from __future__ import annotations

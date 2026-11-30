@@ -1,4 +1,4 @@
-# HEAVEN — Python injection rules
+# HEAVEN: Python injection rules
 # Tight, high-precision set focused on the same vulnerability classes
 # HEAVEN's runtime scanner targets, so SAST + DAST findings reinforce each other.
 
@@ -23,7 +23,7 @@ rules:
               $CUR.execute("...".format($X))
           - pattern: |
               $CUR.execute(f"... {$X} ...")
-          # String-concatenation SQLi ("SELECT ... " + user) — as common as the
+          # String-concatenation SQLi ("SELECT ... " + user), as common as the
           # %/format/f-string forms above and just as exploitable. Matched at
           # either end so "lit" + var + "lit" is caught too.
           - pattern: |
@@ -71,7 +71,7 @@ rules:
       - pattern-either:
           - pattern: eval($X, ...)
           - pattern: exec($X, ...)
-      # A literal-only call (eval("1 + 1")) has no injection surface — skip it,
+      # A literal-only call (eval("1 + 1")) has no injection surface, skip it,
       # mirroring the string-literal carve-out in the JS/PHP eval rules so the
       # rule stays high-precision.
       - pattern-not: eval("...", ...)

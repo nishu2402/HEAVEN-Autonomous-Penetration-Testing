@@ -2,7 +2,7 @@
 
 The auth audit fans out one per-URL sub-scan across every crawled page. On a
 throttling host with hundreds of URLs the fan-out can outrun the orchestrator's
-hard task timeout, which cancels the coroutine mid-``gather`` — the function
+hard task timeout, which cancels the coroutine mid-``gather``, the function
 never reaches its ``return`` and every finding already collected is discarded,
 so the task is recorded with ZERO findings (observed as the Authentication
 Security Audit timing out on certifiedhacker.com over 361 crawled URLs).

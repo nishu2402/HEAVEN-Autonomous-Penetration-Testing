@@ -1,8 +1,8 @@
-"""HEAVEN — Client-side & source-review auditor.
+"""HEAVEN: Client-side & source-review auditor.
 
 Static analysis of a page's own HTML and JavaScript (inline + same-origin
 linked). Every finding is a real observation read straight off the delivered
-content — a matched HTML comment, a source→sink pair in the site's own script,
+content, a matched HTML comment, a source→sink pair in the site's own script,
 a postMessage handler with no origin check, sensitive data written to browser
 storage, a permissive crossdomain policy next to a live SWF. Nothing is inferred
 from absence.
@@ -18,9 +18,11 @@ Covers the technical Client-side (CLNT) OWASP-WSTG tests plus source review
 * WSTG-CLNT-11  web messaging (postMessage)    → ``insecure_postmessage``
 * WSTG-CLNT-12  browser storage                → ``sensitive_browser_storage``
 * WSTG-CLNT-13  cross-site script inclusion    → ``cross_site_script_inclusion``
+* DOM clobbering, undeclared named-access global into a sink → ``dom_clobbering``
+* GWT fingerprint, GWT-RPC / .gwt.rpc attack surface         → ``gwt_rpc_surface``
 
 Static source→sink findings are reported as *potential* (moderate confidence)
-for analyst confirmation — this is exactly how DOM-XSS static analysis works and
+for analyst confirmation, this is exactly how DOM-XSS static analysis works and
 is honestly labelled, never asserted as confirmed exploitation.
 """
 
@@ -181,7 +183,7 @@ _EXEC_SINK_RE = re.compile("|".join(_EXEC_SINKS))
 # assignment sinks carry a negative-lookahead (?!=) so an equality or strict
 # equality COMPARISON (location.href === a.href, el.src == want) is not mistaken
 # for an assignment into the sink: without it, the "=" in "===" matched, and
-# read-only nav-highlight code — `if (document.location.href === a.href)` — was
+# read-only nav-highlight code, `if (document.location.href === a.href)`, was
 # reported as client-side resource manipulation. A single "=" (a real
 # assignment) still matches, so no true positive is lost.
 _RES_SINKS = (
@@ -301,6 +303,93 @@ def _check_flash(target: str, html: str) -> list[dict]:
     return []
 
 
+# ── DOM clobbering (named HTML elements overwrite JS globals, WSTG-CLNT) ───────
+# Standard window/document members: reading one is normal, not a clobbering
+# gadget, so a sink that reads one of these is never flagged.
+_DOM_STD_PROPS = frozenset({
+    "location", "document", "cookie", "domain", "referrer", "title", "body",
+    "head", "forms", "images", "links", "scripts", "window", "self", "top",
+    "parent", "name", "length", "origin", "history", "navigator", "localStorage",
+    "sessionStorage", "console", "screen", "frames", "status", "location.href",
+})
+# A script/resource/HTML sink assigned from a NAMED-ACCESS global property. The
+# explicit window/document prefix is required on purpose: a bare identifier is
+# usually a declared local (a false positive), whereas window.X / document.X is
+# the exact surface an attacker-named element clobbers.
+_DOMCLOB_GADGET_RE = re.compile(
+    r"\.(?:src|href|innerHTML|outerHTML|action)\s*=\s*"
+    r"(?:window|document|self|top|parent)\.([A-Za-z_]\w*)"
+)
+_JS_DECL_RE = re.compile(r"\b(?:var|let|const|function)\s+([A-Za-z_]\w*)")
+_JS_WINASSIGN_RE = re.compile(r"\b(?:window|self|top|parent)\.([A-Za-z_]\w*)\s*=")
+
+
+def _check_dom_clobbering(target: str, html: str) -> list[dict]:
+    """A named-access global (window.X) flows into a sink and X is never declared
+    in the page's own inline scripts, so an attacker-named element (<a id=X> /
+    <form name=X>) can clobber it and control the sink. Reported as POTENTIAL
+    (needs confirmation), exactly like the DOM-XSS static check."""
+    inline = "\n".join(
+        m.group(1) for m in re.finditer(
+            r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html,
+            re.IGNORECASE | re.DOTALL))
+    if not inline:
+        return []
+    declared = set(_JS_DECL_RE.findall(inline)) | set(_JS_WINASSIGN_RE.findall(inline))
+    hits: list[dict] = []
+    seen: set[str] = set()
+    for m in _DOMCLOB_GADGET_RE.finditer(inline):
+        name = m.group(1)
+        if name in declared or name in _DOM_STD_PROPS or name in seen:
+            continue
+        seen.add(name)
+        snippet = inline[max(0, m.start() - 20):m.end() + 20].replace("\n", " ").strip()
+        hits.append({"global": name, "snippet": snippet})
+    if not hits:
+        return []
+    return [_finding(
+        target, "dom_clobbering", "low",
+        "Potential DOM clobbering, undeclared global flows into a sink",
+        "The page's own JavaScript reads a named-access global (window." +
+        hits[0]["global"] + ") that it never declares, then assigns it into a "
+        "script/resource/HTML sink. An attacker who can inject a named HTML element "
+        "(<a id=...> or <form name=...>) can clobber that global and control the "
+        "sink, commonly escalating to DOM XSS. Warrants confirmation.",
+        0.4, {"gadgets": hits[:6]})]
+
+
+# ── Google Web Toolkit (GWT-RPC attack surface) ───────────────────────────────
+# The GWT bootstrap script name (<module>.nocache.js) is a definitive, rarely
+# ambiguous GWT fingerprint; the secondary markers only enrich the evidence.
+_GWT_BOOTSTRAP_RE = re.compile(
+    r"(?i)(?:src|href)\s*=\s*['\"][^'\"]*?([\w.\-]+\.nocache\.js)")
+_GWT_MARKER_RE = re.compile(
+    r"(?i)(?:\.cache\.html|__gwt_|gwt:property|gwt:onPropertyErrorFn|deferredjs)")
+
+
+def _check_gwt(target: str, html: str) -> list[dict]:
+    """Positive GWT fingerprint from the delivered HTML. GWT exposes GWT-RPC
+    endpoints and client-side serialization-policy (.gwt.rpc) files that expand
+    the back-end attack surface and are enumerable with tooling (GWTMap)."""
+    signals: list[str] = []
+    m = _GWT_BOOTSTRAP_RE.search(html)
+    if m:
+        signals.append(m.group(1))
+    if _GWT_MARKER_RE.search(html):
+        signals.append("gwt runtime markers")
+    if not signals:
+        return []
+    return [_finding(
+        target, "gwt_rpc_surface", "low",
+        "Google Web Toolkit (GWT) application detected",
+        "The page loads a GWT bootstrap / runtime. GWT applications expose GWT-RPC "
+        "service endpoints and client-side serialization-policy (.gwt.rpc) files "
+        "that reveal Java back-end types and methods, are frequently reachable "
+        "without authentication, and are enumerable with tooling (GWTMap). Review "
+        "the RPC surface for parameter tampering and insecure deserialization.",
+        0.8, {"signals": signals[:4]})]
+
+
 # ── orchestration ──────────────────────────────────────────────────────────────
 async def _fetch(session: "aiohttp.ClientSession", url: str) -> tuple[str, str]:
     try:
@@ -336,6 +425,8 @@ async def audit_url(session: "aiohttp.ClientSession", url: str) -> list[dict]:
     findings.extend(_review_source(url, html))
     findings.extend(_check_xssi(url, html, url))
     findings.extend(_check_flash(url, html))
+    findings.extend(_check_dom_clobbering(url, html))
+    findings.extend(_check_gwt(url, html))
     # Inline scripts.
     for sm in re.finditer(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html,
                           re.IGNORECASE | re.DOTALL):

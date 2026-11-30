@@ -1,4 +1,4 @@
-"""HEAVEN — ELF / PE / Mach-O static binary analysis (pure-Python).
+"""HEAVEN: ELF / PE / Mach-O static binary analysis (pure-Python).
 
 Reports the exploit-mitigation posture (checksec: NX, PIE, RELRO, stack
 canary, stripped), the dangerous / attacker-useful imported functions, and
@@ -595,7 +595,7 @@ def analyze_binary(path: str, **_: Any) -> dict[str, Any]:
                 rep.notes.append("fat Mach-O header not parseable")
         else:
             rep.notes.append("unrecognized binary format")
-    except Exception as e:  # noqa: BLE001 — malformed/truncated binaries must not crash
+    except Exception as e:  # noqa: BLE001 - malformed/truncated binaries must not crash
         logger.debug("binary parse error", exc_info=True)
         rep.notes.append(f"parse error ({type(e).__name__}); header may be malformed")
 

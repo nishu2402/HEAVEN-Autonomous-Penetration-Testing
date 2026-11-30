@@ -1,10 +1,10 @@
-"""Hostile-target resilience — HEAVEN must degrade gracefully, never hang or crash.
+"""Hostile-target resilience, HEAVEN must degrade gracefully, never hang or crash.
 
 Real engagements hit servers that are slow, error out, drop the connection or
 redirect in a loop. These tests point the live web detectors at a deliberately
 nasty local server in each mode and assert three things:
 
-  * the scan **returns** (a per-request timeout bounds every mode — a hang fails
+  * the scan **returns** (a per-request timeout bounds every mode, a hang fails
     the test via ``asyncio.wait_for``),
   * it never raises, and
   * it emits **no** findings (a broken/hostile server is not a vulnerable one).

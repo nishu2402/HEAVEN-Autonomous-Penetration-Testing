@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven replay <scan-id>`: deterministic re-execution of a scan.
+"""HEAVEN: `heaven replay <scan-id>`: deterministic re-execution of a scan.
 
 Different from `resume`: `resume` continues an *interrupted* scan from its
 last checkpoint, `replay` re-executes a *completed* scan from scratch with

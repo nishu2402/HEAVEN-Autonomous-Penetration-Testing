@@ -7,7 +7,7 @@ list and the report all show the CVSS-reconciled ``canonical_severity``. The sam
 finding therefore read, e.g., ``High`` in the scan JSON but ``Medium`` in the saved
 report (and an end-of-life ``unsupported_software`` finding read Medium in the JSON
 but High everywhere that loaded the DB). These tests pin that ``run()`` reconciles
-every finding's severity — and the tally — to the authoritative band, in BOTH
+every finding's severity, and the tally, to the authoritative band, in BOTH
 directions, before returning the summary.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ async def _run_with_findings(findings: list[dict]) -> dict:
 
 async def test_summary_demotes_over_stated_severity_to_canonical():
     # ssh_weak_host_key_algo: the detector hands it High, but its no-CVE class
-    # base sits in the Medium band — canonical_severity demotes it. The summary
+    # base sits in the Medium band, canonical_severity demotes it. The summary
     # must show Medium (not the raw High) and count it as Medium.
     raw = {"vuln_type": "ssh_weak_host_key_algo", "severity": "high",
            "predicted_cvss_score": 4.9, "cvss_model": "vector",
@@ -47,7 +47,7 @@ async def test_summary_demotes_over_stated_severity_to_canonical():
 
 async def test_summary_escalates_under_stated_severity_to_canonical():
     # An end-of-life component is emitted Medium by the detector, but the
-    # unsupported-software class base escalates it to High — the direction the
+    # unsupported-software class base escalates it to High, the direction the
     # raw JSON used to under-report. The summary must agree with the DB/report.
     raw = {"vuln_type": "unsupported_software", "severity": "medium",
            "target": "host", "confidence": 0.9,
@@ -95,7 +95,7 @@ async def test_summary_cvss_base_matches_the_reconciled_band():
            "confidence": 0.3, "target": "http://h/x",
            "title": "Potential Vulnerable Service (nginx)",
            "evidence": {"product": "nginx"}}
-    # Pre-reconciliation the class base is High — that is the drift being pinned.
+    # Pre-reconciliation the class base is High, that is the drift being pinned.
     assert severity_from_score(objective_base_score(raw)) == "high"
 
     summary = await _run_with_findings([raw])

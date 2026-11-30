@@ -2,7 +2,7 @@
 
 The benchmark's live run needs a network; its comparison CORE is a pure function
 over finding lists, which is what decides PASS/FAIL. These tests pin that decision
-logic so the gate can never silently drift — a real regression (fleet loses a
+logic so the gate can never silently drift, a real regression (fleet loses a
 baseline finding, invents an unsourced one, or fans out of scope) must FAIL, and a
 clean superset with in-scope fan-out must PASS.
 """
@@ -121,7 +121,7 @@ def test_empty_baseline_is_vacuous_pass():
 
 
 def test_vuln_type_and_scan_id_count_as_provenance():
-    """A finding with a detector class and a scan id is sourced — that is the real
+    """A finding with a detector class and a scan id is sourced, that is the real
     per-finding provenance on a persisted row (there is no `source` column)."""
     baseline = [_f("scanme.nmap.org", "ssh")]
     fleet = [_f("scanme.nmap.org", "ssh"),

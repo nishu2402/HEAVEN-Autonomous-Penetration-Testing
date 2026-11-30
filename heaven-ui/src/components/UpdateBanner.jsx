@@ -1,8 +1,8 @@
-// HEAVEN — "update available" banner.
+// HEAVEN: "update available" banner.
 //
 // Shown at the top of every authenticated page when a newer HEAVEN version is
 // available on the git remote. Detection runs on app open only when the operator
-// has turned on auto-check (Settings → Updates) — otherwise no network call is
+// has turned on auto-check (Settings → Updates), otherwise no network call is
 // made. Everyone sees the banner; only an admin can apply the update (git pull +
 // rebuild on the server), which never overwrites uncommitted work. Dismissing
 // remembers the version so it won't nag again until a newer one appears.

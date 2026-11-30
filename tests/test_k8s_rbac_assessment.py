@@ -1,8 +1,8 @@
-"""K8s RBAC over-privilege classification — the FP-safe core of analyze_rbac.
+"""K8s RBAC over-privilege classification, the FP-safe core of analyze_rbac.
 
 The old analyzer only counted ServiceAccount cluster-admins and only fired at
->3, so the single most dangerous RBAC misconfiguration — cluster-admin bound to
-system:anonymous / system:unauthenticated (a User/Group, not a ServiceAccount) —
+>3, so the single most dangerous RBAC misconfiguration, cluster-admin bound to
+system:anonymous / system:unauthenticated (a User/Group, not a ServiceAccount),
 was missed entirely. These tests lock the corrected behaviour AND the crucial
 false-positive boundary: the legitimate break-glass group system:masters must
 never be flagged.
@@ -33,7 +33,7 @@ def test_all_authenticated_admin_is_flagged():
 
 
 def test_system_masters_is_not_a_false_positive():
-    # The built-in cluster-admin binding grants system:masters — legitimate.
+    # The built-in cluster-admin binding grants system:masters, legitimate.
     dangerous, sa = _assess([
         ("cluster-admin", [("Group", "system:masters", "")]),
     ])

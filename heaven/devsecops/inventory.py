@@ -1,12 +1,12 @@
 """
-Host & Service Inventory — the open-ports / service-version / OS view.
+Host & Service Inventory, the open-ports / service-version / OS view.
 
 Single source of truth for turning the raw network-scan ``assets`` (host dicts
 produced by :func:`heaven.recon.network_scanner._host_to_dict`) into a clean,
 deduplicated inventory that the CLI, the web API/UI and every report format all
 render identically.
 
-Everything here is derived straight from nmap output — no port, service,
+Everything here is derived straight from nmap output, no port, service,
 version or OS value is invented. An unconfirmed OS (inferred from a single TTL
 rather than an nmap ``-O`` stack fingerprint) is always labelled as indicative
 only; it is never presented as a confirmed operating system. That labelling is
@@ -110,7 +110,7 @@ def host_key(target: str) -> str:
         host = (urlparse(t).hostname or "").strip()
         if host:
             return host.lower()
-        # urlparse failed to find a host — fall through to manual stripping.
+        # urlparse failed to find a host, fall through to manual stripping.
         t = t.split("://", 1)[1]
     t = t.split("/", 1)[0]          # drop any path
     # Strip a trailing :port, but keep bracketed IPv6 literals intact.
@@ -148,7 +148,7 @@ def os_label(host: dict) -> str:
     """OS string with an honest confidence suffix; '' when undetermined.
 
     * nmap ``-O`` match  → ``"Linux 5.x (fingerprinted, 98%)"``
-    * TTL heuristic      → ``"Linux/Unix (heuristic — unconfirmed)"``
+    * TTL heuristic      → ``"Linux/Unix (heuristic, unconfirmed)"``
     * unknown provenance → the bare guess
 
     The suffix is deliberately loud for the heuristic case so a TTL guess is
@@ -227,7 +227,7 @@ def mac_label(host: dict) -> str:
 
 _OS_SOURCE_RANK = {"": 0, "heuristic": 1, "nmap": 2}
 # How much to trust each device-name / device-type source (higher = better). An
-# operator-set value ("manual") outranks everything — the human is authoritative.
+# operator-set value ("manual") outranks everything, the human is authoritative.
 # A service-heuristic type is a role inferred from open ports, weaker than a
 # MAC-vendor maker hint, which is weaker than an nmap -O classification.
 _DEVICE_NAME_RANK = {"": 0, "passive": 1, "ptr": 2, "netbios": 3, "manual": 4}
@@ -304,7 +304,7 @@ def _merge_device_identity(node: dict, asset: dict) -> None:
     A single host can appear as several raw asset dicts (an active nmap row, a
     passive-OSINT row, a re-probe); this folds them into the one best-supported
     value for each field, ranked by source trust (NetBIOS name > reverse-DNS PTR >
-    passive hostname; nmap osclass > MAC-vendor category). Nothing is invented — a
+    passive hostname; nmap osclass > MAC-vendor category). Nothing is invented, a
     field only ever fills from a value some scan actually carried.
     """
     # MAC (+ vendor): first non-empty wins; a later vendor backfills a blank one.
@@ -315,7 +315,7 @@ def _merge_device_identity(node: dict, asset: dict) -> None:
     if ven and not node.get("mac_vendor"):
         node["mac_vendor"] = ven
 
-    # Device name — take the higher-ranked source; fill a blank from any source.
+    # Device name, take the higher-ranked source; fill a blank from any source.
     name = (asset.get("device_name") or "").strip()
     if name:
         cur = _DEVICE_NAME_RANK.get(node.get("device_name_source", ""), 0)
@@ -323,7 +323,7 @@ def _merge_device_identity(node: dict, asset: dict) -> None:
         if not node.get("device_name") or new > cur:
             node["device_name"] = name
             node["device_name_source"] = (asset.get("device_name_source") or "").strip()
-    # Passive OSINT hostname (Shodan) — weakest source; only fills a still-blank
+    # Passive OSINT hostname (Shodan), weakest source; only fills a still-blank
     # name (a later active PTR/NetBIOS row outranks it and overwrites above).
     if not node.get("device_name"):
         for h in (asset.get("passive_hostnames") or []):
@@ -332,7 +332,7 @@ def _merge_device_identity(node: dict, asset: dict) -> None:
                 node["device_name_source"] = "passive"
                 break
 
-    # Device type — take the higher-ranked source; fill a blank from any source.
+    # Device type, take the higher-ranked source; fill a blank from any source.
     dtype = (asset.get("device_type") or "").strip()
     if dtype:
         cur = _DEVICE_TYPE_RANK.get(node.get("device_type_source", ""), 0)
@@ -444,7 +444,7 @@ def normalize_assets(assets: Optional[list]) -> list[dict]:
             node["host"] = hostname
         # When the host is a hostname (website / webapp target) and no scan
         # supplied a numeric address, resolve its A record so the report and the
-        # Assets view show the IP too — not just the domain.
+        # Assets view show the IP too, not just the domain.
         if not looks_like_ip(node["ip"]):
             resolved = resolve_host_ip(node["host"])
             if resolved:
@@ -477,7 +477,7 @@ def inventory_totals(inventory: list[dict]) -> dict:
         if p.get("service")
     }
     os_identified = sum(1 for h in inventory if h.get("os"))
-    # A host counts as "identified" once we have any device fact beyond its IP —
+    # A host counts as "identified" once we have any device fact beyond its IP,
     # a MAC, a device name, or a device type.
     devices_identified = sum(
         1 for h in inventory
@@ -497,7 +497,7 @@ def port_source_label(p: dict) -> str:
     """Human provenance label for one port; '' for a plain active finding.
 
     So a reader can always tell a proven, actively-scanned port from one merged
-    out of public internet-scan data — and never mistake the latter for the
+    out of public internet-scan data, and never mistake the latter for the
     former.
     """
     source = (p.get("source") or "active").lower()
@@ -543,7 +543,7 @@ def render_markdown(assets: Optional[list], *, already_normalized: bool = False)
         os_txt = h.get("os_label") or "OS not determined"
         header = [f"### {h['host']}"]
         # Show the resolved IP when the host is a name (website/webapp target) and
-        # it differs from the address — so the reader sees exactly what was hit.
+        # it differs from the address, so the reader sees exactly what was hit.
         if h.get("ip") and looks_like_ip(h["ip"]) and h["ip"] != h["host"]:
             header.append(f"**IP:** {h['ip']}")
         header.append(f"**OS:** {os_txt}")

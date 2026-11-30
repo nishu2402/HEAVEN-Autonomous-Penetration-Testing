@@ -1,4 +1,4 @@
-// HEAVEN — Toast notification system
+// HEAVEN: Toast notification system
 //
 // Why: cross-page status updates (scan started, ticket created, regression
 // detected) need a way to surface that's not buried in console.log or
@@ -84,7 +84,7 @@ export function ToastProvider({ children }) {
 export function useToast() {
   const ctx = useContext(ToastContext);
   if (!ctx) {
-    // Soft-fail when used outside a provider — pages still render, just
+    // Soft-fail when used outside a provider, pages still render, just
     // without toast capability. Useful during development.
     return {
       success: noop, warning: noop, error: noop, info: noop, dismiss: noop,

@@ -36,7 +36,7 @@ from heaven.devsecops import vuln_kb as kb
     ("weak_login_credentials", "CWE-1392"),
     ("weak_http_auth_credentials", "CWE-1392"),
     # Unrestricted file upload: the scanner sets CWE-434 inline but no OWASP,
-    # and the keyword fallback has no "upload" rule — so it rendered with a
+    # and the keyword fallback has no "upload" rule, so it rendered with a
     # blank OWASP cell until curated.
     ("file_upload", "CWE-434"),
     ("no_account_lockout", "CWE-307"),
@@ -103,7 +103,7 @@ def test_positive_posture_not_given_a_weakness_cwe(vuln_type):
 
 # ── 5) Regression: every emitted vuln_type literal resolves somewhere ─────────
 def test_no_real_emitted_type_is_uncovered():
-    """A curated allowlist of the vuln_types HEAVEN detectors actually emit — each
+    """A curated allowlist of the vuln_types HEAVEN detectors actually emit, each
     must resolve to a KB entry or alias (the fix for the 46 previously-blank)."""
     emitted = [
         "dangerous_methods_allowed", "method_override_accepted", "xst_trace_enabled",
@@ -133,9 +133,9 @@ def test_kb_owasp_labels_are_canonical_2025():
     """Every curated OWASP label must already be the canonical 2025 form.
 
     `normalize_owasp` maps by the *id* (A06:2025 → "Insecure Design"), so a KB
-    entry that carries the right id with a stale name — e.g. the real bug where
+    entry that carries the right id with a stale name, e.g. the real bug where
     `flash_crossdomain` was tagged `A06:2025 Vulnerable and Outdated Components`
-    (an id whose 2025 name is "Insecure Design") — gets silently relabelled to
+    (an id whose 2025 name is "Insecure Design"), gets silently relabelled to
     the wrong category on read. Pin every label to its normalized form so any
     future id/name drift fails here instead of shipping a mislabelled finding.
     """

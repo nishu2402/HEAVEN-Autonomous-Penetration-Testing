@@ -1,4 +1,4 @@
-"""HEAVEN — regression tests for the end-to-end security-audit fixes.
+"""HEAVEN: regression tests for the end-to-end security-audit fixes.
 
 Each test pins a specific vulnerability that was found and fixed:
 
@@ -113,7 +113,7 @@ def test_create_scan_rejects_injection_target(client):
 
 
 def test_create_scan_rejects_localhost_when_locked_down(client):
-    # HEAVEN_ALLOW_LOCALHOST=0 in the fixture — a hosted deployment posture.
+    # HEAVEN_ALLOW_LOCALHOST=0 in the fixture, a hosted deployment posture.
     r = client.post("/api/scans", json=_scan_body(targets=["127.0.0.1"]))
     assert r.status_code == 400
 
@@ -135,7 +135,7 @@ def test_set_active_engagement_rejects_traversal(client):
 
 
 def test_dashboard_ignores_unsafe_scan_id(client):
-    # An unsafe scan_id must not read outside the data dir — the guard makes the
+    # An unsafe scan_id must not read outside the data dir, the guard makes the
     # lookup return empty rather than traversing.
     r = client.get("/api/dashboard", params={"scan_id": "../../../../etc/passwd"})
     assert r.status_code == 200  # handled safely, no traversal, no crash

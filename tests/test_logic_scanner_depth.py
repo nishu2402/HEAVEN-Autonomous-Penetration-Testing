@@ -128,7 +128,7 @@ def test_reset_host_poisoning_fires_on_reflected_host():
     assert out, "expected a host-poisoning finding"
     assert out[0]["vuln_type"] == "password_reset_host_poisoning"
     assert out[0]["cwe"] == "CWE-640"
-    # The probe account is non-existent / non-routable — no real user emailed.
+    # The probe account is non-existent / non-routable, no real user emailed.
     assert captured["data"]["email"].endswith("@example.invalid")
     assert "heaven-noexist-" in captured["data"]["email"]
 

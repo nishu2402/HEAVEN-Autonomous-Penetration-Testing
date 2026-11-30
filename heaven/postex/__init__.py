@@ -1,5 +1,5 @@
 """
-HEAVEN — Post-Exploitation Modules (Gap 5)
+HEAVEN: Post-Exploitation Modules (Gap 5)
 
 After initial access, a real pen-test continues to:
   1. Enumerate privilege escalation paths    → linpeas_runner

@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven demo` : load realistic sample data to explore the tool.
+"""HEAVEN: `heaven demo` : load realistic sample data to explore the tool.
 
 A fresh install opens to empty pages. `heaven demo` drops an example engagement
 with a spread of critical→info findings into the same store the web dashboard

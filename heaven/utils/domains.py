@@ -80,7 +80,7 @@ def registered_domain(host: str) -> Optional[str]:
     skip domain-level DNS/email checks instead of firing false positives:
 
       * IP literals (v4/v6) and CIDR / network ranges (``127.0.0.1``,
-        ``192.168.2.0/24``) — a naive ``split('.')[-2:]`` would mangle these into
+        ``192.168.2.0/24``), a naive ``split('.')[-2:]`` would mangle these into
         ``0.1`` / ``2.0`` and check a domain that does not exist;
       * ``localhost`` and bare single-label intranet names;
       * a bare public suffix (``co.uk``) that has no registrable domain of its own.
@@ -99,7 +99,7 @@ def registered_domain(host: str) -> Optional[str]:
         return None
     try:
         ipaddress.ip_network(host, strict=False)
-        return None  # bare network address — no domain to check
+        return None  # bare network address, no domain to check
     except ValueError:
         pass
     # Strip a port if one slipped through (e.g. "example.com:8443").
@@ -107,12 +107,12 @@ def registered_domain(host: str) -> Optional[str]:
         host = host.split(":", 1)[0]
     try:
         ipaddress.ip_address(host)
-        return None  # IPv4/IPv6 literal — no domain to check
+        return None  # IPv4/IPv6 literal, no domain to check
     except ValueError:
         pass
     parts = host.split(".")
     if len(parts) < 2:
-        return None  # single-label host (intranet name) — not a public domain
+        return None  # single-label host (intranet name), not a public domain
     # Multi-part public suffix (co.uk, com.au, ...): the registrable domain is the
     # last three labels. A host that IS exactly the bare suffix has none.
     if ".".join(parts[-2:]) in _MULTI_PART_SUFFIXES:
@@ -125,7 +125,7 @@ def registered_domain(host: str) -> Optional[str]:
 def same_site(requested_url: str, final_url: str) -> bool:
     """True when a response was NOT redirected off the requested site.
 
-    The final response host must share the requested host's registered domain —
+    The final response host must share the requested host's registered domain,
     an apex↔www or http→https hop stays "same site". A cross-registered-domain
     redirect (target → CDN / parking / SSO / marketing host) means the response
     headers and cookies describe a *different* server, so anything derived from
@@ -135,7 +135,7 @@ def same_site(requested_url: str, final_url: str) -> bool:
     domain (IP targets, single-label intranet hosts) so it never over-suppresses.
 
     This is the single source of truth for the scanner's off-site-redirect guard
-    (``auth_scanner`` and ``misconfig_scanner`` both import it) — the same reason
+    (``auth_scanner`` and ``misconfig_scanner`` both import it), the same reason
     :func:`registered_domain` is consolidated here rather than copied per module.
     """
     try:
@@ -148,5 +148,5 @@ def same_site(requested_url: str, final_url: str) -> bool:
     req_dom = registered_domain(req_host)
     fin_dom = registered_domain(fin_host)
     if req_dom is None or fin_dom is None:
-        return True  # can't compare (IP / intranet) — don't over-suppress
+        return True  # can't compare (IP / intranet), don't over-suppress
     return req_dom == fin_dom

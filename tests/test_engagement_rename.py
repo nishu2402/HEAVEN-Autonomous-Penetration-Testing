@@ -3,7 +3,7 @@
 The engagement name is welded to the DB *filename* (``engagements/<name>.db``)
 and ``get_engagement`` resolves the canonical row by that stem, so a rename has
 to move the ``.db`` file *and* every WAL/SHM sidecar *and* rewrite the in-DB
-``engagement.name`` — while preserving the findings/scope inside. These tests pin
+``engagement.name``, while preserving the findings/scope inside. These tests pin
 that whole contract, plus the case-only rename (macOS: ``foo`` → ``Foo`` is the
 same inode) and the never-clobber guards.
 """

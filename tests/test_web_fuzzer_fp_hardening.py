@@ -144,7 +144,7 @@ async def test_hpp_no_fp_when_single_and_duplicate_both_reflect():
 async def test_hpp_reports_genuine_last_wins_desync():
     def handler(url):
         # Single value is filtered out; only DUPLICATING it smuggles the value
-        # into the response — the signature of first/last-wins pollution.
+        # into the response, the signature of first/last-wins pollution.
         qvals = [v for k, v in
                  urllib.parse.parse_qsl(urllib.parse.urlparse(url).query) if k == "q"]
         if len(qvals) >= 2:
@@ -169,7 +169,7 @@ def test_set_query_param_replaces_all_occurrences():
 @pytest.mark.asyncio
 async def test_mail_header_injection_requires_canary_not_bare_bcc():
     # A response header that merely contains "bcc:" for an unrelated reason, with
-    # our unique canary ABSENT, means the CRLF split did NOT happen — reporting it
+    # our unique canary ABSENT, means the CRLF split did NOT happen, reporting it
     # would be a high-severity false positive with no proof.
     def handler(url):
         r = _Resp(200, "ok")
@@ -184,7 +184,7 @@ async def test_mail_header_injection_requires_canary_not_bare_bcc():
 @pytest.mark.asyncio
 async def test_mail_header_injection_fires_when_canary_reflected_into_headers():
     # A vulnerable server honours the CRLF split and our unique canary lands in a
-    # response header — the sound oracle, which must still fire.
+    # response header, the sound oracle, which must still fire.
     def handler(url):
         q = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
         val = (q.get("email") or [""])[0]
@@ -208,7 +208,7 @@ async def test_hidden_param_length_jitter_is_not_discovery():
     # A dynamic page whose body length naturally swings ~500 bytes between two
     # identical requests. A probed param that neither reflects the probe nor
     # changes status, and whose length delta stays within that jitter, must NOT be
-    # reported — previously a bare >100-byte diff flagged it.
+    # reported, previously a bare >100-byte diff flagged it.
     state = {"base_calls": 0}
 
     def handler(url):
@@ -229,7 +229,7 @@ async def test_hidden_param_length_jitter_is_not_discovery():
 @pytest.mark.asyncio
 async def test_hidden_param_reflection_fires_despite_jitter():
     # Even on a jittery page, a verbatim reflection of the unique probe is a strong
-    # processed-parameter signal and must still fire — recall is preserved.
+    # processed-parameter signal and must still fire, recall is preserved.
     state = {"base_calls": 0}
 
     def handler(url):

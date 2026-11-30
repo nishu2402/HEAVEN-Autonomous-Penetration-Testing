@@ -1,12 +1,12 @@
 """
-HEAVEN — Self-Test / Accuracy Measurement Mode.
+HEAVEN: Self-Test / Accuracy Measurement Mode.
 
 Runs HEAVEN against a known-vulnerable target (DVWA, Juice Shop, vulnerable
 web apps published as Docker images) and computes detection rate / false-
 positive rate. This is how you *measure* a scanner's accuracy instead of
 claiming a number.
 
-This module does NOT require the target to be running — it provides three
+This module does NOT require the target to be running, it provides three
 modes:
 
     1. report           : prints calibration data from a previous run

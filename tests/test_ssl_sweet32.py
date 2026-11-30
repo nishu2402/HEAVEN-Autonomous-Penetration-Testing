@@ -2,7 +2,7 @@
 
 Drives `_run_ssl_scan` with the network probes stubbed so the only variable is
 the accepted cipher list, then asserts a named SWEET32 finding appears exactly
-when a 64-bit block cipher (3DES/IDEA) is offered — and never otherwise.
+when a 64-bit block cipher (3DES/IDEA) is offered, and never otherwise.
 """
 
 from __future__ import annotations

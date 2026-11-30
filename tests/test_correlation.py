@@ -795,7 +795,7 @@ from heaven.vulnscan.correlation import (  # noqa: E402
 
 
 def _ssrf_defaultcreds_findings():
-    """SSRF + exposed internal service on web01, default creds on an SSH host —
+    """SSRF + exposed internal service on web01, default creds on an SSH host,
     the classic 'SSRF gives internal reach, default creds take the box' chain."""
     return [
         _f(id="s1", vuln_type="ssrf", title="Server-side request forgery",
@@ -1004,7 +1004,7 @@ def test_local_only_cve_does_not_fill_remote_sensitive_slot():
 
 def test_remote_sensitive_function_still_chains_behind_missing_auth():
     # The same shape but the sensitive function is genuinely network-reachable
-    # (AV:N) — the chain MUST still fire, proving the guard is discriminating and
+    # (AV:N), the chain MUST still fire, proving the guard is discriminating and
     # not a blanket suppression of the slot.
     findings = [
         _f(id="a", vuln_type="auth_bypass", target="10.0.0.5",
@@ -1019,7 +1019,7 @@ def test_remote_sensitive_function_still_chains_behind_missing_auth():
 
 
 def test_unknown_attack_vector_is_not_suppressed():
-    # A finding with no CVSS vector at all must NOT be suppressed — the guard only
+    # A finding with no CVSS vector at all must NOT be suppressed, the guard only
     # removes findings it can prove are local, never on missing data.
     from heaven.vulnscan.correlation import _is_local_only
     assert _is_local_only({"vuln_type": "unrestricted_upload"}) is False

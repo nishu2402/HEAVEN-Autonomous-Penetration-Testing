@@ -1,5 +1,5 @@
 """
-HEAVEN — Active Directory Penetration Testing Module
+HEAVEN: Active Directory Penetration Testing Module
 Comprehensive AD attack simulation: Kerberoasting, AS-REP Roasting, DCSync,
 Golden/Silver Ticket assessment, NTLM relay, ACL abuse, and BloodHound-style
 shortest-path analysis from any user to Domain Admin.
@@ -57,7 +57,7 @@ class ADAttackType(str, Enum):
     PASSWORD_SPRAY = "password_spray_risk"  # nosec B105 # attack-technique enum / empty default
     ADMINSD_HOLDER = "adminsd_holder_abuse"
     GPP_PASSWORDS = "gpp_passwords"
-    # Network-layer (pre-auth) AD/SMB posture — what a scan of a DC by IP alone
+    # Network-layer (pre-auth) AD/SMB posture, what a scan of a DC by IP alone
     # can determine without domain credentials.
     SMB_SIGNING_DISABLED = "smb_signing_not_required"
     SMBV1_ENABLED = "smbv1_enabled"
@@ -164,7 +164,7 @@ class ADFinding:
             "target": self.target, "attack_type": self.attack_type.value,
             # Mirror attack_type into vuln_type so the finding store, dedup and KB
             # taxonomy enrichment (CWE/OWASP/CVSS-vector) key on it like any other
-            # finding — without this, AD findings showed blank taxonomy columns.
+            # finding, without this, AD findings showed blank taxonomy columns.
             "vuln_type": self.attack_type.value,
             "severity": self.severity, "title": self.title,
             "description": self.description, "affected_objects": self.affected_objects,
@@ -275,7 +275,7 @@ class ADScanner:
     async def discover_via_rootdse(self) -> dict:
         """Anonymously read the DC's RootDSE. This works even when full LDAP
         binds are locked down, so it fills domain / forest / DC name / functional
-        level for a scan that only knows the DC's IP — and auto-derives the domain
+        level for a scan that only knows the DC's IP, and auto-derives the domain
         name when the caller didn't supply one. Emits an anonymous-bind finding
         when the DC answers an unauthenticated query."""
         if not HAS_LDAP:
@@ -323,14 +323,14 @@ class ADScanner:
                 if rdnc:
                     self._domain_info.forest = derive_domain_from_dn(rdnc)
                 if anon:
-                    # RootDSE is anonymously readable on *every* LDAP directory —
-                    # Windows AD included — by the LDAP spec itself: clients read
+                    # RootDSE is anonymously readable on *every* LDAP directory,
+                    # Windows AD included, by the LDAP spec itself: clients read
                     # it to discover the naming contexts before they bind. So a
                     # RootDSE read alone is NOT a misconfiguration; reporting it as
                     # a medium "anonymous bind permitted" over-claims a universal
                     # default. Keep it as an info-level pre-auth metadata
-                    # disclosure. The material finding — anonymous access to the
-                    # *domain* naming context (user/attribute enumeration) — is
+                    # disclosure. The material finding, anonymous access to the
+                    # *domain* naming context (user/attribute enumeration), is
                     # proven separately by :meth:`enumerate_anonymous` and carries
                     # its own, higher severity.
                     self._findings.append(ADFinding(
@@ -374,7 +374,7 @@ class ADScanner:
         query (RootDSE). This goes one step further: it performs a bounded,
         read-only subtree search for enabled **person user accounts** under the
         naming context. If the DC returns actual ``sAMAccountName`` values to an
-        anonymous bind, the directory is exposing its user list pre-auth — the
+        anonymous bind, the directory is exposing its user list pre-auth, the
         raw material for password-spraying and AS-REP-roasting target lists. We
         only raise the finding when concrete account names come back, so it can
         never fire on a hardened DC that merely allows the RootDSE read.
@@ -446,7 +446,7 @@ class ADScanner:
         return {"accounts_returned": len(accounts)}
 
     async def enumerate_smb(self) -> dict:
-        """Network-layer SMB assessment of the DC/host — signing, SMBv1, null
+        """Network-layer SMB assessment of the DC/host, signing, SMBv1, null
         session, OS/domain fingerprint. Runs pre-auth (no domain creds needed)
         and is what makes an AD scan of a bare DC IP produce findings. Uses
         impacket in a worker thread so the sync client never blocks the loop."""
@@ -534,10 +534,10 @@ class ADScanner:
         Reads the *server's* NTLM type-2 CHALLENGE flags during a session setup.
         impacket itself downgrades to NTLMv1 when the server clears
         ``NTLMSSP_NEGOTIATE_EXTENDED_SESSIONSECURITY`` in its challenge (ntlm.py:
-        getNTLMSSPType3), so that bit is the authoritative wire signal — a server
+        getNTLMSSPType3), so that bit is the authoritative wire signal, a server
         that supports only NTLMv1/LM session security clears it, one that enforces
         NTLM2/NTLMv2 sets it. We drive an ordinary (deliberately failing) login
-        and capture the real challenge impacket parses off the wire — no guessing,
+        and capture the real challenge impacket parses off the wire, no guessing,
         no fabrication. ``None`` when the challenge could not be read (non-NTLM
         target, connection error) so no finding is emitted on an unknown.
         """
@@ -562,7 +562,7 @@ class ADScanner:
             conn = SMBConnection(host, host, sess_port=445, timeout=8)
             try:
                 # Bogus credentials: the type-2 CHALLENGE arrives (and is captured)
-                # before the type-3 the server rejects — LOGON_FAILURE is expected
+                # before the type-3 the server rejects, LOGON_FAILURE is expected
                 # and harmless, we only need the negotiated challenge flags.
                 conn.login("heaven-ntlm-probe", "\x01invalid\x01", "")
             except Exception:
@@ -694,7 +694,7 @@ class ADScanner:
         logger.info(f"═══ Active Directory Scan: {self.domain or self.dc_host} ═══")
         self._findings = []
 
-        # Pre-auth, network-layer assessment first — these run whether or not we
+        # Pre-auth, network-layer assessment first, these run whether or not we
         # can obtain an authenticated LDAP bind, so a scan of a DC by IP alone
         # still yields real findings (SMB signing/relay, SMBv1, null session,
         # anonymous LDAP, domain/forest/functional-level context).
@@ -704,13 +704,13 @@ class ADScanner:
         # Kerberos pre-auth enumeration / AS-REP roasting works with no credentials,
         # so run it in the pre-auth layer once the domain is known from RootDSE.
         await self.check_kerberos_preauth()
-        # NTLM coercion surface (bind-only) — complements the SMB-signing relay finding.
+        # NTLM coercion surface (bind-only), complements the SMB-signing relay finding.
         await self.check_coercion()
 
         if not self._conn:
             connected = await self.connect()
             if not connected:
-                # No authenticated directory access — but keep whatever the
+                # No authenticated directory access, but keep whatever the
                 # pre-auth layer already found instead of discarding it.
                 return self._offline_summary()
 
@@ -775,7 +775,7 @@ class ADScanner:
             #   * krbtgt and other critical system objects (krbtgt carries SPNs and
             #     adminCount=1, so including it both inflates the count AND wrongly
             #     escalates the finding to critical; GetUserSPNs/Rubeus exclude it),
-            #   * disabled accounts (UAC ACCOUNTDISABLE 0x2 — the KDC will not issue
+            #   * disabled accounts (UAC ACCOUNTDISABLE 0x2, the KDC will not issue
             #     a TGS for them, so they cannot actually be roasted).
             self._conn.search(
                 self.domain_dn,
@@ -1717,7 +1717,7 @@ class ADScanner:
                         try:
                             async with session.get(url, ssl=False,
                                                    allow_redirects=False) as resp:
-                                # certsrv answers 401 (NTLM challenge) or 200 — either
+                                # certsrv answers 401 (NTLM challenge) or 200, either
                                 # means the relay-able endpoint is present.
                                 if resp.status in (200, 401, 403):
                                     reachable.append(url)
@@ -1732,7 +1732,7 @@ class ADScanner:
 
     async def check_coercion(self) -> list[dict]:
         """Detect reachable NTLM authentication-coercion RPC interfaces
-        (PetitPotam / PrinterBug / DFSCoerce) on the DC. Bind-only, read-only —
+        (PetitPotam / PrinterBug / DFSCoerce) on the DC. Bind-only, read-only,
         never triggers coercion. Pairs with the SMB-signing relay finding."""
         if not self.dc_host:
             return []
@@ -1754,7 +1754,7 @@ class ADScanner:
 
     async def check_kerberos_preauth(self) -> list[dict]:
         """Pre-auth Kerberos user enumeration + AS-REP roasting (no credentials
-        needed — only reachability of the KDC on 88/tcp). Complements the
+        needed, only reachability of the KDC on 88/tcp). Complements the
         LDAP-based AS-REP check for when no authenticated bind is available."""
         if not self.domain:
             return []
@@ -1851,7 +1851,7 @@ async def scan_active_directory(domain: str = "", dc_host: str = "",
         domain = kwargs.get("ad_domain", "")
     if not dc_host:
         dc_host = kwargs.get("ad_dc", "") or kwargs.get("dc_ip", "")
-    # A DC host is sufficient on its own — the domain is discovered from RootDSE.
+    # A DC host is sufficient on its own, the domain is discovered from RootDSE.
     if not dc_host:
         if domain:
             dc_host = domain  # try resolving the domain name as the DC endpoint

@@ -4,7 +4,7 @@ Each test brings up a small ``docker compose`` stack of GENUINELY-vulnerable
 services (real MinIO, real Docker-in-Docker + registry, real Mosquitto + a real
 pymodbus server, a real slow-HTTP-susceptible server + memcached) and runs the
 actual HEAVEN scanner for that domain against it, asserting the expected finding
-fires. Nothing is mocked and no result is simulated — this is the machine-checked
+fires. Nothing is mocked and no result is simulated, this is the machine-checked
 form of the honesty rule: a mode is only GREEN in ``heaven/labs.py`` because a
 run like this detects the real thing live.
 
@@ -82,7 +82,7 @@ def test_iot_lab_detects_mqtt_and_modbus():
 
     with LabStack("iot-compose.yml", build=True):
         # Ready only when the protocol handshakes actually succeed (not merely
-        # when the TCP port accepts) — the pymodbus server needs a moment after
+        # when the TCP port accepts), the pymodbus server needs a moment after
         # the port opens before it answers a Read-Device-Identification request.
         ready = wait_until(
             lambda: asyncio.run(probe_mqtt("127.0.0.1", 1883, 4.0)) is not None
@@ -158,7 +158,7 @@ def test_dos_lab_detects_slow_http():
 # ── exploit: Shellshock (CVE-2014-6271) real RCE via reverse callback ─────────
 def test_shellshock_lab_proves_rce():
     """Compile-from-source unpatched bash 4.3 behind a busybox CGI, then prove a
-    genuine reverse-callback RCE end to end — the eighth (last) live exploit in
+    genuine reverse-callback RCE end to end, the eighth (last) live exploit in
     HEAVEN's corpus. The container reaches HEAVEN's callback listener on the host
     via host.docker.internal (set through the HEAVEN_CALLBACK_HOST override, the
     same knob a real NAT/redirector engagement uses)."""
@@ -186,7 +186,7 @@ def test_shellshock_lab_proves_rce():
                 os.environ["HEAVEN_CALLBACK_HOST"] = prev
 
         assert out.proved, f"shellshock RCE not proved: {out.error}"
-        # The callback carried the real command output — root on the target.
+        # The callback carried the real command output, root on the target.
         assert "uid=" in (out.proof_output or ""), out.proof_output
         assert out.cve == "CVE-2014-6271"
         assert out.severity == "critical"
@@ -197,7 +197,7 @@ def test_localstack_lab_detects_iam_privesc():
     """Seed a non-admin IAM user whose scoped policy still permits a privilege-
     escalation primitive (iam:CreatePolicyVersion) on a real AWS-compatible IAM
     (LocalStack), then prove HEAVEN's authenticated audit detects the escalation
-    path live — the detector validated against a real IAM, not a fake client."""
+    path live, the detector validated against a real IAM, not a fake client."""
     _skip_if_unavailable()
     import os
 
@@ -249,7 +249,7 @@ def test_localstack_lab_detects_iam_privesc():
 def test_conpot_lab_detects_s7comm_and_modbus():
     """Broaden the OT/IoT proof beyond Modbus + MQTT: a real Conpot ICS honeypot
     answers genuine S7comm (ISO-COTP) and Modbus, and HEAVEN's OT scanner detects
-    both live — validating the probe_s7comm handshake against a service that
+    both live, validating the probe_s7comm handshake against a service that
     actually speaks the protocol, not a unit-test double."""
     _skip_if_unavailable()
     from heaven.recon.iot_scanner import probe_modbus, probe_s7comm, scan_ot_targets
@@ -278,7 +278,7 @@ def test_conpot_lab_detects_s7comm_and_modbus():
 # ── container: anonymous Kubernetes API detected live against a real k3s ──────
 def _anon_k8s_api_open() -> bool:
     """True once an anonymous GET /api/v1/namespaces on the k3s apiserver returns
-    200 — i.e. the control plane is up AND the anonymous cluster-admin manifest
+    200, i.e. the control plane is up AND the anonymous cluster-admin manifest
     has been auto-applied."""
     import ssl
     import urllib.request
@@ -299,7 +299,7 @@ def test_k3s_lab_detects_anonymous_k8s_api():
     Kubernetes control plane: a genuine k3s cluster is started with anonymous
     auth enabled and cluster-admin bound to system:anonymous (both real, common
     misconfigurations). HEAVEN's KubernetesScanner.check_api_server then reads
-    the live kube-apiserver on :6443 with NO credentials — proving the k8s
+    the live kube-apiserver on :6443 with NO credentials, proving the k8s
     anonymous-access + secrets-exposure detectors against a real apiserver, not
     a unit-test double."""
     _skip_if_unavailable()
@@ -348,7 +348,7 @@ def test_k3s_lab_detects_anonymous_k8s_api():
 
 # ── email: open SMTP relay detected live against a real Postfix MTA ───────────
 def _smtp_banner_ok(host: str, port: int) -> bool:
-    """True once the SMTP server answers with a 220 greeting — Postfix's smtpd is
+    """True once the SMTP server answers with a 220 greeting, Postfix's smtpd is
     spawned on demand, so this confirms it actually starts and answers."""
     import socket
     try:
@@ -365,7 +365,7 @@ def test_postfix_lab_detects_open_relay():
     permit_mynetworks matches every client before any reject). HEAVEN connects to
     the raw endpoint with NO MX lookup and detects smtp_open_relay live: the
     server accepts MAIL FROM + RCPT TO for two unrelated external domains. The
-    probe is non-intrusive — it sends RSET before DATA, so no mail is relayed."""
+    probe is non-intrusive, it sends RSET before DATA, so no mail is relayed."""
     _skip_if_unavailable()
     from heaven.recon.email_scanner import scan_smtp_endpoint
 
@@ -394,8 +394,8 @@ def test_postfix_lab_detects_open_relay():
 def test_smtp_vrfy_lab_detects_user_enumeration():
     """Complete the EMAIL surface: the Postfix lab proves open-relay + no-STARTTLS
     but answers VRFY with 252 (a true negative). This lab runs a real aiosmtpd
-    server with VRFY enabled against a genuine local-user set — 250 for a user
-    that exists, 550 for one that doesn't — the classic sendmail-style account
+    server with VRFY enabled against a genuine local-user set, 250 for a user
+    that exists, 550 for one that doesn't, the classic sendmail-style account
     enumeration. HEAVEN's non-intrusive VRFY differential (postmaster vs a random
     name) detects smtp_user_enumeration live. The server's behaviour is driven by
     real user existence, never by inspecting HEAVEN's probe."""
@@ -424,7 +424,7 @@ def test_samba_dc_lab_detects_kerberos_enum_and_coercion():
 
     * kerberos_preauth_probe enumerates seeded accounts credential-free (the KDC
       returns distinct errors for existing vs absent users) and must NOT emit
-      asrep_roasting — Samba's KDC does not honour DONT_REQUIRE_PREAUTH, so this
+      asrep_roasting, Samba's KDC does not honour DONT_REQUIRE_PREAUTH, so this
       live-guards the AS-REP-roasting false-positive fix that was found against a
       real DC.
     * coercion_surface_probe binds (only) to the MS-RPRN spoolss pipe over an
@@ -579,7 +579,7 @@ def test_samba_dc_lab_detects_authenticated_ad_depth():
 def test_juiceshop_lab_proves_dom_xss():
     """OWASP Juice Shop's search DOM XSS: the ``q`` parameter is rendered into an
     innerHTML sink through Angular's bypassSecurityTrustHtml, so the payload's
-    JavaScript executes client-side — invisible to an HTTP-only scanner. HEAVEN's
+    JavaScript executes client-side, invisible to an HTTP-only scanner. HEAVEN's
     shipped XSS execution prover (reached through ``prove_finding``, the
     orchestrator's exploit-proof entry) loads the injected route in headless
     Chromium and proves the vuln by observing a dialog carrying a unique per-run
@@ -590,7 +590,7 @@ def test_juiceshop_lab_proves_dom_xss():
 
     The SPA's toolbar-hidden search box is supplied as the known injection point
     (the crawler maps the app's routes but does not auto-reveal that input); the
-    *proof* — real JavaScript execution in a browser — is what this lab
+    *proof*, real JavaScript execution in a browser, is what this lab
     machine-checks.
     """
     _skip_if_unavailable()
@@ -637,12 +637,12 @@ def test_vampi_lab_detects_api_flaws():
     the endpoints it *declares* (not just conventional ``/api/*`` guesses), and
     confirms the real flaws live:
 
-      * ``excessive_data_exposure`` — GET /users/v1/_debug serialises every
+      * ``excessive_data_exposure``, GET /users/v1/_debug serialises every
         user's ``password`` (API3:2023, CWE-359). High confidence: the response
         literally carries populated password values, not a heuristic.
-      * ``api_broken_auth``        — GET /users/v1 returns the whole user
+      * ``api_broken_auth``, GET /users/v1 returns the whole user
         collection unauthenticated (API2:2023).
-      * ``api_docs_exposed``       — the OpenAPI spec is itself public (API9).
+      * ``api_docs_exposed``, the OpenAPI spec is itself public (API9).
 
     This proves the API mode against an external app, complementing the always-on
     native API fixture (which HEAVEN authored). Nothing is mocked: the scanner
@@ -713,7 +713,7 @@ def test_cloud_ssrf_lab_reaches_instance_metadata():
     169.254.169.254. HEAVEN's validate_ssrf injects the AWS metadata endpoints;
     the app fetches them server-side and returns instance-metadata indicators,
     so the SSRF is CONFIRMED against a real IMDS reachable at the canonical
-    address — not a unit-test double. The IMDS hands back only an inert
+    address, not a unit-test double. The IMDS hands back only an inert
     AKIA...EXAMPLE placeholder.
 
     This also guards the real ordering fix in validate_ssrf: the cloud-metadata
@@ -746,13 +746,13 @@ def test_cloud_ssrf_lab_reaches_instance_metadata():
 def test_webshell_lab_detects_dropped_shells():
     """Elevate MALWARE mode from PARTIAL to proven: a real nginx server hosts a
     webroot of INERT webshell-signature decoys (no PHP interpreter, nothing
-    executes — see labs/webshell-root/README.txt), and HEAVEN's read-only
+    executes, see labs/webshell-root/README.txt), and HEAVEN's read-only
     webshell sweep GETs the known shell paths and flags every one. This proves
     BOTH detection paths against a live server, not a unit-test double:
 
-      * named-shell response signatures — c99 / r57 / b374k / WSO / IndoXploit /
+      * named-shell response signatures, c99 / r57 / b374k / WSO / IndoXploit /
         Alfa are each fingerprinted from the served banner;
-      * the generic YARA path — ``shell.php`` carries only a China-Chopper
+      * the generic YARA path, ``shell.php`` carries only a China-Chopper
         ``@eval($_POST[...])`` one-liner (no named banner), so it can be caught
         solely by ``PHP_Webshell_Eval_Superglobal``. That path had been
         unit-tested only; here it fires against a real HTTP response.
@@ -841,8 +841,8 @@ def test_h2c_lab_proves_access_control_bypass():
     but forwards the `Upgrade: h2c` to a Go h2c backend. Once the backend answers
     101, nginx byte-pipes the connection, and an HTTP/2 request sent through the
     tunnel reaches /admin on the backend (200). A finding here is a confirmed
-    access-control bypass — the proxy's 403 defeated by a real HTTP/2 request over
-    the tunnel — not a bare "server supports h2c" indicator (which the detector
+    access-control bypass, the proxy's 403 defeated by a real HTTP/2 request over
+    the tunnel, not a bare "server supports h2c" indicator (which the detector
     never reports). The random control path answering 404 proves the backend is
     not a catch-all, so the differential is real.
     """

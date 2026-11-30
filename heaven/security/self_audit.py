@@ -1,5 +1,5 @@
 """
-HEAVEN — Self-Security Audit Module
+HEAVEN: Self-Security Audit Module
 HEAVEN audits its own security posture: hardcoded secrets, insecure defaults,
 dependency vulnerabilities, TLS config, CORS policy, and authentication enforcement.
 Run via: heaven self-audit
@@ -120,7 +120,7 @@ class SelfAuditor:
         """Scan source code for hardcoded secrets."""
         logger.info("Checking for hardcoded secrets...")
         py_files = list(self._root.rglob("*.py"))
-        # Only audit HEAVEN's own source — never third-party/vendored code, which
+        # Only audit HEAVEN's own source, never third-party/vendored code, which
         # would be slow and can trip the secret patterns on fixtures we don't own.
         skip_parts = {
             ".venv", "venv", "env", "site-packages", "node_modules",
@@ -130,7 +130,7 @@ class SelfAuditor:
         for filepath in py_files:
             if skip_parts.intersection(filepath.parts):
                 continue
-            # Skip HEAVEN's own test files — fixtures deliberately embed fake
+            # Skip HEAVEN's own test files, fixtures deliberately embed fake
             # secrets. Match on the path RELATIVE to the project root: matching
             # the absolute path would also skip every file whenever an ancestor
             # directory name happens to contain "test" (e.g. a checkout under
@@ -157,8 +157,8 @@ class SelfAuditor:
                         # Detector/matcher code searches for credential keywords
                         # as string needles (e.g. `"password=" in payload`). When
                         # a quote sits immediately before the match the keyword is
-                        # the CONTENT of a string literal — a search token, not an
-                        # assignment — so it is not a hardcoded secret.
+                        # the CONTENT of a string literal, a search token, not an
+                        # assignment, so it is not a hardcoded secret.
                         if match.start() > 0 and line[match.start() - 1] in "\"'":
                             continue
                         self._findings.append(AuditFinding(
@@ -186,7 +186,7 @@ class SelfAuditor:
             elif not current and env_var == "HEAVEN_ADMIN_PASSWORD":
                 # Informational, not a weakness: with no static password set,
                 # HEAVEN generates a RANDOM admin password at startup and forces a
-                # change on first login — the hardened default. Setting a static
+                # change on first login, the hardened default. Setting a static
                 # value only buys restart-stability/auditability, so this must not
                 # dock the security score (info severity is excluded from scoring).
                 self._findings.append(AuditFinding(
@@ -266,7 +266,7 @@ class SelfAuditor:
         if vault_path.exists():
             content = vault_path.read_text()
             if "PBKDF2_ITERATIONS" in content:
-                # Python allows underscores in number literals (600_000) — strip them
+                # Python allows underscores in number literals (600_000), strip them
                 match = re.search(r"PBKDF2_ITERATIONS\s*=\s*([\d_]+)", content)
                 if match:
                     iterations = int(match.group(1).replace("_", ""))
@@ -342,7 +342,7 @@ class SelfAuditor:
                 remediation="Create input sanitization module",
             ))
             return
-        # A sanitizer that exists but is never called is false comfort — verify
+        # A sanitizer that exists but is never called is false comfort, verify
         # the API scan boundary actually invokes it before targets reach the
         # scanners. This check exists because it was previously *unwired*.
         server_path = self._root / "heaven" / "api" / "server.py"

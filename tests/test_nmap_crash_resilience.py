@@ -2,11 +2,11 @@
 root causes.
 
 The real defect: nmap's default-script engine (``-sC`` / NSE) ABORTS on some nmap
-builds — notably the 7.9x Lua/nsock ``lua_status(L) == LUA_YIELD`` SIGABRT — and
+builds, notably the 7.9x Lua/nsock ``lua_status(L) == LUA_YIELD`` SIGABRT, and
 emits only a truncated XML document. HEAVEN always passed ``-sC``, so nmap crashed,
 zero ports were parsed, and a scan of a live, service-rich host (Metasploitable,
 certifiedhacker.com, …) came back with an empty inventory and 0 findings. On a
-remote host the crash is timing-dependent, so it fired intermittently — the same
+remote host the crash is timing-dependent, so it fired intermittently, the same
 target produced *different* results run-to-run and across stealth levels.
 
 These tests pin the fixes:
@@ -24,11 +24,11 @@ These tests pin the fixes:
   6. connect-scan-recovered ports (which have NO -sV version data) are enriched by
      a targeted `-sV` on just those short ports, so the Service/Version/CPE columns
      and CVE mapping are no longer blank on a slow / heavily-filtered / emulated
-     host — while a clean completed scan is NOT re-scanned (no wasted work);
-  7. the enrichment happens in two ordered passes — the service band is -sV'd BEFORE
+     host, while a clean completed scan is NOT re-scanned (no wasted work);
+  7. the enrichment happens in two ordered passes, the service band is -sV'd BEFORE
      the ephemeral/high-band completion sweep (so the flood can't starve it), and
      the freshly-swept ephemeral ports get their OWN scoped -sV only AFTER a settle
-     lets the flood drain — so even dynamic RPC/OS high ports are fingerprinted.
+     lets the flood drain, so even dynamic RPC/OS high ports are fingerprinted.
 """
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ GOOD_XML = b"""<?xml version="1.0"?>
 </nmaprun>"""
 
 # What a crashed nmap actually leaves on stdout: the header + an open <nmaprun>
-# tag and nothing else (no </nmaprun>) — an unparseable, truncated document.
+# tag and nothing else (no </nmaprun>), an unparseable, truncated document.
 CRASH_XML = (
     b'<?xml version="1.0"?>\n'
     b'<!-- Nmap 7.99 scan initiated -->\n'
@@ -67,7 +67,7 @@ CRASH_STDERR = b"Assertion failed: (lua_status(L) == LUA_YIELD), function callba
 EMPTY_XML = b"""<?xml version="1.0"?>
 <nmaprun><host><status state="up" reason="user-set"/><ports></ports></host></nmaprun>"""
 
-# A clean, well-formed run that reports the host ALIVE (it refused 11 ports — the
+# A clean, well-formed run that reports the host ALIVE (it refused 11 ports, the
 # bulk <extraports state="closed">) yet finds NOTHING open. This is the field
 # false-negative that produced "0 findings on a box I know is wide open": the XML
 # parses, so the crash fallback never fires, and the empty inventory flows through
@@ -86,7 +86,7 @@ TIMED_OUT_EMPTY_XML = b"""<?xml version="1.0"?>
 <nmaprun><host timedout="true"><status state="up" reason="user-set"/>
  <ports></ports></host></nmaprun>"""
 
-# nmap timed out AFTER finding one open port but before it could reach the rest —
+# nmap timed out AFTER finding one open port but before it could reach the rest,
 # the result is INCOMPLETE, so the connect scan must complete it, not accept it.
 TIMED_OUT_PARTIAL_XML = b"""<?xml version="1.0"?>
 <nmaprun><host timedout="true"><status state="up" reason="user-set"/>
@@ -95,7 +95,7 @@ TIMED_OUT_PARTIAL_XML = b"""<?xml version="1.0"?>
 
 # The result of the TARGETED -sV enrichment scan on the (short) recovered open-port
 # list: nmap finishes instantly on a small explicit port set and returns full
-# service/version detail for each — the data the connect scanner alone can't get,
+# service/version detail for each, the data the connect scanner alone can't get,
 # and which the inventory columns + CVE mapping need.
 ENRICH_SV_XML = b"""<?xml version="1.0"?>
 <nmaprun><host><status state="up" reason="syn-ack"/>
@@ -112,7 +112,7 @@ ENRICH_SV_XML = b"""<?xml version="1.0"?>
 
 # A clean, COMPLETED scan (not timed out) that found an open port nmap's -sV
 # couldn't identify. This is the happy path: nmap already ran -sV, so re-scanning
-# it would be pure waste — the enrichment must NOT fire here.
+# it would be pure waste, the enrichment must NOT fire here.
 VERSIONLESS_CLEAN_XML = b"""<?xml version="1.0"?>
 <nmaprun><host><status state="up" reason="syn-ack"/>
  <ports><port protocol="tcp" portid="9999"><state state="open"/></port></ports>
@@ -125,7 +125,7 @@ ENRICH_HTTP_XML = b"""<?xml version="1.0"?>
   <service name="http" product="Apache httpd" version="2.2.8"/></port></ports>
 </host></nmaprun>"""
 
-# The SECOND targeted -sV — over the freshly-swept ephemeral/high band — identifies
+# The SECOND targeted -sV, over the freshly-swept ephemeral/high band, identifies
 # a dynamic RPC service (the kind rpcbind hands out on a high port). This is what
 # turns the previously-blank ephemeral ports into named services.
 ENRICH_EPHEMERAL_XML = b"""<?xml version="1.0"?>
@@ -268,11 +268,11 @@ def test_scan_host_cross_checks_connect_when_nmap_reports_0_open_on_live_host(mo
 
 
 def test_scan_host_dead_host_probes_common_ports_only_not_full_range(monkeypatch):
-    """A clean 'nothing open' result must be verified — under -Pn a firewalled but
+    """A clean 'nothing open' result must be verified, under -Pn a firewalled but
     plainly-alive host reports reason="user-set" with 0 closed ports, so the old
     "did it answer?" gate wrongly skipped recovery and returned 0 findings. Now the
     recovery ALWAYS runs, but cheaply: it probes only the high-value service ports
-    first, and when NONE answer it stops — so a genuinely dead / silent host never
+    first, and when NONE answer it stops, so a genuinely dead / silent host never
     triggers a full-range connect sweep of every dead address in a /24, and no port
     is invented."""
     def behavior(argv):
@@ -290,7 +290,7 @@ def test_scan_host_dead_host_probes_common_ports_only_not_full_range(monkeypatch
     full_range = list(range(1, 1001))  # a broad request incl. common service ports
     res = asyncio.run(scan_host("10.0.0.1", full_range))
 
-    # Exactly one probe — the cheap high-value set — and NOT the full range.
+    # Exactly one probe, the cheap high-value set, and NOT the full range.
     assert len(probed_counts) == 1, "must not sweep the full range on a dead host"
     assert probed_counts[0] < len(full_range)
     assert res.open_ports == []
@@ -312,7 +312,7 @@ def test_parse_flags_host_timeout():
 
 def test_scan_host_recovers_when_nmap_times_out_with_zero_ports(monkeypatch):
     """The headline fix: a full-range -sV -sC sweep that never finishes (host
-    timed out, 0 ports, valid XML, rc 0) must NOT be accepted as '0 findings' —
+    timed out, 0 ports, valid XML, rc 0) must NOT be accepted as '0 findings',
     the built-in connect scanner recovers the live host's real services."""
     def behavior(argv):
         return (TIMED_OUT_EMPTY_XML, b"", 0)
@@ -355,7 +355,7 @@ def test_scan_host_completes_a_partial_timed_out_nmap(monkeypatch):
 
 def test_connect_scan_fallback_is_common_first_and_bails_on_dead_host():
     """_connect_scan_fallback probes the high-value ports first and only sweeps the
-    rest once the host proves itself alive — so a dead host is ruled out cheaply."""
+    rest once the host proves itself alive, so a dead host is ruled out cheaply."""
     async def _run():
         seen: list[list[int]] = []
 
@@ -515,7 +515,7 @@ def test_scan_network_bounds_nmap_host_timeout_under_budget(monkeypatch):
 
 # ── 4d. targeted -sV enrichment of version-less recovered ports ────────────────
 # The connect-scan recovery proves ports OPEN but does no version detection, so
-# the recovered ports come back with blank product/version/CPE — which empties the
+# the recovered ports come back with blank product/version/CPE, which empties the
 # inventory columns and starves CVE mapping. A targeted `-sV` on just those (short)
 # ports finishes fast and restores the detail. These pin that behaviour.
 
@@ -541,7 +541,7 @@ def test_nmap_service_scan_empty_on_no_ports():
 def test_scan_host_enriches_versionless_recovered_ports(monkeypatch):
     """The headline fix for THIS issue: a full-range sweep times out (0 ports),
     the connect scanner recovers the open ports version-less, and the targeted -sV
-    enrichment then fills in product/version/CPE — so the inventory columns and CVE
+    enrichment then fills in product/version/CPE, so the inventory columns and CVE
     mapping are no longer blank on a slow / heavily-filtered host."""
     calls: list[list] = []
 
@@ -566,7 +566,7 @@ def test_scan_host_enriches_versionless_recovered_ports(monkeypatch):
 
     by_port = {p.port: p for p in res.open_ports}
     assert set(by_port) == {21, 22, 139, 3306}
-    # Every recovered port now carries the -sV detail — no more blank columns.
+    # Every recovered port now carries the -sV detail, no more blank columns.
     assert by_port[21].product == "vsftpd" and by_port[21].version == "2.3.4"
     assert by_port[22].product == "OpenSSH"
     assert by_port[139].product == "Samba smbd"
@@ -599,12 +599,12 @@ def test_scan_host_skips_enrichment_on_clean_completed_scan(monkeypatch):
 def test_scan_host_enriches_service_band_first_then_ephemeral_after_settle(monkeypatch):
     """Both bands get fingerprinted, in a load-bearing order:
 
-      1. the service-band -sV runs BEFORE the full-range completion sweep — on a
+      1. the service-band -sV runs BEFORE the full-range completion sweep, on a
          fragile / slow / emulated host the flood (tens of thousands of connections)
          leaves it (and the scanner's local port pool) unresponsive, starving any
          -sV that runs during it (the live "ports show but Service/Version/CVE are
          blank" bug);
-      2. the freshly-swept ephemeral/high ports then get their OWN -sV — but only
+      2. the freshly-swept ephemeral/high ports then get their OWN -sV, but only
          after a settle so the flood has drained, otherwise it would be starved too.
     """
     events: list[str] = []
@@ -647,7 +647,7 @@ def test_scan_host_enriches_service_band_first_then_ephemeral_after_settle(monke
     assert events.index("nmap:enrich-service") < events.index("connect:ephemeral"), \
         "the service-band -sV must precede the ephemeral flood"
     # (2) a settle of exactly _ENRICH_SETTLE_SECONDS sits between the flood and the
-    #     ephemeral -sV — so the flood can't starve it
+    #     ephemeral -sV, so the flood can't starve it
     settle_marker = f"settle:{ns._ENRICH_SETTLE_SECONDS}"
     assert settle_marker in events, "the inter-pass settle must be honored"
     assert (events.index("connect:ephemeral")
@@ -667,7 +667,7 @@ def test_scan_host_enriches_service_band_first_then_ephemeral_after_settle(monke
 
 def test_scan_host_ephemeral_pass_includes_rpcbind_context(monkeypatch):
     """The dynamic RPC high ports only resolve when nmap is given the rpcbind port
-    (111) in the same scan — without it a dynamically-assigned RPC port stays
+    (111) in the same scan, without it a dynamically-assigned RPC port stays
     `unknown`. The ephemeral enrichment must therefore include any open rpcbind
     port as CONTEXT (scanned, but not merged over)."""
     ephemeral_argv: list[list] = []

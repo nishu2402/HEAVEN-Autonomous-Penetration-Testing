@@ -1,4 +1,4 @@
-"""HEAVEN — tests for `.env` persistence of Web-UI password changes.
+"""HEAVEN: tests for `.env` persistence of Web-UI password changes.
 
 Covers the surgical .env writer (heaven/utils/env_file.py) and the end-to-end
 "a password set in the browser survives a server restart" behaviour, which is
@@ -80,8 +80,8 @@ def test_password_change_survives_restart(tmp_path, monkeypatch):
     set_env_var(env, "HEAVEN_ADMIN_USERNAME", "nisarg")
     set_env_var(env, "HEAVEN_ADMIN_PASSWORD", "brand-New-Passw0rd")
 
-    # Register the keys with monkeypatch FIRST so load_dotenv(override=True) —
-    # which writes straight into os.environ — gets cleanly reverted on teardown
+    # Register the keys with monkeypatch FIRST so load_dotenv(override=True),
+    # which writes straight into os.environ, gets cleanly reverted on teardown
     # and can't leak the admin identity into other tests.
     monkeypatch.setenv("HEAVEN_ADMIN_USERNAME", "placeholder")
     monkeypatch.setenv("HEAVEN_ADMIN_PASSWORD", "placeholder")
@@ -102,7 +102,7 @@ def test_password_change_survives_restart(tmp_path, monkeypatch):
     "ok\x00trailing",                  # NUL
 ])
 def test_set_env_var_rejects_control_chars(tmp_path, payload):
-    """A value carrying a newline/CR/NUL must never be written — it would break
+    """A value carrying a newline/CR/NUL must never be written, it would break
     out of its own KEY=value line and inject another key."""
     p = tmp_path / ".env"
     p.write_text("EXISTING=keep\n")
@@ -208,7 +208,7 @@ def test_write_private_file_leaves_no_temp_on_success(tmp_path):
 
 def test_write_private_file_preserves_original_on_failure(tmp_path, monkeypatch):
     """If the write fails partway, the existing .env is left intact (atomic) and
-    the scratch temp is cleaned up — the admin password can't be truncated away."""
+    the scratch temp is cleaned up, the admin password can't be truncated away."""
     from heaven.utils import env_file
     p = tmp_path / ".env"
     p.write_text("HEAVEN_ADMIN_PASSWORD=original\n")

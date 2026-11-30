@@ -1,4 +1,4 @@
-// HEAVEN — Coverage self-grading viewer
+// HEAVEN: Coverage self-grading viewer
 // Mirrors `heaven coverage` from the CLI.
 
 import React, { useState, useEffect } from "react";
@@ -157,7 +157,7 @@ export default function CoveragePage() {
             </table>
           </div>
 
-          {/* Domain-specific frameworks — scored against the right standard, shown
+          {/* Domain-specific frameworks, scored against the right standard, shown
               only when the engagement produced findings of that kind. */}
           {(report.owasp_api_top10 || []).some((c) => c.findings > 0) && (
             <FrameworkCard title="OWASP API Security Top 10 (2023): API findings"

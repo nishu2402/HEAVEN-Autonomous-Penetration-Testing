@@ -5,7 +5,7 @@ engines exposed to the public Internet are Critical).
 
 Root cause history: ``network_exposure`` emitted ``database_exposed`` while the
 orchestrator's per-port ``_db_check`` emitted the reversed ``exposed_database``
-with an empty evidence blob — so a single exposed MySQL surfaced TWICE under two
+with an empty evidence blob, so a single exposed MySQL surfaced TWICE under two
 spellings and never deduped. Separately, a plain ``critical`` label with no score
 was realigned back down to the class's 8.6 (High) band by ``reconcile_severity``.
 """
@@ -35,7 +35,7 @@ def _analyze(ports):
 
 
 def test_auth_gated_db_is_high_and_survives_reconcile():
-    """A publicly-reachable MySQL/Postgres (auth required) is High — and stays
+    """A publicly-reachable MySQL/Postgres (auth required) is High, and stays
     High after severity reconciliation, never silently demoted or inflated."""
     db = _analyze([
         {"port": 3306, "service": "mysql", "product": "MySQL", "version": "5.7.44"},
@@ -89,7 +89,7 @@ def test_list_and_detail_agree_on_reconciled_severity(tmp_path):
     The reported bug: an LFI at CVSS 8.1 showed as Critical in the list (raw
     stored label) but High on its detail page (which reconciles on read). The
     store now persists the reconciled band, so the list's stored severity equals
-    the detail path's enriched severity — both High, matching the 8.1 score."""
+    the detail path's enriched severity, both High, matching the 8.1 score."""
     store = EngagementStore(tmp_path / "e.db")
     store.create_engagement("sev")
     fid = store.upsert_finding("s1", {
@@ -100,7 +100,7 @@ def test_list_and_detail_agree_on_reconciled_severity(tmp_path):
     stored = store.get_finding(fid)
     # What the LIST endpoint returns (the raw stored column) is already canonical.
     assert stored.severity == "high"
-    # What the DETAIL endpoint shows (enrich reconciles on read) is identical —
+    # What the DETAIL endpoint shows (enrich reconciles on read) is identical,
     # never a contradiction between the two surfaces again.
     detail = enrich_finding({
         "target": stored.target, "vuln_type": stored.vuln_type,
@@ -113,8 +113,8 @@ def test_list_and_detail_agree_on_reconciled_severity(tmp_path):
 
 def test_legacy_row_severity_reconciled_on_open(tmp_path):
     """A row written before write-time reconciliation (raw ``critical`` on an 8.1
-    LFI) is corrected the first time the store is opened — including the
-    read-only open the findings list uses — so existing data is fixed without a
+    LFI) is corrected the first time the store is opened, including the
+    read-only open the findings list uses, so existing data is fixed without a
     re-scan. Guarded by user_version, the backfill runs once."""
     db = tmp_path / "legacy.db"
     EngagementStore(db)                       # materialise the schema
@@ -133,7 +133,7 @@ def test_legacy_row_severity_reconciled_on_open(tmp_path):
         )
         c.execute("PRAGMA user_version = 0")
     EngagementStore._MIGRATED_PATHS.discard(str(db))
-    # Read-only open, exactly like the findings list — the backfill still runs.
+    # Read-only open, exactly like the findings list, the backfill still runs.
     reopened = EngagementStore(db, create=False)
     assert reopened.get_finding("legacy1").severity == "high"
     with sqlite3.connect(db) as c:
@@ -169,7 +169,7 @@ def _samba_pair():
 @pytest.mark.parametrize("reverse", [False, True])
 def test_proven_rce_wins_merge_over_weaker_banner(reverse):
     """A confirmed critical RCE must survive dedup against a weaker, FP-reviewed
-    version match of the same identity — keeping its Critical severity and its
+    version match of the same identity, keeping its Critical severity and its
     Confirmed status, not the banner copy's Medium/Potential. Order-independent."""
     exploit, banner = _samba_pair()
     pair = [banner, exploit] if reverse else [exploit, banner]
@@ -186,7 +186,7 @@ def test_proven_rce_wins_merge_over_weaker_banner(reverse):
 
 def test_proven_rce_persists_critical_and_confirmed(tmp_path):
     """Full persist path: the proven RCE is stored Critical (never demoted to the
-    stale published 6.0) and reads back as Confirmed after the DB round-trip —
+    stale published 6.0) and reads back as Confirmed after the DB round-trip,
     the exact live regression (Samba RCE filed as medium/Potential)."""
     exploit, banner = _samba_pair()
     store = EngagementStore(tmp_path / "e.db")

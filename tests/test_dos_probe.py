@@ -2,7 +2,7 @@
 
 These verify the *logic* (packet builders, the amplification floor that keeps a
 non-amplifying reply from being reported, finding shape, severity) without
-sending any real traffic — the network I/O is exercised live in the audit runs,
+sending any real traffic, the network I/O is exercised live in the audit runs,
 not in CI.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ def test_ntp_monlist_is_the_classic_amplifier_request():
 
 
 def test_usable_reflector_floor_rejects_non_amplifying_reply():
-    # A DNS server that REFUSES echoes ~the request back (BAF < 1) — never a finding.
+    # A DNS server that REFUSES echoes ~the request back (BAF < 1), never a finding.
     dns = next(r for r in d._REFLECTORS if r.name.startswith("DNS"))
     assert d._is_usable_reflector(dns, 0.9) is False
     assert d._is_usable_reflector(dns, 1.0) is False
@@ -97,7 +97,7 @@ def test_slow_http_finding_is_honest_about_the_signal():
 
 async def _probe_against(handler, hold: float) -> float | None:
     """Start a localhost TCP server with `handler`, run the slow-HTTP probe
-    against it, and tear the server down — all in one event loop."""
+    against it, and tear the server down, all in one event loop."""
     server = await asyncio.start_server(handler, "127.0.0.1", 0)
     host, port = server.sockets[0].getsockname()[:2]
     try:
@@ -124,7 +124,7 @@ def test_slow_http_indefinite_hold_is_flagged():
     # (no effective header-read timeout) and must be flagged.
     async def handler(reader, writer):
         # Consume the trickled partial headers but never respond or close, until
-        # the client (the probe) disconnects — then read() returns EOF and we
+        # the client (the probe) disconnects, then read() returns EOF and we
         # exit, so the test server never leaks a task.
         try:
             while True:

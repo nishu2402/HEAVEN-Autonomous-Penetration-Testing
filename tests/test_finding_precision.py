@@ -1,4 +1,4 @@
-"""Precision regression tests — HEAVEN must not emit false findings from noise
+"""Precision regression tests, HEAVEN must not emit false findings from noise
 or from ordinary servers.
 
 Covers the fixes for three classes of false positive observed in a live full
@@ -58,7 +58,7 @@ def test_dedup_drops_junk_keeps_real():
 # ── request-smuggling: no FP on a normal server ──────────────────────────────
 
 class _AlwaysOKServer:
-    """A trivial HTTP/1.1 origin that answers *every* request with a fast 200 —
+    """A trivial HTTP/1.1 origin that answers *every* request with a fast 200,
     a stand-in for a normal server. A correct smuggling detector reports nothing
     against it (no stall, no behavioural deviation)."""
 
@@ -118,7 +118,7 @@ def test_risk_value_fallback(f, expected):
 
 
 def test_ml_score_persists_to_db_risk_column(tmp_path):
-    # The ML phase writes predicted_cvss_score, not risk_score — persistence must
+    # The ML phase writes predicted_cvss_score, not risk_score, persistence must
     # map it onto the DB column so the web dashboard shows the real risk (it was
     # always 0 before this fix).
     import sqlite3

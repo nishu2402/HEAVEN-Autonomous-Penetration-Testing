@@ -1,4 +1,4 @@
-"""HEAVEN — MITRE-related CLI commands: `mitre-report`, `kill-chain`, `mitre`."""
+"""HEAVEN: MITRE-related CLI commands: `mitre-report`, `kill-chain`, `mitre`."""
 
 from __future__ import annotations
 

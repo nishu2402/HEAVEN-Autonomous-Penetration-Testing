@@ -1,5 +1,5 @@
 """
-HEAVEN — Deterministic seeding for reproducible scans.
+HEAVEN: Deterministic seeding for reproducible scans.
 
 A pen-test that can't be reproduced isn't a pen-test, it's an anecdote.
 The orchestrator's multi-armed bandit, the payload selector, and any
@@ -90,7 +90,7 @@ def get_numpy_rng() -> Any:
 
 
 def reset() -> None:
-    """Test helper — clear all cached state."""
+    """Test helper, clear all cached state."""
     global _seed, _random, _numpy_rng
     _seed = None
     _random = None

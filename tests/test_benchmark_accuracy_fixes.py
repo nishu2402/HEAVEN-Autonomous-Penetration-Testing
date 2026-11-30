@@ -46,7 +46,7 @@ def _run_traversal(body: str):
 
 def test_path_traversal_ignores_bare_localhost():
     # A README / instructions page that merely contains the word "localhost"
-    # is NOT a file read — the old indicator list fired here (16 FPs on DVWA).
+    # is NOT a file read, the old indicator list fired here (16 FPs on DVWA).
     assert _run_traversal("Run DVWA on localhost. See the docs. /bin/sh notes.") is None
 
 

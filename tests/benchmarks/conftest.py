@@ -7,7 +7,7 @@ HTTP session bound to it. They are aggressive about gating:
   - The entire benchmark suite is SKIPPED unless `HEAVEN_RUN_BENCHMARKS=1`
     is set. We don't want a 5-minute Docker pull stalling normal CI.
   - If docker / docker-compose is not on PATH, individual benchmarks are
-    skipped with a clear reason — so a contributor on a machine without
+    skipped with a clear reason, so a contributor on a machine without
     Docker still gets useful output from `pytest tests/benchmarks/`.
   - Health-check polls /login.php (DVWA) until 200; bails after 90s.
 """
@@ -41,7 +41,7 @@ def _docker_available() -> bool:
 
 
 # When the live benchmark isn't explicitly enabled, don't even *collect* the
-# DVWA test — so the default `pytest` run reports 0 skipped instead of a
+# DVWA test, so the default `pytest` run reports 0 skipped instead of a
 # permanent "1 skipped". The genuine unit tests in this dir (test_metrics.py,
 # test_adapters.py) are unaffected and always run. Enable the live run with
 # HEAVEN_RUN_BENCHMARKS=1 (exactly what CI's benchmark job sets), which both
@@ -130,7 +130,7 @@ def dvwa_target() -> Iterator[GroundTruth]:
         # Authenticated benchmark: log in and stash a cookie jar (session +
         # security=low) on the ground-truth object so the scan reaches DVWA's
         # /vulnerabilities/* endpoints. Falls back to unauthenticated if login
-        # can't be completed (recall will just be low — still a valid baseline).
+        # can't be completed (recall will just be low, still a valid baseline).
         cookie_file = _authenticate_dvwa(gt.base_url)
         if cookie_file is not None:
             gt.auth["cookie_file"] = str(cookie_file)
@@ -182,7 +182,7 @@ def _init_dvwa_database(base_url: str) -> None:
             timeout=20,
         ).read()
     except Exception:
-        # Non-fatal — if setup fails the test will report low coverage,
+        # Non-fatal, if setup fails the test will report low coverage,
         # which is itself a useful signal.
         pass
 
@@ -192,7 +192,7 @@ def _authenticate_dvwa(base_url: str) -> "Path | None":
     session cookie **and** `security=low`.
 
     DVWA's vulnerable endpoints live behind the login, and DVWA defaults to the
-    'impossible' security level unless a `security` cookie says otherwise — so a
+    'impossible' security level unless a `security` cookie says otherwise, so a
     scan without both cookies reaches nothing exploitable. Returns the cookie
     file path, or None if login could not be completed (the benchmark then falls
     back to an unauthenticated run rather than failing outright).

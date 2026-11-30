@@ -2,7 +2,7 @@
 
 Each test pins one defect that was reproduced live (against VAmPI, OWASP Juice
 Shop, MinIO, a Modbus/OPC-UA stack, an IMDS-SSRF app) during the scan-mode audit,
-so the fix cannot silently regress. Nothing here talks to the network — the HTTP
+so the fix cannot silently regress. Nothing here talks to the network, the HTTP
 surface is a tiny in-process fake, and the rest are pure functions.
 """
 from __future__ import annotations
@@ -239,7 +239,7 @@ async def test_ldap_boolean_diff_fires_on_same_status_differential():
 @pytest.mark.asyncio
 async def test_xpath_boolean_diff_suppressed_on_status_mismatch():
     # The tautology tripping a long 500 stack-trace page while the contradiction
-    # stays a short 200 is a status/error artifact, not XPath evaluation — it
+    # stays a short 200 is a status/error artifact, not XPath evaluation, it
     # must not be read as a boolean XPath injection (parity with the LDAP guard).
     from heaven.vulnscan.anomaly_probe import WebAnomalyProbe
     probe = WebAnomalyProbe()

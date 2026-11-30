@@ -2,7 +2,7 @@
 
 A live web-mode scan against ``http://127.0.0.1:8890`` used to emit
 ``spf_missing`` / ``dmarc_missing`` / ``dkim_not_found`` / ``dnssec_missing``
-findings whose target was the string ``"0.1"`` — a bare IP mangled by a naive
+findings whose target was the string ``"0.1"``, a bare IP mangled by a naive
 ``host.split(".")[-2:]`` (``127.0.0.1`` → ``["0", "1"]`` → ``"0.1"``). Those
 DNS/email-posture checks are domain-level record lookups and are meaningless
 against an IP literal, so they are pure false positives.
@@ -37,19 +37,19 @@ from heaven.vulnscan.auth_scanner import _registered_domain as _auth_registered_
 
 
 @pytest.mark.parametrize("host", [
-    "127.0.0.1",       # loopback IPv4 — used to become "0.1"
+    "127.0.0.1",       # loopback IPv4, used to become "0.1"
     "192.168.1.10",    # private IPv4
     "10.0.0.1",
     "8.8.8.8",         # public IPv4 is still an IP, not a domain
     "::1",             # IPv6 loopback
     "2606:4700:4700::1111",
-    "192.168.2.0/24",  # CIDR — used to become "2.0/24" -> "2.0"
-    "10.0.0.0/8",      # CIDR — used to become "0.0"
+    "192.168.2.0/24",  # CIDR, used to become "2.0/24" -> "2.0"
+    "10.0.0.0/8",      # CIDR, used to become "0.0"
     "127.0.0.1/32",
     "2001:db8::/32",   # IPv6 CIDR
     "localhost",
     "intranet",        # single-label host, no public domain
-    "co.uk",           # bare multi-part public suffix — no registrable domain
+    "co.uk",           # bare multi-part public suffix, no registrable domain
     "com.au",
     "gov.uk",
     "",

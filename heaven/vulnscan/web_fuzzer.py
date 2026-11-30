@@ -1,5 +1,5 @@
 """
-HEAVEN — Web Application Fuzzer
+HEAVEN: Web Application Fuzzer
 HTTP verb tampering, host header injection, 403 bypass, cache poisoning,
 HTTP request smuggling, clickjacking, parameter pollution, hidden field discovery,
 content-type confusion, and method override attacks.
@@ -49,12 +49,12 @@ def _page_fingerprint(body: str) -> str:
 
 def _cacheable_for_deception(cache_control: str) -> bool:
     """True only when a response would actually be stored+served stale by a shared
-    cache — the precondition for exploitable web cache deception.
+    cache, the precondition for exploitable web cache deception.
 
     ``no-store`` / ``no-cache`` / ``private`` disqualify outright, and an explicit
     ``max-age=0`` / ``s-maxage=0`` means "revalidate every time" (never served
-    stale), so ``public, max-age=0`` — the common default that used to
-    false-positive — is correctly treated as NOT cacheable."""
+    stale), so ``public, max-age=0``, the common default that used to
+    false-positive, is correctly treated as NOT cacheable."""
     cc = (cache_control or "").lower()
     if any(t in cc for t in ("no-store", "no-cache", "private")):
         return False
@@ -67,7 +67,7 @@ def _cacheable_for_deception(cache_control: str) -> bool:
 
 
 def _dedup(findings: list[dict]) -> list[dict]:
-    """Deduplicate by (target, vuln_type) — one finding per unique combination."""
+    """Deduplicate by (target, vuln_type), one finding per unique combination."""
     seen: set[tuple[str, str]] = set()
     out: list[dict] = []
     for f in findings:
@@ -125,7 +125,7 @@ async def _fuzz_verb_tampering(session: "aiohttp.ClientSession",
     except Exception:
         allow_hdr = ""
 
-    # Canary for TRACE echo verification — must appear in echoed request headers
+    # Canary for TRACE echo verification, must appear in echoed request headers
     _xst_canary = "HVNXST" + "".join(_rng.choices(string.ascii_uppercase + string.digits, k=8))
     sem = asyncio.Semaphore(5)
 
@@ -203,7 +203,7 @@ def _is_path_normalization_redirect(request_url: str, location: str,
     trailing slash, canonicalizes scheme/host) rather than redirecting to a NEW
     app-chosen location. Such a redirect reflects the request Host by server
     default (Apache mod_dir, ``UseCanonicalName Off``) but is not an exploitable
-    host-header injection — the client already controls its own Host. The target
+    host-header injection, the client already controls its own Host. The target
     path (ignoring host) equals the requested path give or take a trailing slash.
     """
     if not (300 <= status < 400) or not location:
@@ -248,7 +248,7 @@ async def _fuzz_host_header(session: "aiohttp.ClientSession",
                 # merely echoed. A redirect Location built from the header, or an
                 # absolute URL / link attribute in the body, is exploitable
                 # (reset-link hijack, cache poisoning). The host simply DISPLAYED
-                # in a page (phpinfo's HTTP_HOST, a debug dump) is not — matching a
+                # in a page (phpinfo's HTTP_HOST, a debug dump) is not, matching a
                 # bare occurrence in the body flagged every such page as "high".
                 in_location = _ATTACKER_HOST in location
                 in_url_context = (f"//{_ATTACKER_HOST}" in body
@@ -256,8 +256,8 @@ async def _fuzz_host_header(session: "aiohttp.ClientSession",
                                   or f"='{_ATTACKER_HOST}" in body)
                 # A path-normalization 3xx (Apache mod_dir adding a trailing slash,
                 # scheme/host canonicalization) reflects the Host by server default
-                # — in BOTH the Location header AND the auto-generated "moved here"
-                # body href — but is NOT an app-built redirect: its target path is
+                #in BOTH the Location header AND the auto-generated "moved here"
+                # body href, but is NOT an app-built redirect: its target path is
                 # just the path we requested (± "/"), and the requester controls its
                 # own Host, so the victim-forged-Host exploit model does not apply
                 # (the sole DVWA-benchmark FP: a 301 to /config/). Suppress the whole
@@ -424,7 +424,7 @@ async def _confirm_cache_poisoning(session: "aiohttp.ClientSession", url: str,
                                    hdr: str) -> Optional[dict]:
     """Safely confirm unkeyed-header cache poisoning without touching a shared
     cache. A random ``cb=`` token isolates a throwaway cache entry; we poison it
-    with a unique canary via ``hdr`` then fetch the SAME URL with no header — if
+    with a unique canary via ``hdr`` then fetch the SAME URL with no header, if
     the canary is served back, the cache stored our poisoned response."""
     token = secrets.token_hex(8)
     sep = "&" if urllib.parse.urlparse(url).query else "?"
@@ -477,7 +477,7 @@ async def _fuzz_cache_poisoning(session: "aiohttp.ClientSession",
                     # Precision upgrade: prove the poisoning safely. A per-test
                     # cache-buster query isolates a throwaway cache entry only we
                     # touch (never a shared production one); if a CLEAN follow-up
-                    # request — no attacker header — is then served our canary,
+                    # request, no attacker header, is then served our canary,
                     # the cache stored the poisoned response. That is airtight.
                     confirmed = await _confirm_cache_poisoning(session, url, hdr)
                     if confirmed:
@@ -498,7 +498,7 @@ async def _fuzz_cache_poisoning(session: "aiohttp.ClientSession",
                             },
                         ))
                     else:
-                        # Reflection without a confirmed cache hit — a weaker
+                        # Reflection without a confirmed cache hit, a weaker
                         # indicator, not proof. Kept low so it never masquerades
                         # as a confirmed poisoning.
                         findings.append(_finding(
@@ -528,7 +528,7 @@ async def _fuzz_cache_poisoning(session: "aiohttp.ClientSession",
     #   2. that same page is NOT served for an arbitrary unrelated static path
     #      (else it is just a catch-all / SPA index served for everything, which
     #      is not deception), AND
-    #   3. the response is genuinely cacheable — ``public`` or a POSITIVE max-age,
+    #   3. the response is genuinely cacheable, ``public`` or a POSITIVE max-age,
     #      never ``max-age=0`` / ``no-store`` / ``no-cache`` / ``private`` (a
     #      ``public, max-age=0`` response revalidates every time and is not served
     #      stale, so it is not exploitable).
@@ -591,20 +591,20 @@ async def _fuzz_request_smuggling(session: "aiohttp.ClientSession",
                                    url: str) -> list[dict]:
     """
     Probe for HTTP/1.1 request smuggling (CL.TE and TE.CL variants).
-    Uses timing differentials — a definitive PoC requires a proxy chain.
+    Uses timing differentials, a definitive PoC requires a proxy chain.
     """
     findings: list[dict] = []
 
     # Baseline: how the server answers a *well-formed* request. Smuggling
-    # indicators are only meaningful as a deviation from this — a plain 200 to an
+    # indicators are only meaningful as a deviation from this, a plain 200 to an
     # ambiguous request is not, by itself, evidence. (Previously these checks
     # keyed off the *response* Content-Length header, which is present on almost
     # every 200, so they fired on nearly every server.)
     #
     # The baseline MUST use the same method as the probes (POST) with a
     # well-formed Content-Length body. If we baselined with GET, a server that
-    # simply answers POST differently — 404/405 on a GET-only route, which is the
-    # norm — would look like an "anomaly" for every ambiguous POST and trip every
+    # simply answers POST differently, 404/405 on a GET-only route, which is the
+    # norm, would look like an "anomaly" for every ambiguous POST and trip every
     # check. Same-method baselining isolates the ambiguous *framing* as the only
     # variable.
     try:
@@ -615,7 +615,7 @@ async def _fuzz_request_smuggling(session: "aiohttp.ClientSession",
         return findings  # can't establish a baseline → can't judge an anomaly
 
     # A server that answers the ambiguous request with a 4xx/5xx is *rejecting*
-    # it — the correct, hardened behaviour, and NOT a smuggling indicator. Only a
+    # it, the correct, hardened behaviour, and NOT a smuggling indicator. Only a
     # normal (2xx/3xx) answer that also *differs* from the baseline is a weak
     # signal. The old ``status not in (400,501,505)`` gate let a 406/403/etc.
     # from a WAF trip the check on nearly every protected site.
@@ -696,9 +696,9 @@ async def _fuzz_deserialization(session: "aiohttp.ClientSession",
                                 url: str) -> list[dict]:
     """Detect unsafe-deserialization *surface* in HTTP traffic by signature.
 
-    Only fires on a concrete artefact actually present — a Java serialized
+    Only fires on a concrete artefact actually present, a Java serialized
     object (content-type or 0xACED magic) or a PHP serialized object string in a
-    cookie — so a benign app stays silent. This is an object-injection / RCE
+    cookie, so a benign app stays silent. This is an object-injection / RCE
     surface indicator; exploitation needs a gadget chain and is out of scope."""
     findings: list[dict] = []
     try:
@@ -764,7 +764,7 @@ async def _fuzz_parameters(session: "aiohttp.ClientSession",
     """
     findings: list[dict] = []
 
-    # Baseline — fetched TWICE so the page's own request-to-request length jitter
+    # Baseline, fetched TWICE so the page's own request-to-request length jitter
     # (timestamps, CSRF tokens, ads, rotating content) is measured. A dynamic page
     # routinely varies by >100 bytes between two identical requests, so a bare
     # length-diff against a single baseline would flag every probed name as a
@@ -786,7 +786,7 @@ async def _fuzz_parameters(session: "aiohttp.ClientSession",
     # noisy page demands a change clearly beyond its own variance.
     len_threshold = max(100, jitter * 2)
 
-    # Parameters already present in the URL are not "hidden" — they are visible,
+    # Parameters already present in the URL are not "hidden", they are visible,
     # in-request inputs (and are covered by the injection/redirect scanners). Only
     # names absent from the base query can be genuinely "discovered" here.
     base_params = set(
@@ -868,8 +868,8 @@ async def _fuzz_parameters(session: "aiohttp.ClientSession",
     # genuine hidden parameter changes the response whether or not it was in a wave;
     # a load artifact does not reproduce in a lone request.
     # The confirmation is sequential and only runs on candidates, so on a healthy
-    # host it is a handful of sub-second requests. When the host is load-shedding —
-    # the exact condition that spawns these candidates in the first place — the same
+    # host it is a handful of sub-second requests. When the host is load-shedding,
+    # the exact condition that spawns these candidates in the first place, the same
     # requests turn slow, so the loop is capped by an overall wall-clock budget;
     # candidates not reached before the budget is spent are dropped unconfirmed. On a
     # stressed host a length/status delta is noise rather than a real parameter, so
@@ -931,7 +931,7 @@ async def _fuzz_parameters(session: "aiohttp.ClientSession",
             evidence=item,
         ))
 
-    # HTTP Parameter Pollution — only a genuine first/last-wins DESYNC counts.
+    # HTTP Parameter Pollution, only a genuine first/last-wins DESYNC counts.
     # Any functional parameter naturally changes the response when duplicated, and
     # a stock 3xx error page even echoes the redirect target, so a bare status
     # change or reflection is not evidence of pollution. Compare a polluted request
@@ -995,7 +995,7 @@ async def _fuzz_ssi(session: "aiohttp.ClientSession", url: str) -> list[dict]:
             except Exception:
                 return
             # Vulnerable: our canary is reflected (injection point hit) but the
-            # SSI directive itself was CONSUMED (not echoed literally) — meaning
+            # SSI directive itself was CONSUMED (not echoed literally), meaning
             # the server parsed and executed the include.
             if canary in body and '<!--#echo' not in body and 'echo var=' not in body:
                 findings.append(_finding(
@@ -1022,7 +1022,7 @@ async def _fuzz_mail_header_injection(session: "aiohttp.ClientSession",
     findings: list[dict] = []
     parsed = urllib.parse.urlparse(url)
     params = list(urllib.parse.parse_qs(parsed.query).keys())
-    # Only probe params likely to feed a mail routine — keeps this targeted.
+    # Only probe params likely to feed a mail routine, keeps this targeted.
     mail_params = [p for p in params if re.search(
         r"(?i)mail|email|to|from|subject|cc|bcc|contact|recipient|sender", p)]
     if not mail_params:
@@ -1121,11 +1121,11 @@ async def _fuzz_content_type(session: "aiohttp.ClientSession",
                         evidence={"reflected_entity": "heaven_probe", "status": resp.status},
                     ))
                 else:
-                    # A 200 alone proves nothing — almost every endpoint returns
+                    # A 200 alone proves nothing, almost every endpoint returns
                     # 200 to a POST while ignoring the XML body entirely (a static
                     # homepage did, producing a bogus "XXE" High). Only treat the
                     # endpoint as an *XML-processing* surface when the response is
-                    # actually XML/SOAP or shows an XML parser error — the only
+                    # actually XML/SOAP or shows an XML parser error, the only
                     # signals that the body was parsed at all.
                     resp_ctype = resp.headers.get("Content-Type", "").lower()
                     xml_error_sigs = (
@@ -1135,7 +1135,7 @@ async def _fuzz_content_type(session: "aiohttp.ClientSession",
                     )
                     # Only a genuine XML/SOAP RESPONSE type counts. A bare "xml"
                     # substring matched every "+xml" suffix (application/xhtml+xml,
-                    # image/svg+xml, application/vnd.apple.installer+xml) — ordinary
+                    # image/svg+xml, application/vnd.apple.installer+xml), ordinary
                     # pages and assets, not proof the server parsed our XML body.
                     xml_response = resp_ctype.startswith(
                         ("application/xml", "text/xml", "application/soap+xml"))
@@ -1176,7 +1176,7 @@ async def _fuzz_method_override(session: "aiohttp.ClientSession",
         "_method",
     ]
 
-    # Baseline plain POST — method override only matters if it changes the status.
+    # Baseline plain POST, method override only matters if it changes the status.
     try:
         async with session.post(url, timeout=aiohttp.ClientTimeout(total=8)) as base_r:
             base_status = base_r.status
@@ -1195,7 +1195,7 @@ async def _fuzz_method_override(session: "aiohttp.ClientSession",
                     # difference is not evidence of method override: two POSTs to a
                     # dynamic page routinely differ by >200 bytes (CSRF tokens,
                     # timestamps, nonces, ads), so the old body-length OR-clause
-                    # flagged method-override on every dynamic app — a medium FP on
+                    # flagged method-override on every dynamic app, a medium FP on
                     # normal pages. A real override changes what the server DOES,
                     # which shows up as a different (non-error) status.
                     #
@@ -1205,7 +1205,7 @@ async def _fuzz_method_override(session: "aiohttp.ClientSession",
                     # honouring it, and a denial *baseline* (plain POST already
                     # 401/403) means the endpoint flaps between auth states so a flip
                     # to 200 is noise, not a bypass. The documented scenario is "POST
-                    # is allowed, DELETE/PUT is not" — plain POST is a success there —
+                    # is allowed, DELETE/PUT is not", plain POST is a success there,
                     # so require BOTH the baseline and the override response to be
                     # success/redirect (200-399) and to differ. This drops the
                     # cPanel-port FPs where a plain POST 200 flipped to a 401 on the
@@ -1308,7 +1308,7 @@ async def fuzz_targets(urls: list[str], aggressive: Optional[bool] = None,
     """Fuzz multiple URLs concurrently.
 
     The verb-tampering / host-header / 403-bypass / cache-poisoning / smuggling /
-    method-override / content-type checks are host- or path-level — they return
+    method-override / content-type checks are host- or path-level, they return
     the same verdict regardless of the query string. Probing every
     payload-varying URL a crawl/dir-fuzz produces was the main cause of this
     phase blowing past its time budget (and emitting hundreds of duplicates).
@@ -1316,8 +1316,8 @@ async def fuzz_targets(urls: list[str], aggressive: Optional[bool] = None,
     phase stays bounded and fast.
 
     ``stealth_level`` throttles the fuzzer genuinely: it sets the per-host
-    concurrency and an inter-request delay, and — unless the caller passes an
-    explicit ``aggressive`` — decides whether to run the noisier parameter-
+    concurrency and an inter-request delay, and, unless the caller passes an
+    explicit ``aggressive``, decides whether to run the noisier parameter-
     discovery pass (off for stealth/paranoid).
     """
     concurrency, delay = _FUZZ_STEALTH.get(stealth_level, _FUZZ_STEALTH["normal"])
@@ -1335,7 +1335,7 @@ async def fuzz_targets(urls: list[str], aggressive: Optional[bool] = None,
         from heaven.recon.web_crawler import _is_session_destroying
         if get_active_session():
             urls = [u for u in urls if not _is_session_destroying(u)]
-    except Exception:  # noqa: BLE001 — guard must never break the scan
+    except Exception:  # noqa: BLE001 - guard must never break the scan
         logger.debug(
             "auth-session logout guard unavailable; skipping session-destroying "
             "URL filter for this fuzz batch", exc_info=True)

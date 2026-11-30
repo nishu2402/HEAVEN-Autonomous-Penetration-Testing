@@ -37,14 +37,14 @@ def _record(width: int) -> Console:
                    file=open(os.devnull, "w"))
 
 
-# ── Startup banner (gradient box) — banner interior is 66 cols → console 72 ──
+# ── Startup banner (gradient box), banner interior is 66 cols → console 72 ──
 rec = _record(72)
 hlog.console = rec
 hlog.print_banner()
 rec.save_svg(str(OUT / "banner.svg"), title="")
 print(f"wrote {OUT / 'banner.svg'}", file=sys.stderr)
 
-# ── CLI dashboard (command centre) — wide layout → console 118 ──
+# ── CLI dashboard (command centre), wide layout → console 118 ──
 import heaven.cli._dashboard as dash  # noqa: E402
 
 # Stub the active-engagement lookup so no stale "Active engagement" line leaks in.

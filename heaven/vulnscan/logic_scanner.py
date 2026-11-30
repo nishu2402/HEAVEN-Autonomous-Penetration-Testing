@@ -320,7 +320,7 @@ async def _audit_mass_assignment(session, url: str, form: dict) -> list[dict]:
     Sends the form plus several privileged fields it never offered, each with a
     unique canary value, AND one garbage control field with its own canary. Fires
     only when a privileged canary is reflected back as accepted while the garbage
-    canary is NOT — the differential that separates genuine attribute binding
+    canary is NOT, the differential that separates genuine attribute binding
     from a form that merely re-echoes every input (which would reflect the
     control too, and is suppressed). Evidence-first and a single request per form.
     """
@@ -332,7 +332,7 @@ async def _audit_mass_assignment(session, url: str, form: dict) -> list[dict]:
     if not fields:
         return []
     # Only probe fields the form does NOT already carry (adding one it exposes is
-    # not mass assignment — the app already accepts it).
+    # not mass assignment, the app already accepts it).
     probes = {pf: "HVN" + secrets.token_hex(4)
               for pf in _MASS_ASSIGN_FIELDS if pf not in fields}
     if not probes:
@@ -398,7 +398,7 @@ async def _audit_reset_host_poisoning(session, url: str, form: dict) -> list[dic
     reset-token interception → account takeover. HEAVEN sends the reset request
     with a spoofed Host / X-Forwarded-Host canary and a NON-EXISTENT probe
     account (so no real user is emailed), and fires only when the response
-    reflects the injected host — safe, evidence-first, no real account touched.
+    reflects the injected host, safe, evidence-first, no real account touched.
     """
     action = _abs_action(form, url)
     if not _looks_like_reset(action, form):
@@ -420,7 +420,7 @@ async def _audit_reset_host_poisoning(session, url: str, form: dict) -> list[dic
         else:
             data[name] = fi.get("value", "")
     if not targeted:
-        # No email/user field to carry the probe account — don't fire a reset we
+        # No email/user field to carry the probe account, don't fire a reset we
         # cannot aim at a safe, non-existent address.
         return []
     headers = {"Host": host_canary, "X-Forwarded-Host": host_canary,

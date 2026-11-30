@@ -1,11 +1,11 @@
-"""HEAVEN — spec-driven API surface discovery.
+"""HEAVEN: spec-driven API surface discovery.
 
 A crawler only sees the endpoints something links to. A real API pentest starts
 from the *contract*: the OpenAPI / Swagger document, a Postman collection, or a
 GraphQL introspection result enumerate **every** operation the service exposes,
 including the ones no page references. This module turns any of those into a
 uniform list of :class:`APIOperation` records and expands them to concrete,
-same-origin URLs the existing API / injection scanners can test — so coverage is
+same-origin URLs the existing API / injection scanners can test, so coverage is
 driven by the spec, not by whatever the crawl happened to reach.
 
 It also builds an **authorization matrix**: role × operation. Given the security
@@ -13,12 +13,12 @@ requirement each operation declares (or ``None`` for an unauthenticated one), th
 planner produces every (role, operation) pair worth exercising; the analyser then
 flags the two classic API access-control breaks from the observed status codes:
 
-  * **BFLA** (Broken Function Level Authorization, OWASP API5) — a lower-privilege
+  * **BFLA** (Broken Function Level Authorization, OWASP API5), a lower-privilege
     role successfully invokes an operation it should not reach.
-  * **Missing authentication** (OWASP API2) — an operation that declares a
+  * **Missing authentication** (OWASP API2), an operation that declares a
     security requirement answers an anonymous caller with success.
 
-Parsing and analysis are **pure and deterministic** — no network, no optional
+Parsing and analysis are **pure and deterministic**, no network, no optional
 heavy dependency (YAML is used only if present; JSON always works). Live
 execution of the matrix is done by the caller passing a request-runner callable,
 so the same analyser is unit-testable without a server.
@@ -252,7 +252,7 @@ def parse_postman(doc: dict, base_url: Optional[str] = None) -> APISpec:
         for it in items:
             if not isinstance(it, dict):
                 continue
-            if "item" in it:            # a folder — recurse
+            if "item" in it:            # a folder, recurse
                 _walk(it.get("item"))
                 continue
             req = it.get("request")
@@ -347,7 +347,7 @@ def parse_graphql_introspection(doc: dict, base_url: Optional[str] = None) -> AP
             args = tuple(str(a.get("name")) for a in (fld.get("args") or [])
                          if isinstance(a, dict) and a.get("name"))
             # Mutations conventionally require auth; queries may be public. We do
-            # not guess — GraphQL has no per-field security in introspection — so
+            # not guess, GraphQL has no per-field security in introspection, so
             # security is left empty (the caller can still run the auth matrix).
             spec.operations.append(APIOperation(
                 method="POST", path="/graphql",
@@ -366,7 +366,7 @@ class AuthMatrixCase:
     role: str
     operation: APIOperation
     # Whether this role is *expected* to be authorized for the operation. Unknown
-    # by default (None) — the analyser only flags unambiguous breaks.
+    # by default (None), the analyser only flags unambiguous breaks.
     expected_allowed: Optional[bool] = None
 
 
@@ -404,7 +404,7 @@ def _status_is_denied(status: int) -> bool:
 def analyze_auth_result(case: AuthMatrixCase, status: int) -> Optional[dict]:
     """Given an observed HTTP status for a matrix case, return a finding dict for
     an access-control break, or ``None`` if the response is consistent with the
-    policy. Pure — the caller performs the actual request."""
+    policy. Pure, the caller performs the actual request."""
     op = case.operation
     endpoint = f"{op.method} {op.path}"
     if not case.role:
@@ -459,7 +459,7 @@ async def run_auth_matrix(
             else op.concrete_path()
         try:
             res = await request(case.role, op, url)
-        except Exception as e:  # noqa: BLE001 — one failed call never aborts the matrix
+        except Exception as e:  # noqa: BLE001 - one failed call never aborts the matrix
             logger.debug("auth-matrix call failed (%s %s): %s", case.role, url, e)
             continue
         status = getattr(res, "status", res)

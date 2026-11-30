@@ -1,4 +1,4 @@
-"""HEAVEN — render an offline-artifact analysis result to a downloadable report.
+"""HEAVEN: render an offline-artifact analysis result to a downloadable report.
 
 Takes the dict returned by :func:`heaven.forensics.dispatch.analyze_artifact`
 (``{kind, report, findings, summary, ...}``) and renders a self-contained

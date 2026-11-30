@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════════
-   HEAVEN — Premium design system  ·  "Hybrid" theme
+   HEAVEN: Premium design system  ·  "Hybrid" theme
    Deep slate base · dual accent (violet→blue primary + emerald signature)
    Inter for UI · JetBrains Mono for data/code · glassmorphism · aurora bg
    ════════════════════════════════════════════════════════════════════ */
@@ -9,7 +9,7 @@
    render offline / air-gapped and must never phone home to a third-party CDN;
    loading fonts remotely also produced connection errors on any network-
    restricted host. These are variable fonts (one file per family, latin subset,
-   every weight the UI uses), OFL-1.1 — see src/fonts/NOTICE.md + OFL.txt.
+   every weight the UI uses), OFL-1.1, see src/fonts/NOTICE.md + OFL.txt.
    Vite fingerprints the woff2 into dist/assets from these relative URLs. */
 @font-face {
   font-family: 'Inter';
@@ -42,7 +42,7 @@
 
   /* ── Theme-aware overlays ──────────────────────────────────────────────
      These are the ONE source of truth for the translucent "tint" fills the UI
-     paints on top of surfaces — button/badge/pill fills, row hovers, the
+     paints on top of surfaces, button/badge/pill fills, row hovers, the
      progress/skeleton track, the scrollbar, ::selection. In the dark theme
      they are white-alpha (as before); the light theme flips them to slate-alpha
      so a control never becomes an invisible white-on-white shape. Every
@@ -56,7 +56,7 @@
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.20);
   --selection-bg:          rgba(109, 124, 255, 0.32);
   --selection-fg:          #fff;
-  /* Console / code surfaces — deliberately DARK in both themes (a terminal
+  /* Console / code surfaces, deliberately DARK in both themes (a terminal
      reading dark inside a light app is the conventional, high-contrast look). */
   --console-bg:     #0B0F1A;
   --console-fg:     #9BA7C0;
@@ -74,11 +74,11 @@
   --text-3: #424E66;  /* faint */
 
   /* ── Brand & accents ── */
-  --brand:    #34E5A3;   /* emerald — HEAVEN signature / live / success */
+  --brand:    #34E5A3;   /* emerald, HEAVEN signature / live / success */
   --brand-dk: #12B981;
-  --ok:       var(--brand);   /* semantic "healthy/configured" — alias of brand */
+  --ok:       var(--brand);   /* semantic "healthy/configured", alias of brand */
   --cyan:     #22D3EE;
-  --accent:   #6D7CFF;   /* violet-blue — primary actions */
+  --accent:   #6D7CFF;   /* violet-blue, primary actions */
   --accent-2: #A78BFA;   /* violet */
   --accent-grad:  linear-gradient(135deg, #6D7CFF 0%, #A78BFA 100%);
   --brand-grad:   linear-gradient(135deg, #34E5A3 0%, #22D3EE 100%);
@@ -161,11 +161,11 @@
   --bg-elev:   rgba(15, 23, 42, 0.03);
 
   /* Severity + accent hues are vivid on the dark base but wash out as TEXT /
-     icons / dots on a light surface (emerald, cyan, amber, sky sit at ~1.5–2:1).
+     icons / dots on a light surface (emerald, cyan, amber, sky sit at ~1.5-2:1).
      Deepen every one for light so token-coloured labels, counts, dots and hair-
      line borders clear WCAG contrast. The pale tinted FILL backgrounds are
      SEPARATE rgba() literals (e.g. rgba(52,229,163,0.12)), so a pill keeps its
-     soft wash while its text/ring darkens — deep-on-pale reads crisply. Dark
+     soft wash while its text/ring darkens, deep-on-pale reads crisply. Dark
      mode keeps the originals (these overrides live only in the light block). */
   --crit:     #E11D48;
   --high:     #C2410C;
@@ -195,7 +195,7 @@
 }
 /* Tone the aurora way down in light mode so text stays readable */
 :root[data-theme="light"] body::before { opacity: 0.4; }
-/* The dark bottom-vignette (body::after) is a grey smudge on a light page —
+/* The dark bottom-vignette (body::after) is a grey smudge on a light page,
    remove it in light mode. */
 :root[data-theme="light"] body::after { display: none; }
 /* Skeleton shimmer needs slate-alpha to read on light surfaces. */
@@ -294,7 +294,7 @@ a:hover { color: var(--accent-2); }
    ════════════════════════════════════════════════════════════════════ */
 .app-shell {
   display: grid;
-  /* minmax(0, 1fr) — NOT plain 1fr — so the content column's minimum is 0, not
+  /* minmax(0, 1fr), NOT plain 1fr, so the content column's minimum is 0, not
      its min-content width. Plain 1fr lets a wide child (3D canvas, tables) blow
      the track past the viewport; minmax(0,…) makes it shrink/scroll instead. */
   grid-template-columns: 248px minmax(0, 1fr);
@@ -330,7 +330,7 @@ a:hover { color: var(--accent-2); }
   font-size: 9.5px; color: var(--text-2);
   letter-spacing: 0.22em; text-transform: uppercase; margin-top: 3px;
 }
-/* Ascendant Aegis mark (Logo.jsx) — the SVG carries its own gem/glow, so it
+/* Ascendant Aegis mark (Logo.jsx), the SVG carries its own gem/glow, so it
    needs no gradient container; just protect it from flex-squeeze + a soft halo. */
 .brand-logo { flex-shrink: 0; display: block; filter: drop-shadow(0 4px 14px rgba(52,229,163,0.22)); }
 .login-logo { filter: drop-shadow(0 10px 30px rgba(109,124,255,0.38)); }
@@ -414,7 +414,7 @@ a:hover { color: var(--accent-2); }
   font-size: 13px;
 }
 /* A query container so the chip degrades to the *actual* room it has, not the
-   viewport — the running-scan / task badges on the right shrink header-left, and
+   viewport, the running-scan / task badges on the right shrink header-left, and
    a viewport breakpoint can't see that. */
 .header-left {
   display: flex; align-items: center; gap: 10px; flex: 1; overflow: hidden;
@@ -432,7 +432,7 @@ a:hover { color: var(--accent-2); }
   color: var(--text-2); text-transform: uppercase; font-size: 9.5px;
   letter-spacing: 0.14em; font-weight: 600; flex-shrink: 0;
 }
-/* Name can be arbitrarily long ("certified hacker", a full URL, …) — keep it on
+/* Name can be arbitrarily long ("certified hacker", a full URL, …), keep it on
    one line and ellipsize instead of wrapping/overflowing the header bar. It is
    the only shrinkable item in the chip, so it must keep a floor: without one it
    collapses to nothing when the client + counts crowd the row (~1000px band). */
@@ -446,8 +446,8 @@ a:hover { color: var(--accent-2); }
 
 /* Progressive disclosure inside the chip: the name always wins. As the chip's
    real room shrinks (viewport OR the running-scan / task badges eating the row),
-   shed the least-important metadata first — counts, then client, then the
-   "ENGAGEMENT" label — so the name never gets crushed to an empty ellipsis.
+   shed the least-important metadata first, counts, then client, then the
+   "ENGAGEMENT" label, so the name never gets crushed to an empty ellipsis.
    Container-driven (not viewport) so it reacts to the badges too. */
 @container headerbar (max-width: 560px) {
   .eng-counts { display: none; }
@@ -494,6 +494,16 @@ a:hover { color: var(--accent-2); }
   background-position: right 7px center; cursor: pointer;
 }
 .eng-sort:hover { border-color: var(--border-strong); }
+/* Free-text filter for the switcher. Full width under the header row; box-sizing
+   keeps the 100% width inside the menu's 8px padding. */
+.eng-search {
+  width: 100%; box-sizing: border-box; margin: 0 0 8px; padding: 6px 10px;
+  font-family: var(--font-ui); font-size: 12px; color: var(--text-0);
+  background-color: var(--bg-2); border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.eng-search::placeholder { color: var(--text-2); }
+.eng-search:focus { outline: none; border-color: var(--brand); }
 .eng-menu-empty { color: var(--text-2); font-size: 12px; padding: 6px; }
 .eng-menu-manage {
   width: 100%; margin-top: 8px; padding: 7px 10px; background: none;
@@ -502,7 +512,7 @@ a:hover { color: var(--accent-2); }
 }
 .eng-menu-manage:hover { border-color: var(--brand); color: var(--brand); }
 
-/* Dashboard engagement switcher — pick a row to switch, trash to delete. */
+/* Dashboard engagement switcher, pick a row to switch, trash to delete. */
 .eng-switch-list { display: flex; flex-direction: column; gap: 4px; }
 .eng-switch-row {
   display: flex; align-items: stretch; gap: 4px;
@@ -786,8 +796,8 @@ a:hover { color: var(--accent-2); }
 /* Native <select> draws its own arrow at the right edge, and long option text
    ran underneath it (visible overlap in the Assets scan picker and every other
    dropdown). Drop the native arrow, paint one custom chevron, reserve room for
-   it, and truncate cleanly. This targets EVERY select — .filters/.form-select,
-   a <select className="form-input">, and a bare <select> — so no dropdown ever
+   it, and truncate cleanly. This targets EVERY select, .filters/.form-select,
+   a <select className="form-input">, and a bare <select>, so no dropdown ever
    falls back to the small, low-contrast native OS control (that was the cramped
    "Type" box on the Analyze page). `select.form-input` carries higher
    specificity than the `.form-input { background }` shorthand so the chevron
@@ -818,7 +828,7 @@ a:hover { color: var(--accent-2); }
 
 /* ── Base form controls ───────────────────────────────────────────────
    Give every bare <input>/<textarea>/<select> the same professional field
-   styling the .form-input / .filters helpers use — so a control looks right
+   styling the .form-input / .filters helpers use, so a control looks right
    even if a page forgot to add a class (was: default white browser boxes on
    the dark UI). Wrapped in :where() → zero specificity, so .form-input,
    .cmd-palette-input, .login-input and any inline styles always win. */
@@ -895,7 +905,7 @@ a:hover { color: var(--accent-2); }
   user-select: none;   /* keep the "URL/IP" label out of a copy of the chip */
 }
 /* The chip label is a button (click to edit the target back into the field),
-   but its text must stay cleanly selectable/copyable — only the target text,
+   but its text must stay cleanly selectable/copyable, only the target text,
    never the kind label or the × glyph. */
 .tag-text {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
@@ -1048,7 +1058,7 @@ a:hover { color: var(--accent-2); }
 }
 /* The rail's upper stack (engagement switcher + severity + "Fix this first")
    used to sit as fixed-height siblings of the flex:1 terminal, so a tall stack
-   overflowed a fixed-height rail with `overflow:hidden` and no way to scroll —
+   overflowed a fixed-height rail with `overflow:hidden` and no way to scroll,
    the lower findings were simply unreachable. Give that stack its own scroll
    region and pin the terminal beneath it so a live scan stays visible. */
 .dashboard-right-scroll {
@@ -1057,7 +1067,7 @@ a:hover { color: var(--accent-2); }
 .dashboard-right > .terminal-pane {
   flex: 0 0 auto; height: 38%; min-height: 150px;
 }
-/* The r3f canvas must never dictate layout width — clamp it to its container. */
+/* The r3f canvas must never dictate layout width, clamp it to its container. */
 .topology-container canvas { max-width: 100%; }
 
 .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 18px; }
@@ -1497,7 +1507,7 @@ kbd {
   width: 100%; max-width: 420px; padding: 36px 34px;
   border-radius: var(--radius-xl); box-shadow: var(--shadow-lg);
   /* Give the sign-in panel a real surface so it reads as a card on both the
-     dark and (especially) the light aurora background — without it the white
+     dark and (especially) the light aurora background, without it the white
      inputs sat on a white page with only hairline borders. */
   background: var(--glass-strong); border: 1px solid var(--border);
   backdrop-filter: blur(12px);
@@ -1571,7 +1581,7 @@ kbd {
   70%  { box-shadow: 0 0 0 7px rgba(52,229,163,0); }
   100% { box-shadow: 0 0 0 0 rgba(52,229,163,0); }
 }
-/* Global long-running-op badge (post-ex, lateral, …) — violet to set it apart
+/* Global long-running-op badge (post-ex, lateral, …), violet to set it apart
    from the emerald "scanning" badge. */
 .job-running-badge { border-color: var(--accent); background: rgba(109,124,255,0.12); color: var(--accent-2); max-width: 260px; }
 .job-running-badge:hover { background: rgba(109,124,255,0.20); }
@@ -1590,7 +1600,7 @@ kbd {
   border-radius: 4px;
 }
 /* …but NOT on text fields. Browsers show :focus-visible on inputs/textareas even
-   for a mouse click, and this outline is drawn 2px OUTSIDE the box — a stark
+   for a mouse click, and this outline is drawn 2px OUTSIDE the box, a stark
    emerald line that bled up onto the field's own label/helper text (the "green
    line hiding the text" on the Analyze decoder). Every field already paints a
    contained accent border + soft ring on :focus (see the form-control :focus
@@ -1650,7 +1660,7 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--text-0); }
 
 /* ── Responsive: off-canvas sidebar on narrow screens ───────────────── */
 /* ── Dashboard stacks to a single column BEFORE the sidebar goes off-canvas
-   (860px). In the ~861–1100px band the fixed `1fr 360px` two-pane grid left too
+   (860px). In the ~861-1100px band the fixed `1fr 360px` two-pane grid left too
    little width for the four stat cards + the right rail, so the cards clipped
    their labels ("CRITICAL" → "CRIT") and the header chip crowded. Stack the rail
    under the map and drop the stat grid to two columns across that whole band, so
@@ -1717,7 +1727,7 @@ th[aria-sort="ascending"], th[aria-sort="descending"] { color: var(--text-0); }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────
-   AI Assistant (chat) — shared by the Chat page and the floating widget.
+   AI Assistant (chat), shared by the Chat page and the floating widget.
    ───────────────────────────────────────────────────────────────────────── */
 .chat-panel { display: flex; flex-direction: column; min-height: 0; }
 .chat-panel .chat-scroll {

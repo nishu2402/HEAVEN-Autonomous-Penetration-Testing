@@ -2,7 +2,7 @@
 
 Before the fix, `heaven demo` / the web UI wrote engagement DBs under
 ``<data_dir>/engagements/`` while the CLI (`findings`, `use`, …) read from a
-bare ``./engagements/`` and a separate active-engagement pointer — so
+bare ``./engagements/`` and a separate active-engagement pointer, so
 ``heaven demo`` then ``heaven findings`` showed nothing. These tests lock in the
 dual-directory resolution + web-pointer fallback + pointer sync.
 """
@@ -34,7 +34,7 @@ def test_resolve_prefers_canonical_over_legacy(tmp_path, monkeypatch):
 
 def test_engagement_path_falls_back_to_web_active_pointer(tmp_path, monkeypatch):
     """With no --engagement, env, or `heaven use` context, resolution honours the
-    pointer the web UI / `heaven demo` set — the core demo→findings fix."""
+    pointer the web UI / `heaven demo` set, the core demo→findings fix."""
     canonical = tmp_path / "data" / "engagements"
     canonical.mkdir(parents=True)
     (canonical / "demo.db").write_text("x")
@@ -64,7 +64,7 @@ def test_explicit_name_beats_active_pointer(tmp_path, monkeypatch):
 def test_resolve_name_falls_back_to_web_pointer(tmp_path, monkeypatch):
     """`resolve_engagement_name` (used by `heaven doctor`/`status`) must honour the
     web/demo active pointer too, so name-based readers agree with the DB-path
-    resolver — after `heaven demo`, `heaven doctor` should report the demo
+    resolver, after `heaven demo`, `heaven doctor` should report the demo
     engagement instead of "no active engagement"."""
     monkeypatch.chdir(tmp_path)  # no ./.heaven/current_engagement context
     monkeypatch.delenv("HEAVEN_ENGAGEMENT", raising=False)

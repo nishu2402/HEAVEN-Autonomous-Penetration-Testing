@@ -1,19 +1,19 @@
-"""HEAVEN — offline authorized-artifact analysis.
+"""HEAVEN: offline authorized-artifact analysis.
 
 This package analyzes files an operator is authorized to examine, closing the
 pentest domains that cannot be done remotely without hardware or weaponization
 but are core to CEH/CPENT work:
 
-* ``binary``   — ELF / PE / Mach-O static analysis (checksec, dangerous
+* ``binary``, ELF / PE / Mach-O static analysis (checksec, dangerous
                  imports, entropy / packing, exploit-mitigation posture).
-* ``firmware`` — firmware image carving (embedded filesystems, keys, creds).
-* ``pcap``     — packet-capture analysis (cleartext creds, DDoS indicators,
+* ``firmware``, firmware image carving (embedded filesystems, keys, creds).
+* ``pcap``, packet-capture analysis (cleartext creds, DDoS indicators,
                  IoT/OT protocol messages, top talkers).
-* ``crypto``   — hash identification + offline dictionary cracking, weak-hash
+* ``crypto``, hash identification + offline dictionary cracking, weak-hash
                  flagging, and encoded-text decoding.
-* ``stego``    — image steganography detection (LSB, trailing data, embedded
+* ``stego``, image steganography detection (LSB, trailing data, embedded
                  files, EXIF secrets).
-* ``mobile``   — APK static analysis (manifest, permissions, exported
+* ``mobile``, APK static analysis (manifest, permissions, exported
                  components, embedded secrets).
 
 Every analyzer works on a local file the operator supplies. Nothing is

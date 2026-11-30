@@ -17,7 +17,7 @@ RUN npm run build
 # ── Stage 2: Build Python packages ───────────────────────────────────
 FROM python:3.12-slim AS py-builder
 
-# Build under /app — the SAME path the runtime stage uses. The project is
+# Build under /app, the SAME path the runtime stage uses. The project is
 # installed editable, so pip bakes absolute source paths into the editable
 # finder; building under /app keeps those paths valid after the COPY into the
 # runtime stage (building under a throwaway dir like /build would leave the
@@ -26,7 +26,7 @@ WORKDIR /app
 
 # Make pip resilient to transient PyPI/network hiccups. The multi-arch image
 # builds the arm64 stage under QEMU emulation, where downloads stall more
-# easily and pip's default 15s read timeout is too tight — a single slow
+# easily and pip's default 15s read timeout is too tight, a single slow
 # response from files.pythonhosted.org would otherwise abort the whole build.
 # Raise the read timeout, retry downloads several times, and prefer prebuilt
 # wheels so the emulated build doesn't recompile packages from source. Applies

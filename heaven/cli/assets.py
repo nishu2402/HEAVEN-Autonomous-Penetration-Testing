@@ -1,8 +1,8 @@
-"""HEAVEN — `assets` command: the host & service inventory view.
+"""HEAVEN: `assets` command: the host & service inventory view.
 
 Shows the open ports, service versions and OS that the network scanner
-discovered for an engagement — exactly as nmap observed them. An OS shown as
-``(heuristic — unconfirmed)`` was inferred from a TTL, not a stack fingerprint,
+discovered for an engagement, exactly as nmap observed them. An OS shown as
+``(heuristic, unconfirmed)`` was inferred from a TTL, not a stack fingerprint,
 and is flagged so a guess is never read as a confirmed fact.
 """
 
@@ -64,7 +64,7 @@ def _collect_engagement_assets(engagement: Optional[str],
     if result is None:
         result = raw if (all_scans or scan_id) else fallback
     # Overlay operator-set device names/types (the Assets manual override) so the
-    # CLI inventory AND the CLI report path reflect them too — not only the web
+    # CLI inventory AND the CLI report path reflect them too, not only the web
     # report. Mirrors the web ``_collect_raw_assets`` overlay: this is the single
     # point where the CLI reads raw host assets, and best-effort so an old DB with
     # no ``host_labels`` table simply shows no manual labels rather than erroring.
@@ -84,7 +84,7 @@ def _collect_engagement_dns(engagement: Optional[str],
     """Raw DNS enumeration records from an engagement's persisted scans.
 
     DNS records are keyed by domain, so merging every scan's records is
-    well-defined (unlike the per-scan host table) — always engagement-wide.
+    well-defined (unlike the per-scan host table), always engagement-wide.
     """
     from heaven.engagement import EngagementStore
     store = EngagementStore(_engagement_db_path(engagement), create=False)

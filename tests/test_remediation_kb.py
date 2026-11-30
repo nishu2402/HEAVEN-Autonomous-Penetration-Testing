@@ -100,7 +100,7 @@ def test_remediation_text_is_structured_and_specific():
 
 def test_remediation_text_unknown_class_still_actionable():
     txt = kb.remediation_text({"vuln_type": "some_novel_thing", "severity": "high"})
-    # not a bare one-liner — the standard drill with numbered steps
+    # not a bare one-liner, the standard drill with numbered steps
     assert "1." in txt and "2." in txt
     assert "Apply standard security patches for this vulnerability." not in txt
 
@@ -162,7 +162,7 @@ def test_component_remediation_interim_matches_weakness_class():
 
 
 def test_component_remediation_empty_for_non_cve_finding():
-    # A config/policy finding has no CVE — must fall back to the KB entry.
+    # A config/policy finding has no CVE, must fall back to the KB entry.
     assert kb.component_remediation({"vuln_type": "missing_security_headers"}) == ""
     assert kb.component_remediation({"vuln_type": "vulnerable_service"}) == ""  # no CVE
 
@@ -175,7 +175,7 @@ def test_enrich_stores_dynamic_remediation_in_evidence():
 
 
 def test_remediation_reads_fields_from_evidence_after_db_roundtrip():
-    """After storage only cve_id + evidence survive — the generator must still
+    """After storage only cve_id + evidence survive, the generator must still
     reconstruct a specific remediation from evidence.product/version/cwe."""
     stored = {
         "vuln_type": "vulnerable_service",

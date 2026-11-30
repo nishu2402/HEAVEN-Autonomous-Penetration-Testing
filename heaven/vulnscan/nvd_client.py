@@ -1,5 +1,5 @@
 """
-HEAVEN — NVD API v2 Client
+HEAVEN: NVD API v2 Client
 Cross-references discovered services with NIST NVD for CVE lookups.
 Includes EPSS enrichment and CISA KEV catalog integration.
 """
@@ -53,7 +53,7 @@ class CVERecord:
     # lower-BOUNDED window for the product. A rangeless upper-bound-only match
     # (``versionEndExcluding`` with no start) leaves this False: NVD lists no
     # introduced-version, so an ancient build (ProFTPD 1.3.1 vs a ``<1.3.10``
-    # mod_sftp CVE) cannot be *confirmed* affected — only flagged "potential".
+    # mod_sftp CVE) cannot be *confirmed* affected, only flagged "potential".
     version_bounded: bool = False
 
 
@@ -113,7 +113,7 @@ class NVDClient:
         Uses NVD's ``virtualMatchString`` rather than ``cpeName``. ``cpeName``
         requires an *exact* CPE 2.3 name with a concrete version and returns
         HTTP 404 for the wildcard-version CPEs HEAVEN typically generates from
-        banner fingerprints — i.e. it would silently find nothing. ``virtualMatchString``
+        banner fingerprints, i.e. it would silently find nothing. ``virtualMatchString``
         accepts partial / wildcard CPEs, applies NVD's own version-range matching,
         and returns 0 results (not 404) for unknown products.
         """
@@ -123,7 +123,7 @@ class NVDClient:
 
         # The product token + concrete version being queried, so each returned
         # CVE can be classed as a genuine (exact/bounded) match vs a rangeless
-        # upper-bound-only one — see _match_is_bounded.
+        # upper-bound-only one, see _match_is_bounded.
         _cpe_parts = cpe.split(":")
         q_product = _cpe_parts[4] if len(_cpe_parts) > 4 else ""
         q_version = _cpe_parts[5] if len(_cpe_parts) > 5 else ""
@@ -144,7 +144,7 @@ class NVDClient:
             if resp.status_code == 404 and self.api_key and not self._key_rejected:
                 # A 404 is ambiguous: NVD 404s a rejected apiKey (not 401/403),
                 # but it ALSO 404s a CPE token it cannot parse. Disambiguate with
-                # ONE keyless retry of the same query — only a bad key flips to
+                # ONE keyless retry of the same query, only a bad key flips to
                 # 200 once the header is dropped. This stops a valid key being
                 # wrongly blamed for an unmatchable query, and lets a genuinely
                 # bad key degrade gracefully to the keyless tier instead of
@@ -393,7 +393,7 @@ def _match_is_bounded(query_version: str, product_token: str,
 
     NVD's ``virtualMatchString`` matches a versioned query against a rangeless
     ``versionEndExcluding`` ceiling with **no** ``versionStartIncluding`` floor,
-    so every version below the fix "matches" — even one released years before the
+    so every version below the fix "matches", even one released years before the
     vulnerable code existed (ProFTPD 1.3.1 vs a ``<1.3.10`` mod_sftp CVE, OpenSSH
     4.7 vs a ``<9.6`` CVE). Without a floor the affected set is genuinely open
     below, so such a match is treated as *potential*, not *confirmed*. A node that

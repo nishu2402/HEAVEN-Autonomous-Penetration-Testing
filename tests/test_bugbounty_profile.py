@@ -1,4 +1,4 @@
-"""Phase 0 — bug-bounty operating profile + program-scope importer.
+"""Phase 0, bug-bounty operating profile + program-scope importer.
 
 Covers the orthogonal profile overlay (heaven.profiles), the out-of-scope
 exclusion support added to feedback.ScopeGuard, and the program-scope importer

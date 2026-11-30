@@ -1,5 +1,5 @@
 """
-HEAVEN — Global Configuration Module
+HEAVEN: Global Configuration Module
 Configuration with environment variable overrides and cross-platform support.
 """
 
@@ -29,16 +29,16 @@ class ScanMode(str, Enum):
     CI = "ci"
     # Active exploitation of discovered services (recon → confirm RCE via the
     # real exploit path with a benign proof command). Authorization-gated and
-    # never runs implicitly under FULL — the operator must select this mode or
+    # never runs implicitly under FULL, the operator must select this mode or
     # pass the explicit --exploit flag. See heaven.vulnscan.exploit_engine.
     EXPLOIT = "exploit"
     # Network-reachable wireless-infrastructure configuration review (exposed
     # AP/router/WLAN-controller management interfaces). NOT RF/monitor-mode
-    # scanning — that needs local radio hardware a remote scanner cannot have.
+    # scanning, that needs local radio hardware a remote scanner cannot have.
     WIRELESS = "wireless"
     # DoS/DDoS susceptibility: reflection/amplification reflector detection
     # (measured amplification factor) + slow-HTTP susceptibility. One benign
-    # probe per vector — never a flood. See heaven.vulnscan.dos_probe.
+    # probe per vector, never a flood. See heaven.vulnscan.dos_probe.
     DOS = "dos"
     # Sniffing / internal MITM susceptibility: LLMNR/NBT-NS/mDNS/WPAD name-service
     # poisoning + IPv6 RA/DHCPv6 (mitm6) + cleartext-credential exposure. One
@@ -49,7 +49,7 @@ class ScanMode(str, Enum):
     # See heaven.vulnscan.malware_scan.
     MALWARE = "malware"
     # NOTE: mobile application security (APK/IPA) is an artifact-driven analysis,
-    # not a network scan mode — it is served by `heaven mobile` / `heaven analyze`
+    # not a network scan mode, it is served by `heaven mobile` / `heaven analyze`
     # and the Analyze UI page (heaven.forensics.mobile), so it deliberately has no
     # ScanMode entry.
 
@@ -147,7 +147,7 @@ class DatabaseConfig:
         self.port = _env("HEAVEN_DB_PORT", self.port, int)
         self.name = _env("HEAVEN_DB_NAME", self.name)
         self.user = _env("HEAVEN_DB_USER", self.user)
-        # No more hardcoded "heaven_secret" default — generate or require
+        # No more hardcoded "heaven_secret" default, generate or require
         self.password = _resolve_secret(
             "HEAVEN_DB_PASSWORD", "DB password",
             fallback_generator=lambda: secrets.token_urlsafe(24),
@@ -206,7 +206,7 @@ class MLConfig:
 @dataclass
 class APIConfig:
     """API server and external service configuration."""
-    host: str = "127.0.0.1"  # Was 0.0.0.0 — secure default
+    host: str = "127.0.0.1"  # Was 0.0.0.0, secure default
     port: int = 8443
     nvd_api_key: Optional[str] = None
     nvd_rate_limit: float = 6.0
@@ -404,7 +404,7 @@ def reload_config() -> HeavenConfig:
 def _warn_about_generated_secrets() -> None:
     # Logged at DEBUG, not WARNING: a fresh CLI invocation is a new process, so a
     # WARNING here printed on *every* command and read as noise/alarm. The
-    # actionable nudge lives where it matters instead — `heaven serve` warns
+    # actionable nudge lives where it matters instead, `heaven serve` warns
     # loudly at startup if HEAVEN_ADMIN_PASSWORD is unset, and `heaven doctor`
     # suggests `heaven init`. Use --debug (or HEAVEN_DEBUG=1) to see this.
     if not _GENERATED_SECRETS:

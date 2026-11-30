@@ -3,7 +3,7 @@
 Live regression (engagement real-world audit, certifiedhacker.com cPanel/WHM/
 Webmail on :2083/:2087/:2096): the credential-spray read a **401 Unauthorized**
 as a successful login and stored three CRITICAL ``weak_login_credentials``
-findings titled "Login successful with credentials admin:Password1" — on a 401.
+findings titled "Login successful with credentials admin:Password1", on a 401.
 cPanel answers every bad credential with ``401`` + its login page, whose body
 carries "account"/"welcome" (so the keyword heuristic fired) and a per-request
 token that jitters the length by >300 bytes (so the length baseline fired too).
@@ -12,14 +12,14 @@ Two gaps, both closed here:
 
 1. An auth-challenge status (401/403) is a FAILED login and can never be a
    success, and a response that still renders a password field is still a login
-   form — neither is "logged in".
+   form, neither is "logged in".
 2. ``no_account_lockout`` must not be asserted when every attempt returned an
    auth-challenge (we never saw the endpoint process a login normally, so its
    throttling behaviour is unobserved): that is inconclusive, not "no lockout".
 
 A genuine weak credential (a 200/redirect to an authenticated page with no
 password field) still fires, and a genuinely unthrottled normal login form still
-yields ``no_account_lockout`` — recall is preserved.
+yields ``no_account_lockout``, recall is preserved.
 """
 from __future__ import annotations
 

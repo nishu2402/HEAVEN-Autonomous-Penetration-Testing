@@ -1,4 +1,4 @@
-"""HEAVEN — Agent Fleet scheduler.
+"""HEAVEN: Agent Fleet scheduler.
 
 Runs a batch of :class:`AgentTask`s through a bounded worker pool. The scheduler
 is deliberately dumb about *what* a task does: the caller injects an ``executor``
@@ -11,7 +11,7 @@ fleet must get right regardless of task content:
      the same discipline the orchestrator uses per segment. The FleetBrain caps
      LLM concurrency separately, so scanner work and reasoning work are each
      bounded on their own axis.
-  2. **Isolate failures.** One task raising must never abort the batch — it is
+  2. **Isolate failures.** One task raising must never abort the batch, it is
      captured as a failed :class:`TaskOutcome`, mirroring the FP-review pattern.
   3. **Enforce authorization + budget structurally.** Exploit / post-exploitation
      tasks are refused unless the run is authorized, and no new task is launched
@@ -36,7 +36,7 @@ logger = get_logger("ai.fleet.scheduler")
 
 # An executor turns one task into a raw result dict (e.g. an orchestrator scan
 # summary or a verify-hypotheses result). It should not raise for ordinary
-# failures — but if it does, the scheduler captures it.
+# failures, but if it does, the scheduler captures it.
 Executor = Callable[[AgentTask], Awaitable[dict]]
 
 
@@ -137,7 +137,7 @@ class AgentScheduler:
         seen = set(done_keys or set())
 
         async def _one(task: AgentTask) -> TaskOutcome:
-            # Structural gates first — cheap, and they never touch the network.
+            # Structural gates first, cheap, and they never touch the network.
             refusal = self._refuse(task)
             if refusal is not None:
                 logger.info("fleet task refused (%s): %s → %s", refusal, task.kind, task.target)
@@ -157,7 +157,7 @@ class AgentScheduler:
                     result = await self.executor(task)
                     outcome = TaskOutcome(task=task, ok=True, result=result or {},
                                           duration_s=time.monotonic() - t0)
-                except Exception as e:  # noqa: BLE001 — one task never aborts the batch
+                except Exception as e:  # noqa: BLE001 - one task never aborts the batch
                     logger.warning("fleet task failed (%s → %s): %s", task.kind, task.target, e)
                     outcome = TaskOutcome(task=task, ok=False, error=f"{type(e).__name__}: {e}",
                                           duration_s=time.monotonic() - t0)

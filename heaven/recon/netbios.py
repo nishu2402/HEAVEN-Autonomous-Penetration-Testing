@@ -1,7 +1,7 @@
-"""HEAVEN — NetBIOS name-service (NBSTAT) enrichment.
+"""HEAVEN: NetBIOS name-service (NBSTAT) enrichment.
 
 A hardened Windows host with Windows Firewall on and File & Printer Sharing off
-silently *filters* every classic TCP port (135 / 139 / 445 / 3389) — so an
+silently *filters* every classic TCP port (135 / 139 / 445 / 3389), so an
 unprivileged connect scan sees nothing and the host reads as "down / OS not
 determined". Yet the NetBIOS **name service** on UDP/137 almost always still
 answers a node-status (NBSTAT) query on a LAN, and its reply is a goldmine of
@@ -13,8 +13,8 @@ answers a node-status (NBSTAT) query on a LAN, and its reply is a goldmine of
 * whether it is a **domain controller** / browser master (``<1c>`` / ``<1d>``),
 * the adapter **MAC address**, embedded in the statistics block.
 
-That single UDP round-trip turns "192.168.0.102 — OS not determined, 0 open
-ports" into "192.168.0.102 — Windows host HEAVEN-PC (WORKGROUP), file sharing
+That single UDP round-trip turns "192.168.0.102, OS not determined, 0 open
+ports" into "192.168.0.102, Windows host HEAVEN-PC (WORKGROUP), file sharing
 enabled, MAC ..." without sending anything but one benign name query. NBSTAT is
 a Windows/SMB-stack protocol, so a positive reply is itself a strong, honest
 Windows signal.
@@ -59,7 +59,7 @@ class NetbiosInfo:
     from the host's own reply; empty when the reply did not carry it."""
     host: str
     computer_name: str = ""
-    workgroup: str = ""            # domain OR workgroup — the <00> GROUP entry
+    workgroup: str = ""            # domain OR workgroup, the <00> GROUP entry
     mac_address: str = ""
     is_domain_controller: bool = False
     file_sharing: bool = False     # Server service (suffix <20>) present
@@ -86,7 +86,7 @@ def _encode_nbstat_name() -> bytes:
 
     NBSTAT queries the special name ``*`` padded with NULs to 16 bytes, then
     first-level (nibble) encoded into 32 bytes prefixed with the length 0x20 and
-    terminated by a 0x00 label — exactly what Windows' ``nbtstat -A`` sends."""
+    terminated by a 0x00 label, exactly what Windows' ``nbtstat -A`` sends."""
     name = b"*" + b"\x00" * 15  # '*' then 15 NULs = 16 bytes
     encoded = bytearray()
     for byte in name:
@@ -180,7 +180,7 @@ def _is_lan_target(host: str) -> bool:
     try:
         ip = ipaddress.ip_address(host)
     except ValueError:
-        return True  # hostname — let the short timeout decide
+        return True  # hostname, let the short timeout decide
     return ip.is_private or ip.is_loopback or ip.is_link_local
 
 
@@ -198,14 +198,14 @@ async def nbstat(host: str, timeout: float = 3.0,
         loop = asyncio.get_running_loop()
         data = await loop.run_in_executor(
             None, _nbstat_blocking, host, max(1.0, min(5.0, timeout)))
-    except Exception:  # noqa: BLE001 — enrichment must never break a scan
+    except Exception:  # noqa: BLE001 - enrichment must never break a scan
         logger.debug("NBSTAT probe failed for %s", host, exc_info=True)
         return None
     if not data:
         return None
     try:
         return _parse_response(data, host)
-    except Exception:  # noqa: BLE001 — a malformed reply must not raise
+    except Exception:  # noqa: BLE001 - a malformed reply must not raise
         logger.debug("NBSTAT parse failed for %s", host, exc_info=True)
         return None
 
@@ -216,11 +216,11 @@ def build_netbios_findings(net_data: dict) -> list[dict]:
 
     Two kinds, both evidence-based:
 
-    * **NetBIOS name-service disclosure** (low, CWE-200) — the host answered an
+    * **NetBIOS name-service disclosure** (low, CWE-200), the host answered an
       unauthenticated UDP/137 node-status query with its computer name, work-
       group/domain and MAC. A real internal-recon exposure (the classic
       ``nbtstat -A`` enumeration); fires only when a name was actually leaked.
-    * **Windows host, exact version undetermined** (informational observation) —
+    * **Windows host, exact version undetermined** (informational observation),
       NBSTAT (or another Windows signal) confirmed the OS is Windows, but the
       scan could not pin the *release* because it ran unprivileged and SMB was
       filtered. Surfaced so the operator understands why there is no OS-version /

@@ -1,5 +1,5 @@
 """
-HEAVEN — SAST (static application security testing) via Semgrep
+HEAVEN: SAST (static application security testing) via Semgrep
 
 What this does:
   - Runs `semgrep` against a source-code path
@@ -14,7 +14,7 @@ Why Semgrep:
   - Free, fast, multi-language (Python / JS / TS / Go / Java / Ruby / PHP /
     C# / Kotlin / Scala)
   - Pattern-based + dataflow taint analysis
-  - Real, actively-maintained rules — better than rolling our own
+  - Real, actively-maintained rules, better than rolling our own
   - Apache 2.0 licensed, no telemetry by default with --metrics=off
 
 What this does NOT do:
@@ -199,7 +199,7 @@ async def run_sast(
     result.duration_s = time.time() - t0
 
     if proc.returncode not in (0, 1):
-        # Semgrep returns 1 when findings present — that's success for us
+        # Semgrep returns 1 when findings present, that's success for us
         result.error = f"semgrep exit {proc.returncode}: {stderr.decode('utf-8', 'ignore')[:500]}"
         return result
 
@@ -346,7 +346,7 @@ def _parse_semgrep_result(entry: dict[str, Any]) -> SastFinding:
     from heaven.devsecops.frameworks import normalize_owasp
     owasp = normalize_owasp(owasp) or owasp
 
-    # Confidence — use metadata.confidence if present, else heuristic
+    # Confidence, use metadata.confidence if present, else heuristic
     confidence_raw = (metadata.get("confidence") or "").upper()
     confidence = {"HIGH": 0.9, "MEDIUM": 0.7, "LOW": 0.5}.get(confidence_raw, 0.7)
 

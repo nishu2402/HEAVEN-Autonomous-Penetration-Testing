@@ -1,11 +1,11 @@
-"""HEAVEN — runtime capability probes.
+"""HEAVEN: runtime capability probes.
 
 These are optional feature-enablers that are **not** PATH binaries, so they
 don't belong in ``tool_installer.TOOLS`` (which keys on ``shutil.which``).
 
 Today this reports whether the Playwright **browser bundle** is installed. The
 Playwright wheel ships in HEAVEN's base dependencies, but the ~150 MB Chromium
-download is a separate step (``playwright install chromium`` — done
+download is a separate step (``playwright install chromium``, done
 automatically by ``scripts/install.sh``). Without the browser, the
 headless-browser DAST capabilities degrade gracefully to "detected/skipped":
 
@@ -17,7 +17,7 @@ armed. ``heaven doctor`` and the web System-Health panel now surface it, shaped
 exactly like the external-tool entries (``name`` / ``present`` / ``purpose`` /
 ``hint``) so both render it uniformly.
 
-The status is reported honestly — ``present=True`` only when Playwright's own
+The status is reported honestly, ``present=True`` only when Playwright's own
 resolved Chromium executable exists on disk. The probe runs in a short-lived
 worker thread so it is safe to call from **both** the synchronous CLI and the
 async web endpoint (Playwright's sync API refuses to start inside a running
@@ -66,7 +66,7 @@ class _PlaywrightTeardownFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:  # True == keep
         try:
             msg = record.getMessage()
-        except Exception:  # noqa: BLE001 — never let the filter itself raise
+        except Exception:  # noqa: BLE001 - never let the filter itself raise
             return True
         if not any(m in msg for m in self._MARKERS):
             return True
@@ -116,7 +116,7 @@ def _chromium_via_api() -> Optional[tuple[bool, str]]:
             with sync_playwright() as p:
                 ep = p.chromium.executable_path
                 box["ok"] = bool(ep and os.path.exists(ep))
-        except Exception as e:  # noqa: BLE001 — any failure → inconclusive
+        except Exception as e:  # noqa: BLE001 - any failure → inconclusive
             box["err"] = repr(e)
         finally:
             # Flush Playwright's driver-teardown futures now, while the
@@ -143,7 +143,7 @@ def _chromium_via_filesystem() -> tuple[bool, str]:
     inconclusive (timeout/error)."""
     env = os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
     if env == "0":
-        # Browsers live next to the package — not reliably locatable by path;
+        # Browsers live next to the package, not reliably locatable by path;
         # leave this to the authoritative API probe.
         return False, f"browser bundle not found: run `{_INSTALL_HINT}`"
     if env:
@@ -213,13 +213,13 @@ def ensure_chromium(on_output: Optional[object] = None) -> tuple[bool, str]:
     whose install skipped the ~150 MB download.
 
     Contract:
-      * **Idempotent** — returns immediately if the browser is already present.
-      * **Bounded** — the download runs under a watchdog (``HEAVEN_TOOL_INSTALL_TIMEOUT``,
+      * **Idempotent**, returns immediately if the browser is already present.
+      * **Bounded**, the download runs under a watchdog (``HEAVEN_TOOL_INSTALL_TIMEOUT``,
         default 900 s); a stuck child is killed rather than hanging the caller.
-      * **Non-fabricating** — success is re-verified by an authoritative
+      * **Non-fabricating**, success is re-verified by an authoritative
         (cache-bypassing) probe of Playwright's own resolved executable, never
         by trusting the installer's exit code alone.
-      * **Never raises** — any failure degrades to ``(False, reason)`` so a scan
+      * **Never raises**, any failure degrades to ``(False, reason)`` so a scan
         or CLI keeps running.
 
     ``on_output`` (optional callable) receives each installer line for live
@@ -279,7 +279,7 @@ def ensure_chromium(on_output: Optional[object] = None) -> tuple[bool, str]:
                        "(raise HEAVEN_TOOL_INSTALL_TIMEOUT for a slow link)")
 
     rc = proc.returncode
-    # Re-probe authoritatively — the browser may be on disk now regardless of rc.
+    # Re-probe authoritatively, the browser may be on disk now regardless of rc.
     global _cache_val
     _cache_val = None
     present, detail = _cached_chromium_status(use_cache=False)
@@ -301,7 +301,18 @@ def runtime_capabilities(use_cache: bool = True) -> list[dict]:
         "detail": detail,
     }]
 
-    # Local LLM runtime (Ollama) — private, rate-limit-free AI for every AI layer
+    # SecLists wordlist corpus, the big community lists the directory fuzzer
+    # sweeps under HEAVEN_WORDLIST=auto. A non-PATH download like the browser
+    # bundle, provisioned by the same `heaven install-tools`, so it is surfaced
+    # here too. The probe is pure-filesystem (a handful of stat calls), so it is
+    # cheap to run on every doctor/health refresh regardless of use_cache.
+    try:
+        from heaven.utils import seclists
+        caps.append(seclists.capability())
+    except Exception:  # noqa: BLE001 - a capability probe must never raise
+        logger.debug("seclists capability probe failed", exc_info=True)
+
+    # Local LLM runtime (Ollama), private, rate-limit-free AI for every AI layer
     # + the chatbot. "Present" means a model is actually usable (server up), not
     # merely that the CLI is installed.
     try:
@@ -324,7 +335,7 @@ def runtime_capabilities(use_cache: bool = True) -> list[dict]:
             "hint": "" if (reachable and models) else "heaven ai setup",
             "detail": local_detail,
         })
-    except Exception:  # noqa: BLE001 — capability probe must never raise
+    except Exception:  # noqa: BLE001 - capability probe must never raise
         logger.debug("local-llm capability probe failed", exc_info=True)
 
     return caps

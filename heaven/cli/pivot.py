@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven pivot` (single / double network pivoting over SSH jumps)."""
+"""HEAVEN: `heaven pivot` (single / double network pivoting over SSH jumps)."""
 
 from __future__ import annotations
 

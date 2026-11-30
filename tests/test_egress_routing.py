@@ -4,12 +4,12 @@ HEAVEN can push its outbound *scanning* traffic through an anonymity path
 (WireGuard tunnel / HTTP proxy / SOCKS5 / Tor) while the dashboard stays local.
 These tests lock in the load-bearing contracts:
 
-  * ``off`` (the default) is a transparent no-op — no proxy args, no env, and
+  * ``off`` (the default) is a transparent no-op, no proxy args, no env, and
     ``client_session`` is a plain ``aiohttp.ClientSession``;
   * each mode resolves to the right proxy URL and tool flags;
   * HTTP-proxy mode exports the ``*_PROXY`` env + adds ``trust_env`` to aiohttp;
   * SOCKS/Tor routes in-process aiohttp through the **built-in SOCKS5 connector**
-    (no new dependency) — proven end-to-end against a loopback SOCKS5 proxy — and
+    (no new dependency), proven end-to-end against a loopback SOCKS5 proxy, and
     never exports a SOCKS URL to ``*_PROXY`` (that would crash httpx); it only
     *fails closed* if the connector genuinely can't be built;
   * nmap is forced to a connect scan under any proxy mode, and still yields proxy
@@ -80,7 +80,7 @@ def test_tor_defaults_to_local_socks(monkeypatch):
     assert egress.nuclei_proxy_args() == ["-proxy", "socks5://127.0.0.1:9050"]
     assert egress.ffuf_proxy_args() == ["-x", "socks5://127.0.0.1:9050"]
     assert egress.nmap_forces_connect_scan() is True
-    # A SOCKS URL is NEVER exported to *_PROXY — httpx/requests would try to load
+    # A SOCKS URL is NEVER exported to *_PROXY, httpx/requests would try to load
     # a missing SOCKS backend and crash; the connector handles target aiohttp.
     assert os.environ.get("HTTP_PROXY") is None
     assert os.environ.get("ALL_PROXY") is None
@@ -89,7 +89,7 @@ def test_tor_defaults_to_local_socks(monkeypatch):
 
 def test_socks_uses_in_process_connector(monkeypatch):
     """Under SOCKS/Tor with the kill-switch on, ``client_session`` no longer
-    fails closed — it installs the built-in SOCKS5 connector and routes."""
+    fails closed, it installs the built-in SOCKS5 connector and routes."""
     _set(monkeypatch, HEAVEN_EGRESS_MODE="tor", HEAVEN_EGRESS_KILLSWITCH="on")
 
     async def _go():
@@ -128,7 +128,7 @@ def test_socks_connector_preserves_caller_ssl_and_limit(monkeypatch):
 
 def test_socks_routes_through_loopback_proxy(monkeypatch):
     """End-to-end proof: aiohttp really tunnels through an in-process SOCKS5
-    proxy to reach an origin — no new dependency, no leak."""
+    proxy to reach an origin, no new dependency, no leak."""
     seen_connects = []
 
     async def _origin(reader, writer):
@@ -208,7 +208,7 @@ def test_socks_routes_through_loopback_proxy(monkeypatch):
 def test_socks_fails_closed_when_connector_unavailable(monkeypatch):
     """If the built-in connector can't be built (e.g. a future aiohttp renames
     the seam), SOCKS with the kill-switch ON still fails closed (no leak), and
-    with it OFF proceeds direct — the safety contract is preserved."""
+    with it OFF proceeds direct, the safety contract is preserved."""
     monkeypatch.setattr(egress, "_socks_connector_class", lambda: None)
 
     _set(monkeypatch, HEAVEN_EGRESS_MODE="tor", HEAVEN_EGRESS_KILLSWITCH="on")
@@ -276,7 +276,7 @@ def test_wireguard_derives_interface(tmp_path, monkeypatch):
     assert egress.nuclei_proxy_args() == []
     assert egress.nmap_forces_connect_scan() is False
     assert egress.aiohttp_session_kwargs() == {}
-    # in-process clients are fine (network layer) — no fail-closed.
+    # in-process clients are fine (network layer), no fail-closed.
 
     async def _go():
         s = egress.client_session()
@@ -425,7 +425,7 @@ def test_apply_settings_resets_egress_cache(tmp_path, monkeypatch):
     # Resolve the egress module at CALL TIME via sys.modules, NOT the module-level
     # `egress` binding: an earlier test (test_advanced) nukes ``sys.modules['heaven*']``
     # and re-imports, so the top-level binding can be a *stale* module instance
-    # with its own `_cache`, while apply_settings imports the current one — the two
+    # with its own `_cache`, while apply_settings imports the current one, the two
     # caches then diverge (a test-only artifact; production has one instance).
     import importlib
     monkeypatch.chdir(tmp_path)

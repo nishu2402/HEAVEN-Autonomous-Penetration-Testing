@@ -1,4 +1,4 @@
-"""HEAVEN — Recycle Bin (soft-delete trash) tests: store, API and CLI.
+"""HEAVEN: Recycle Bin (soft-delete trash) tests: store, API and CLI.
 
 Deleting a scan or an engagement moves it to ``data_dir/.trash`` so it can be
 reviewed and restored before permanent removal. These lock in move-aside +

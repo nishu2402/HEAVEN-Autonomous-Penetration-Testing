@@ -9,7 +9,7 @@ import { useToast } from "./Toast.jsx";
 export default function Header({ onMenu }) {
   const { jobs } = useJobs();
   // Long-running operations (post-ex, lateral, SAST, …) tracked globally so they
-  // stay visible from any page — clicking returns you to where the job runs.
+  // stay visible from any page, clicking returns you to where the job runs.
   const runningJobs = Object.values(jobs).filter((j) => j.status === "running");
   const [eng, setEng] = useState(null);
   const [siem, setSiem] = useState(null);
@@ -28,6 +28,9 @@ export default function Header({ onMenu }) {
   const [engList, setEngList] = useState([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [busyEng, setBusyEng] = useState("");
+  // Free-text filter for the switcher list, so a long roster of engagements
+  // stays navigable. Reset every time the menu opens (see toggleMenu).
+  const [engQuery, setEngQuery] = useState("");
   // How the switcher list is ordered. Remembered per viewer so the operator's
   // preference sticks between opens (falls back to "suggested" if storage is
   // unavailable, e.g. a private window).
@@ -76,11 +79,24 @@ export default function Header({ onMenu }) {
     return rows;
   }, [engList, engSort]);
 
+  // Narrow the (already sorted) rows to what the operator types. Matches the
+  // shown name and the client label, case-insensitively; an empty query shows
+  // everything. Filtering lives on the client so it is instant, no refetch.
+  const filteredEngList = useMemo(() => {
+    const q = engQuery.trim().toLowerCase();
+    if (!q) return sortedEngList;
+    return sortedEngList.filter((e) => {
+      const name = (e.display_name || e.name || "").toLowerCase();
+      const client = (e.client || "").toLowerCase();
+      return name.includes(q) || client.includes(q);
+    });
+  }, [sortedEngList, engQuery]);
+
   // The dropdown is rendered through a PORTAL to <body> (see the JSX), not as a
   // child of the chip. That is deliberate: the header's `.header-left` sets
   // `overflow: hidden` (to truncate a long engagement name) and
   // `container-type: inline-size`, both of which used to CLIP an
-  // absolutely-positioned child menu so it opened but was invisible — the exact
+  // absolutely-positioned child menu so it opened but was invisible, the exact
   // reason the switcher looked "not working". A portal escapes every ancestor's
   // clipping/stacking context, so we position it manually from the chip's rect.
   function placeMenu() {
@@ -96,7 +112,7 @@ export default function Header({ onMenu }) {
   function toggleMenu() {
     setMenuOpen((o) => {
       const next = !o;
-      if (next) { placeMenu(); loadEngList(); }   // anchor + fresh counts on open
+      if (next) { setEngQuery(""); placeMenu(); loadEngList(); }   // fresh filter + anchor + counts on open
       return next;
     });
   }
@@ -121,7 +137,7 @@ export default function Header({ onMenu }) {
 
   // Close the dropdown on outside-click or Escape, and keep it anchored to the
   // chip while it's open. Because the menu is portaled to <body> (outside
-  // switchRef), an "outside" click must also exempt the menu itself (menuRef) —
+  // switchRef), an "outside" click must also exempt the menu itself (menuRef),
   // otherwise a mousedown on a menu row would close the menu before the row's
   // click fires and the switch would silently never happen.
   useEffect(() => {
@@ -158,7 +174,7 @@ export default function Header({ onMenu }) {
     const loadEng = () => Engagement.summary().then(setEng).catch(() => {});
     loadEng();
     SIEM.status().then(setSiem).catch(() => setSiem(null));
-    // The engagement can change without a route change — switching or deleting
+    // The engagement can change without a route change, switching or deleting
     // one on the Dashboard. Re-fetch on an explicit event (immediate) and poll
     // as a fallback so this chip never disagrees with the dashboard selector.
     const onChange = () => loadEng();
@@ -184,7 +200,7 @@ export default function Header({ onMenu }) {
     return () => clearTimeout(timer);
   }, []);
 
-  // Global "scan running" indicator — polls so it stays visible after you
+  // Global "scan running" indicator, polls so it stays visible after you
   // navigate away from the Scans page.
   useEffect(() => {
     let alive = true;
@@ -261,11 +277,23 @@ export default function Header({ onMenu }) {
                     <option value="recent">Recently updated</option>
                   </select>
                 </div>
+                <input
+                  className="eng-search"
+                  type="text"
+                  value={engQuery}
+                  onChange={(e) => setEngQuery(e.target.value)}
+                  placeholder="Search engagements…"
+                  aria-label="Search engagements"
+                  autoFocus
+                />
                 <div className="eng-switch-list">
                   {engList.length === 0 && (
                     <div className="eng-menu-empty">Loading engagements…</div>
                   )}
-                  {sortedEngList.map((e) => (
+                  {engList.length > 0 && filteredEngList.length === 0 && (
+                    <div className="eng-menu-empty">No engagements match "{engQuery.trim()}".</div>
+                  )}
+                  {filteredEngList.map((e) => (
                     <div
                       key={e.name}
                       className={`eng-switch-row${e.active ? " is-active" : ""}`}

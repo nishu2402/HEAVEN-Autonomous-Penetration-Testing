@@ -1,4 +1,4 @@
-"""Phase 2 — OAuth 2.0 / OIDC / SAML flow-abuse scanner.
+"""Phase 2, OAuth 2.0 / OIDC / SAML flow-abuse scanner.
 
 Each weakness is asserted against a deliberately-vulnerable provider AND shown to
 stay silent against a hardened one, so the scanner proves bugs from observed
@@ -167,8 +167,8 @@ async def test_standard_oidc_response_types_not_flagged_as_implicit():
 
 @pytest.mark.asyncio
 async def test_pure_access_token_response_type_is_flagged_implicit():
-    # response_type=token delivers a bearer access token in the fragment — the
-    # deprecated implicit grant — and must be flagged.
+    # response_type=token delivers a bearer access token in the fragment, the
+    # deprecated implicit grant, and must be flagged.
     async def wellknown(request):
         host = request.host
         return web.json_response({

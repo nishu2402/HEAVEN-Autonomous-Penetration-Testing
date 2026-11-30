@@ -1,22 +1,22 @@
-"""HEAVEN — Mobile application static analysis (Android APK + iOS IPA).
+"""HEAVEN: Mobile application static analysis (Android APK + iOS IPA).
 
 Closes the mobile-device gap with an offline static review of a mobile app the
 operator supplies, scored against the OWASP Mobile Top 10 (2024) / MASVS:
 
 **Android (.apk)**
-* **Permissions** — parsed from the binary AndroidManifest, with dangerous /
+* **Permissions**, parsed from the binary AndroidManifest, with dangerous /
   privacy-sensitive permissions flagged.
-* **Embedded secrets** — API keys, passwords, private keys, and cleartext
+* **Embedded secrets**, API keys, passwords, private keys, and cleartext
   ``http://`` endpoints found across the DEX, resources, and assets.
-* **Cleartext / debug / backup posture** — usesCleartextTraffic, debuggable and
+* **Cleartext / debug / backup posture**, usesCleartextTraffic, debuggable and
   allowBackup indicators.
 
 **iOS (.ipa)**
-* **App Transport Security** — ``NSAllowsArbitraryLoads`` (ATS disabled →
+* **App Transport Security**, ``NSAllowsArbitraryLoads`` (ATS disabled →
   cleartext traffic permitted).
-* **Privacy permissions** — the ``NS*UsageDescription`` keys the app declares.
-* **URL schemes** — custom ``CFBundleURLSchemes`` (hijack / deep-link surface).
-* **Embedded secrets** — the same secret sweep across the app bundle.
+* **Privacy permissions**, the ``NS*UsageDescription`` keys the app declares.
+* **URL schemes**, custom ``CFBundleURLSchemes`` (hijack / deep-link surface).
+* **Embedded secrets**, the same secret sweep across the app bundle.
 
 Pure ``zipfile`` + ``plistlib`` + a minimal AXML string-pool parser; no external
 tooling.

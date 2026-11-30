@@ -1,10 +1,10 @@
 """
-HEAVEN — OpenVPN control-channel exposure probe.
+HEAVEN: OpenVPN control-channel exposure probe.
 
 Detects an OpenVPN server whose control channel answers *unauthenticated* control
 packets, i.e. that is not protected by ``tls-auth`` / ``tls-crypt``. This is the
 exact class behind the missed finding *"SSL VPN answers unauthenticated OpenVPN
-control packets"* — HEAVEN previously labelled UDP/1194 "openvpn" but sent it only
+control packets"*, HEAVEN previously labelled UDP/1194 "openvpn" but sent it only
 a generic empty probe, which OpenVPN never answers, so the service was never even
 detected.
 
@@ -13,7 +13,7 @@ How it works (read-only, no authentication, no exploitation):
 OpenVPN's reliability layer opens with a ``P_CONTROL_HARD_RESET_CLIENT_V2`` packet
 (opcode 7). A server WITHOUT ``tls-auth`` / ``tls-crypt`` replies with a
 ``P_CONTROL_HARD_RESET_SERVER_V2`` (opcode 8). A server WITH ``tls-auth`` /
-``tls-crypt`` cannot verify our (absent) HMAC and silently drops the packet — so a
+``tls-crypt`` cannot verify our (absent) HMAC and silently drops the packet, so a
 reply is positive proof that the control channel is unauthenticated. The reply
 opcode is the evidence, so the finding is deterministic and false-positive-free.
 
@@ -38,7 +38,7 @@ _P_CONTROL_HARD_RESET_CLIENT_V2 = 7
 _SERVER_RESET_OPCODES = {2, 8}          # HARD_RESET_SERVER_V1 (2) / _V2 (8)
 _OPENVPN_OPCODES = {2, 4, 5, 8, 9}      # any of these confirms an OpenVPN speaker
 
-# A fixed 8-byte client session id — its value is irrelevant to a reset, only its
+# A fixed 8-byte client session id, its value is irrelevant to a reset, only its
 # presence and the packet shape matter.
 _SESSION_ID = b"\x48\x45\x41\x56\x45\x4e\x01\x02"
 

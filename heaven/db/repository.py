@@ -1,5 +1,5 @@
 """
-HEAVEN — Data Access Layer (Repository Pattern)
+HEAVEN: Data Access Layer (Repository Pattern)
 Async SQLAlchemy 2.0 repositories for all domain models.
 
 Each repository wraps a single model and provides typed, async methods
@@ -39,7 +39,7 @@ except ImportError:  # pragma: no cover
     select = func = and_ = or_ = text = sa_update = _Stub()  # type: ignore[assignment]
 
 # ---------------------------------------------------------------------------
-# Model imports — wrapped in try/except so that missing SQLAlchemy does not
+# Model imports, wrapped in try/except so that missing SQLAlchemy does not
 # prevent the module from loading.
 # ---------------------------------------------------------------------------
 try:
@@ -85,7 +85,7 @@ __all__ = [
 def _reject_unknown_columns(repo: type, keys: Iterable[str]) -> None:
     """Guard for the raw-SQL repositories that interpolate column *names* into
     INSERT/UPDATE statements. Restrict those names to the owning repository's
-    ``_COLUMNS`` allowlist so a dict key can never smuggle SQL — even if raw
+    ``_COLUMNS`` allowlist so a dict key can never smuggle SQL, even if raw
     request data were ever forwarded straight into ``create``/``update``.
     (Values are always passed as bound parameters, never interpolated.)
     """
@@ -470,7 +470,7 @@ class VulnerabilityRepository(BaseRepository[Vulnerability]):
     async def get_critical_unvalidated(self) -> list[Vulnerability]:
         """
         Return critical vulnerabilities that have no confirmed validation
-        record — i.e., they need human triage or automated PoC validation.
+        record, i.e., they need human triage or automated PoC validation.
         """
         # We fetch critical vulnerabilities and filter in Python on the
         # eagerly loaded validations relationship to avoid a complex subquery
@@ -605,7 +605,7 @@ class EngagementRepository(BaseRepository):  # type: ignore[type-arg]
         self._model = None  # type: ignore[assignment]
 
     # ------------------------------------------------------------------
-    # BaseRepository shims — override so behaviour is defined even without
+    # BaseRepository shims, override so behaviour is defined even without
     # a proper ORM model.
     # ------------------------------------------------------------------
 

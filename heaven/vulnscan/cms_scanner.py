@@ -1,26 +1,26 @@
-"""HEAVEN — CMS (WordPress) security & hardening scanner.
+"""HEAVEN: CMS (WordPress) security & hardening scanner.
 
 Professional web-application assessments of WordPress sites routinely flag a
 small, high-signal set of hardening failures that generic web detectors miss
 because they are *WordPress-specific*:
 
-* **Admin panel exposed to the Internet** — ``/wp-login.php`` / ``/wp-admin/``
+* **Admin panel exposed to the Internet**, ``/wp-login.php`` / ``/wp-admin/``
   reachable without any network ACL, inviting brute-force and credential
   stuffing (CWE-307).
-* **XML-RPC enabled** — ``/xmlrpc.php`` accepting remote procedure calls, and in
+* **XML-RPC enabled**, ``/xmlrpc.php`` accepting remote procedure calls, and in
   particular the ``pingback.ping`` method, which is abused for SSRF, port
   scanning and brute-force amplification (CWE-918 / CWE-799).
-* **Version disclosure** — the exact WordPress version leaked via the generator
+* **Version disclosure**, the exact WordPress version leaked via the generator
   meta tag or ``/readme.html``, handing an attacker a precise CVE shortlist.
-* **Username enumeration** — ``/wp-json/wp/v2/users`` or the ``?author=<id>``
+* **Username enumeration**, ``/wp-json/wp/v2/users`` or the ``?author=<id>``
   redirect leaking real login names for a targeted password attack (CWE-200).
 
 Every check is **confirmation-based and strictly read-only**. WordPress is only
 declared present on a positive fingerprint, and a finding is emitted only when
 the server actually exhibits the weakness (a real login form is served, the
 XML-RPC endpoint really lists ``pingback.ping``, a real username is returned).
-The XML-RPC probe sends ``system.listMethods`` — it never issues an actual
-``pingback.ping`` — so it cannot be used to make the target attack anyone.
+The XML-RPC probe sends ``system.listMethods``, it never issues an actual
+``pingback.ping``, so it cannot be used to make the target attack anyone.
 """
 
 from __future__ import annotations
@@ -152,7 +152,7 @@ async def _check_admin_exposed(session, origin: str) -> list[dict]:
         cve_id="")]
 
 
-# A minimal, well-formed XML-RPC listMethods call. This is READ-ONLY — it only
+# A minimal, well-formed XML-RPC listMethods call. This is READ-ONLY, it only
 # asks the server which methods it exposes; it never invokes pingback.ping.
 _XMLRPC_LIST = (
     "<?xml version=\"1.0\"?><methodCall>"
@@ -196,7 +196,7 @@ async def _check_xmlrpc(session, origin: str) -> list[dict]:
             0.9,
             {"answers_rpc": answers_rpc, "pingback_ping": True,
              "method_count": len(methods), "url": url})]
-    # RPC is reachable but pingback not confirmed present — still worth a medium.
+    # RPC is reachable but pingback not confirmed present, still worth a medium.
     # Keep the prose accurate for BOTH confirmation paths: a listMethods RPC
     # answer (answers_rpc True) and a GET that only returned WordPress's XML-RPC
     # banner (answers_rpc False). Asserting the endpoint "answered RPC" in the
@@ -239,7 +239,7 @@ async def _check_version_disclosure(session, origin: str, generator_version: str
 
 async def _check_user_enum(session, origin: str) -> list[dict]:
     users: list[str] = []
-    # REST route — the modern, high-signal enumeration vector.
+    # REST route, the modern, high-signal enumeration vector.
     api = await _get(session, origin + "/wp-json/wp/v2/users")
     if api and api[0] == 200 and "json" in api[1].get("Content-Type", "").lower():
         for m in re.finditer(r'"slug"\s*:\s*"([^"]+)"', api[2]):

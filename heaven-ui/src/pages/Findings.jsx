@@ -11,7 +11,7 @@ const SEV_ORDER  = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 const SEV_LIST   = ["critical", "high", "medium", "low", "info"];
 
 // Reduce any target (URL, host:port, bare IP) to the bare host/IP so every
-// finding on one machine groups under a single heading — mirrors the backend's
+// finding on one machine groups under a single heading, mirrors the backend's
 // inventory.host_key so the Findings grouping and the Assets inventory agree on
 // what "one host" means.
 function hostOf(target) {
@@ -102,7 +102,7 @@ export default function Findings() {
 
   const noEng = data?.no_engagement;
 
-  // Distinct hosts across the current result set — grouping only helps (and the
+  // Distinct hosts across the current result set, grouping only helps (and the
   // toggle only shows) when a scan spanned more than one machine, e.g. an IP
   // range. A single-target scan stays a plain table.
   const hosts = [...new Set(sortedFindings.map((f) => hostOf(f.target)))];
@@ -110,7 +110,7 @@ export default function Findings() {
   const grouped = groupByHost && multiHost;
 
   // Findings bucketed by host, host order = worst severity, then most findings,
-  // then name — so the most exposed machine is first.
+  // then name, so the most exposed machine is first.
   const hostGroups = grouped ? (() => {
     const m = new Map();
     for (const f of sortedFindings) {

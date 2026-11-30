@@ -1,7 +1,7 @@
-"""HEAVEN — regression tests for two operator-reported false positives.
+"""HEAVEN: regression tests for two operator-reported false positives.
 
-1. A single URL/host target must authorise ONLY that host — not its whole
-   subdomain tree — so a one-host engagement never silently expands into an
+1. A single URL/host target must authorise ONLY that host, not its whole
+   subdomain tree, so a one-host engagement never silently expands into an
    active scan of discovered subdomains (many on third-party infrastructure).
    Subdomain-wide scope requires a deliberate domain target.
 
@@ -19,14 +19,14 @@ from urllib.parse import urlparse
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Issue A — scope: a URL/host seed authorises only that exact host
+# Issue A, scope: a URL/host seed authorises only that exact host
 # ═══════════════════════════════════════════════════════════════════════════
 
 def test_url_seed_does_not_authorise_subdomains():
     from heaven.feedback import ScopeGuard
     g = ScopeGuard({"urls": ["https://example.co.uk"]})
     assert g.allows("example.co.uk")                 # the exact seed host
-    assert not g.allows("www.example.co.uk")         # a subdomain — NOT authorised
+    assert not g.allows("www.example.co.uk")         # a subdomain, NOT authorised
     assert not g.allows("autodiscover.example.co.uk")  # third-party (M365) infra
     assert not g.allows("remote.example.co.uk")
 
@@ -77,13 +77,13 @@ def test_feedback_follows_subdomains_only_for_domain_target():
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Issue A — subdomain DISCOVERY (not just scanning) is gated by scope, so a
+# Issue A, subdomain DISCOVERY (not just scanning) is gated by scope, so a
 # one-host engagement never enumerates / counts / logs its whole subdomain tree.
 # ═══════════════════════════════════════════════════════════════════════════
 
 def test_allows_subdomains_only_for_deliberate_domain_scope():
     from heaven.feedback import ScopeGuard
-    # A bare URL / host seed — exact-host scope — must NOT authorise the tree.
+    # A bare URL / host seed, exact-host scope, must NOT authorise the tree.
     url_seed = ScopeGuard({"urls": ["https://example.co.uk"]})
     assert not url_seed.allows_subdomains("example.co.uk")
     assert not url_seed.allows_subdomains("https://example.co.uk")
@@ -135,7 +135,7 @@ def test_dns_recon_targets_confines_subdomain_bruteforce_to_scope(monkeypatch):
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Issue B — dir_fuzzer: catch-all suppression + honest severity/titles
+# Issue B, dir_fuzzer: catch-all suppression + honest severity/titles
 # ═══════════════════════════════════════════════════════════════════════════
 
 class _Resp:
@@ -194,7 +194,7 @@ async def test_dir_fuzzer_real_served_file_survives_redirect_catchall():
     from heaven.vulnscan.dir_fuzzer import DirectoryFuzzer
     fz = DirectoryFuzzer()
     # A genuinely-served .env (200 with a distinct body) on an otherwise
-    # redirect-to-home catch-all must still be reported — and as critical.
+    # redirect-to-home catch-all must still be reported, and as critical.
     session = _RedirectCatchAllSession(real={"/.env": (200, "DB_PASSWORD=secret\nKEY=v\n")})
     wc = await fz._detect_wildcard(session, "http://t")
     r = await fz._probe(session, "http://t/.env", wc)
@@ -228,7 +228,7 @@ def test_severity_for_is_status_aware():
 def test_well_known_paths_are_not_sensitive():
     """RFC 8615 /.well-known/ URIs are standardized PUBLIC metadata (ACME
     challenges, security.txt, OIDC discovery). A 200 on them is by design, so they
-    must be benign — flagging /.well-known/acme-challenge/ as a 'sensitive_file'
+    must be benign, flagging /.well-known/acme-challenge/ as a 'sensitive_file'
     (seen live on certifiedhacker.com) was a false positive. Genuinely sensitive
     dotfiles/paths stay flagged."""
     from heaven.vulnscan.dir_fuzzer import _is_benign_public_path
@@ -241,7 +241,7 @@ def test_well_known_paths_are_not_sensitive():
 
 def test_gitignore_is_not_an_exposed_git_directory():
     """A served /.gitignore (or .gitattributes / .github) merely shares the
-    ".git" prefix — it is NOT the VCS directory. It must not be rated critical or
+    ".git" prefix, it is NOT the VCS directory. It must not be rated critical or
     titled 'Exposed .git directory'. Only the real repo (/.git, /.git/config) is."""
     from heaven.vulnscan.dir_fuzzer import _severity_for, _path_title, _is_git_vcs_path
     assert _is_git_vcs_path("/.git") is True
@@ -266,7 +266,7 @@ def test_generic_login_page_is_not_high_severity():
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Issue B — confirm.py: catch-all / redirect-home / missing-signature → not confirmed
+# Issue B, confirm.py: catch-all / redirect-home / missing-signature → not confirmed
 # ═══════════════════════════════════════════════════════════════════════════
 
 def _patch_confirm(monkeypatch, *, real_status=200, real_body="", real_final=None,
@@ -331,7 +331,7 @@ async def test_confirm_endpoint_genuine_phpmyadmin_confirmed(monkeypatch):
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Issue A — deep_recon: CT-log names are liveness-verified before surfacing
+# Issue A, deep_recon: CT-log names are liveness-verified before surfacing
 # ═══════════════════════════════════════════════════════════════════════════
 
 @pytest.mark.asyncio
@@ -361,9 +361,9 @@ async def test_ct_log_subdomains_liveness_filtered(monkeypatch):
 
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Issue C — deep_recon.analyze_certificate: SANs must be read from the DER.
+# Issue C, deep_recon.analyze_certificate: SANs must be read from the DER.
 # Under verify_mode=CERT_NONE (required to read self-signed / expired certs)
-# ssl.getpeercert() returns {} — the old code keyed on it and produced NOTHING.
+# ssl.getpeercert() returns {}, the old code keyed on it and produced NOTHING.
 # Now the DER is parsed with cryptography, so live-cert SANs surface as assets.
 # ═══════════════════════════════════════════════════════════════════════════
 

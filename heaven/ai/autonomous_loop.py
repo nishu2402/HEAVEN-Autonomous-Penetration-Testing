@@ -1,5 +1,5 @@
 """
-HEAVEN — Autonomous loop
+HEAVEN: Autonomous loop
 
 Replaces the fixed RECON → SCAN → REPORT DAG with an iterative
 "observe → plan → act" loop driven by an LLM (or a rule-based fallback
@@ -12,17 +12,17 @@ Termination conditions (any one triggers exit):
   - operator-supplied objective met (e.g. "RCE on any internal host")
 
 Each iteration's anatomy:
-  1. **Observe**  — read every finding produced so far from the engagement DB
-  2. **Plan**    — ask the planner: "given these findings, what should we do next?"
+  1. **Observe**, read every finding produced so far from the engagement DB
+  2. **Plan**, ask the planner: "given these findings, what should we do next?"
                    The planner uses LLM tool-use via AttackChainPlanner; if no
                    LLM is configured, falls back to a small rule-based planner.
-  3. **Act**     — execute the proposed action via the existing orchestrator
+  3. **Act**, execute the proposed action via the existing orchestrator
                    (build_full_scan with restricted targets/mode)
-  4. **Score**   — diff findings before/after; record reward in the bandit
+  4. **Score**, diff findings before/after; record reward in the bandit
                    so the planner learns which actions actually produce
                    value.
 
-This module *does not* invent new scanner primitives — it composes the
+This module *does not* invent new scanner primitives, it composes the
 existing recon, vulnscan, postex, and exploit_proof modules in an order
 the planner picks rather than the order the original DAG dictates.
 """
@@ -40,8 +40,8 @@ logger = get_logger("ai.autonomous_loop")
 
 
 # Vuln-type fragments that are worth an active exploitation-proof pass. Kept
-# broad (substring match) so real scanner vuln_types — ``sql_injection``,
-# ``command_injection``, ``ssrf_confirmed`` … — all trigger the proof phase.
+# broad (substring match) so real scanner vuln_types, ``sql_injection``,
+# ``command_injection``, ``ssrf_confirmed`` …, all trigger the proof phase.
 _EXPLOITABLE_FRAGMENTS = (
     "sql", "sqli", "injection", "cmdi", "command_inj", "rce", "remote_code",
     "ssrf", "xxe", "lfi", "rfi", "path_traversal", "ssti", "deserial",
@@ -172,17 +172,17 @@ def _rule_based_next_action(
     """Deterministic playbook used when no LLM is configured.
 
     Unlike a single-shot "recon then give up", this mirrors how a methodical
-    tester works a target end-to-end, and — crucially — never repeats an action
+    tester works a target end-to-end, and, crucially, never repeats an action
     it has already run (``history`` is the ordered log of executed actions), so
     it keeps making forward progress across iterations instead of stalling:
 
-      1. **Recon** — full-scan every seed *host* and web-scan every seed *URL*
+      1. **Recon**, full-scan every seed *host* and web-scan every seed *URL*
          (all of them, not just the first).
-      2. **Follow the surface** — web-scan any *new* http(s) host that turned up
+      2. **Follow the surface**, web-scan any *new* http(s) host that turned up
          in findings but hasn't been scanned yet (deduped by scheme://host).
-      3. **Prove impact** — when an exploitable finding (SQLi/RCE/SSRF/XXE/LFI/…)
+      3. **Prove impact**, when an exploitable finding (SQLi/RCE/SSRF/XXE/LFI/…)
          reaches ≥0.6 confidence, run the exploitation-proof pass once.
-      4. **Fan out** — when credentials are recovered, attempt read-only
+      4. **Fan out**, when credentials are recovered, attempt read-only
          credential reuse once.
       5. Otherwise the playbook is exhausted → ``noop`` (a clean, explained stop,
          not a silent one).
@@ -344,7 +344,7 @@ async def _execute_action(
             "enable_iot": False, "enable_api_scan": False,
             "enable_container": False, "enable_mitre": True,
             "auto_prove": True,    # autonomous mode always proves
-            "autonomous": False,   # don't recurse into post-ex chain — that's a separate action
+            "autonomous": False,   # don't recurse into post-ex chain, that's a separate action
         }
         try:
             base_config.scan_mode = ScanMode(action.mode or "full")
@@ -397,7 +397,7 @@ async def _execute_action(
         if engagement_store:
             for entry in engagement_store.list_scope(in_scope_only=True):
                 t = entry.target
-                # Heuristic — SSH on 22 unless URL
+                # Heuristic, SSH on 22 unless URL
                 if not t.startswith("http"):
                     targets_t.append((t, 22, "ssh"))
         if not targets_t:
@@ -448,7 +448,7 @@ async def run_autonomous(
     Returns an AutonomousRunSummary suitable for serialisation and audit.
 
     ``on_iteration`` (optional) is invoked with each completed iteration's
-    ``IterationReport.to_dict()`` as soon as it finishes — used by the API to
+    ``IterationReport.to_dict()`` as soon as it finishes, used by the API to
     stream live progress over a WebSocket. It must not raise; failures are
     swallowed so a flaky consumer can't break the run.
     """
@@ -464,7 +464,7 @@ async def run_autonomous(
             summary.stop_reason = "time_budget_exhausted"
             break
 
-        # Observe — pull every finding stored so far AND remember which IDs
+        # Observe, pull every finding stored so far AND remember which IDs
         # we knew about, so we can diff after the action (engagement DB orders
         # by severity, not recency, so list[:N] would attribute the wrong
         # findings as "new").
@@ -516,7 +516,7 @@ async def run_autonomous(
             err = f"{type(e).__name__}: {e}"
             logger.error(f"autonomous iter {iter_n} action {action.kind} failed: {err}")
 
-        # Score — set-diff on finding IDs gives us the ACTUAL new findings,
+        # Score, set-diff on finding IDs gives us the ACTUAL new findings,
         # not the top-N-by-severity that list_findings happens to return first.
         if engagement_store is not None:
             raw_after = engagement_store.list_findings(limit=10000)
@@ -575,7 +575,7 @@ _SEV_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 
 
 def _host_of(target: str) -> str:
-    """Bare host for a URL/host target — used to count distinct hosts engaged."""
+    """Bare host for a URL/host target, used to count distinct hosts engaged."""
     t = (target or "").strip()
     if not t:
         return ""
@@ -600,7 +600,7 @@ def _finalize_report(
     if engagement_store is not None:
         try:
             findings = engagement_store.list_findings(limit=10000)
-        except Exception:  # noqa: BLE001 — a report must never break a completed run
+        except Exception:  # noqa: BLE001 - a report must never break a completed run
             logger.debug("list_findings failed during finalize", exc_info=True)
             findings = []
 
@@ -619,7 +619,7 @@ def _finalize_report(
     summary.severity_breakdown = breakdown
     summary.hosts_engaged = sorted(hosts)
 
-    # Top findings — already severity-then-confidence sorted by list_findings.
+    # Top findings, already severity-then-confidence sorted by list_findings.
     summary.top_findings = [
         {
             "title": getattr(f, "title", "") or getattr(f, "vuln_type", "") or "finding",
@@ -644,7 +644,7 @@ def _count_actions(history: list[AutonomousAction]) -> dict[str, int]:
 
 
 def _executive_summary(s: AutonomousRunSummary) -> str:
-    """A short, factual narrative — no fabrication, only what the run produced."""
+    """A short, factual narrative, no fabrication, only what the run produced."""
     n_hosts = len(s.hosts_engaged)
     host_word = "host" if n_hosts == 1 else "hosts"
     iters = len(s.iterations)

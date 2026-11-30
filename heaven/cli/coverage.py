@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven coverage` (engagement self-grading)."""
+"""HEAVEN: `heaven coverage` (engagement self-grading)."""
 
 from __future__ import annotations
 

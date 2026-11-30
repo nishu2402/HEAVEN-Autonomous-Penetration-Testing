@@ -34,7 +34,7 @@ def _configured_tz_name() -> str:
     try:
         from heaven.config import get_config
         return (get_config().report_timezone or "").strip()
-    except Exception:  # noqa: BLE001 — config must never break timestamp rendering
+    except Exception:  # noqa: BLE001 - config must never break timestamp rendering
         return ""
 
 
@@ -53,7 +53,7 @@ def resolve_tz() -> tzinfo:
     try:
         from zoneinfo import ZoneInfo
         return ZoneInfo(name)
-    except Exception:  # noqa: BLE001 — unknown name / missing tzdata → local
+    except Exception:  # noqa: BLE001 - unknown name / missing tzdata → local
         return _local_tz()
 
 

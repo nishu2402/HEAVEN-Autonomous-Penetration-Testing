@@ -1,4 +1,4 @@
-# HEAVEN — JavaScript / TypeScript injection + misuse rules
+# HEAVEN: JavaScript / TypeScript injection + misuse rules
 # Targets Node.js servers and front-end React/Vue components.
 
 rules:

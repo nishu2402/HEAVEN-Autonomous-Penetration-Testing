@@ -1,5 +1,5 @@
 """
-HEAVEN — Alembic environment.
+HEAVEN: Alembic environment.
 Loads the database URL from the HEAVEN config (which itself reads env vars),
 so secrets are never written into alembic.ini.
 """
@@ -29,7 +29,7 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Pull DSN from heaven config — single source of truth, env-var driven
+# Pull DSN from heaven config, single source of truth, env-var driven
 from heaven.config import get_config  # noqa: E402
 heaven_cfg = get_config()
 config.set_main_option("sqlalchemy.url", heaven_cfg.db.async_dsn)

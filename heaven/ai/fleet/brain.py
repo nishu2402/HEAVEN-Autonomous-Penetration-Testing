@@ -1,4 +1,4 @@
-"""HEAVEN — Agent Fleet intelligence ladder (FleetBrain).
+"""HEAVEN: Agent Fleet intelligence ladder (FleetBrain).
 
 Every fleet role asks the ``FleetBrain`` for reasoning. The brain resolves the
 best *available* intelligence tier and always keeps a deterministic floor, so a
@@ -7,11 +7,11 @@ the brain reports it is unavailable. This is what makes the fleet run with zero
 keys and zero stress: no brain is ever required.
 
 Tiers (see the approved plan):
-  * Tier 0 · deterministic — no LLM configured or the breaker is armed. The brain
+  * Tier 0 · deterministic, no LLM configured or the breaker is armed. The brain
     reports ``available == False`` and roles use their rule-based path.
-  * Tier 1 · local — a keyless local runtime (Ollama / OpenAI-compatible) is the
+  * Tier 1 · local, a keyless local runtime (Ollama / OpenAI-compatible) is the
     configured provider. Private, rate-limit-free.
-  * Tier 4 · cloud — a cloud key is already present; used sparingly (the
+  * Tier 4 · cloud, a cloud key is already present; used sparingly (the
     Coordinator's creative planning + the final narrative), never required.
 
 Tiers 2 (one-tap local install) and 3 (bundled model) are UX affordances that
@@ -46,7 +46,7 @@ logger = get_logger("ai.fleet.brain")
 class _CountingGateway:
     """A thin wrapper that records every ``acomplete`` a brain-backed agent makes
     into the fleet metrics, so ``brain_calls`` reflects the LLM work the fleet
-    actually spent — including the calls the wrapped agents (ReconAgent /
+    actually spent, including the calls the wrapped agents (ReconAgent /
     VulnHypothesisAgent / AttackChainPlanner) make straight through the gateway,
     which would otherwise bypass :meth:`FleetBrain.think`'s own counter.
 
@@ -78,7 +78,7 @@ class _CountingGateway:
             return
         try:
             self._metrics.brain(ok=ok, tokens=tokens)
-        except Exception:  # noqa: BLE001 — a metrics failure never breaks a call
+        except Exception:  # noqa: BLE001 - a metrics failure never breaks a call
             logger.debug("counting-gateway metrics note failed", exc_info=True)
 
     def __getattr__(self, name: str) -> Any:
@@ -152,8 +152,8 @@ class FleetBrain:
         falling back to its rule-based path.
 
         When the primary provider is cooling down (quota/overload breaker armed)
-        the brain is still available if a keyless local fallback — or an explicitly
-        configured one — is ready to take over, so a quota-exhausted free tier
+        the brain is still available if a keyless local fallback, or an explicitly
+        configured one, is ready to take over, so a quota-exhausted free tier
         keeps the AI roles active on a local model instead of standing down to the
         deterministic floor."""
         if self.tier == TIER_DETERMINISTIC:
@@ -166,7 +166,7 @@ class FleetBrain:
             return False
         try:
             return bool(probe())
-        except Exception:  # noqa: BLE001 — availability must never raise
+        except Exception:  # noqa: BLE001 - availability must never raise
             logger.debug("fleet brain fallback probe failed", exc_info=True)
             return False
 
@@ -191,7 +191,7 @@ class FleetBrain:
             "fallback_active": False,
         }
         # When the primary is cooling down but the brain is still available, a
-        # fallback (keyless local or an explicit one) is carrying the AI work — an
+        # fallback (keyless local or an explicit one) is carrying the AI work, an
         # honest 'AI still active, now local' signal rather than a dead cloud tier.
         info["fallback_active"] = bool(info["rate_limited"] and info["available"])
         # Report whether a local brain is present or could be one-tap enabled, so
@@ -201,7 +201,7 @@ class FleetBrain:
             status = local_llm.local_status("ollama")
             info["local_enabled"] = bool(status.get("reachable") and status.get("models"))
             info["local_can_enable"] = bool(status.get("installed")) or bool(status.get("reachable"))
-        except Exception:  # noqa: BLE001 — status is best-effort; never break describe()
+        except Exception:  # noqa: BLE001 - status is best-effort; never break describe()
             logger.debug("local_status probe failed in describe()", exc_info=True)
         return info
 
@@ -236,7 +236,7 @@ class FleetBrain:
         async with self.slot():
             try:
                 resp = await self.gateway.acomplete(req)
-            except Exception as e:  # noqa: BLE001 — a brain failure must not abort a role
+            except Exception as e:  # noqa: BLE001 - a brain failure must not abort a role
                 logger.debug("brain think() failed: %s", e, exc_info=True)
                 resp = LLMResponse(
                     text="", provider=getattr(self.gateway, "provider", "") or "",

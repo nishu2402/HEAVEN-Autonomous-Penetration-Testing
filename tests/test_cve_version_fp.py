@@ -5,10 +5,10 @@ MySQL 5.0.51, a Linux VNC, netkit telnetd) surfaced high-confidence CVE false
 positives:
 
 * PHP 5.2.4 flagged with PHP 7/8 CVEs (CVE-2024-4577 "PHP CGI RCE on Windows",
-  CVE-2019-11043 PHP-FPM, …) — because an upper-bound-only curated spec
+  CVE-2019-11043 PHP-FPM, …), because an upper-bound-only curated spec
   ``<8.3.8`` matches ANY version below it, including an unrelated 5.x line.
 * Apache 2.2.8 flagged with Apache 2.4-only CVEs (mod_http2, mod_lua, mod_proxy)
-  — ``<=2.4.39`` numerically includes 2.2.8, but those code paths are 2.4-only.
+  ``<=2.4.39`` numerically includes 2.2.8, but those code paths are 2.4-only.
 * Version-less services (VNC, telnet) flagged with specific misattributed CVEs
   from a live-feed product-NAME keyword match ("vnc" → RealVNC-on-Windows).
 
@@ -45,7 +45,7 @@ def test_mysql_5051_excluded_from_57_80_branch_cves():
 
 
 @pytest.mark.parametrize("version,specs,expected", [
-    # per-branch fix levels — only the matching branch counts
+    # per-branch fix levels, only the matching branch counts
     ("5.2.4", ["<8.3.8", "<8.2.20", "<8.1.29"], False),
     ("8.2.5", ["<8.3.8", "<8.2.20", "<8.1.29"], True),
     ("5.0.51", ["<=8.0.28", "<=5.7.37"], False),
@@ -74,12 +74,12 @@ def test_apache_228_only_real_22_cves():
 
 def test_apache_2430_still_matches_24_cves():
     ids = {r.cve_id for r in lookup_inline_cves("apache_http_server", "2.4.30")}
-    assert "CVE-2019-10082" in ids   # mod_http2, 2.4.17–2.4.39
+    assert "CVE-2019-10082" in ids   # mod_http2, 2.4.17-2.4.39
     assert "CVE-2021-40438" in ids   # mod_proxy SSRF, <=2.4.48
 
 
 def test_apache_cve_titles_and_cwes_match_the_real_vulnerability():
-    """Two inline records carried the wrong vulnerability class — a client who
+    """Two inline records carried the wrong vulnerability class, a client who
     looked the CVE up would find an unrelated description. CVE-2022-22721 is an
     integer overflow (CWE-190), NOT "SSRF via mod_lua" (CWE-918); CVE-2022-31813
     is an IP-auth bypass via dropped X-Forwarded-* headers (CWE-348), NOT HTTP
@@ -105,7 +105,7 @@ def test_apache_2453_above_ceiling_not_matched():
 def test_cve_2020_13950_floored_at_introduced_version():
     """CVE-2020-13950's mod_proxy_http NULL-deref code path was introduced in
     2.4.41 (NVD window 2.4.41-2.4.46, fixed 2.4.47), so a bare >=2.4.0 branch
-    floor flagged ubiquitous older 2.4 builds — a live full scan of
+    floor flagged ubiquitous older 2.4 builds, a live full scan of
     scanme.nmap.org reported it as a HIGH on Apache 2.4.7 (Ubuntu 14.04), which
     predates the vulnerable code by 34 point releases. Floor at the
     introduced-in version so only the real 2.4.41-2.4.46 window matches."""
@@ -144,7 +144,7 @@ def test_iis_100_still_flagged_with_httpsys_rce():
 def test_openssh_47_not_flagged_with_62plus_cve():
     ids = {r.cve_id for r in lookup_inline_cves("openssh", "4.7p1")}
     assert "CVE-2021-41617" not in ids            # requires >=6.2
-    assert "CVE-2018-15473" in ids                # through 7.7 — real positive
+    assert "CVE-2018-15473" in ids                # through 7.7, real positive
 
 
 # ── regreSSHion (CVE-2024-6387) on a distro-packaged build is backport-fixed ──
@@ -180,7 +180,7 @@ def test_distro_suppression_only_touches_flagged_cves():
 
 def test_proxycommand_51385_fixed_in_96_not_flagged():
     # CVE-2023-51385 was fixed IN OpenSSH 9.6 ("before 9.6"), so 9.6 / 9.6p1 are
-    # patched — the ceiling is strict <9.6, and 9.5p1 still matches.
+    # patched, the ceiling is strict <9.6, and 9.5p1 still matches.
     assert "CVE-2023-51385" not in {r.cve_id for r in lookup_inline_cves("openssh", "9.6p1")}
     assert "CVE-2023-51385" not in {r.cve_id for r in lookup_inline_cves("openssh", "9.6")}
     assert "CVE-2023-51385" in {r.cve_id for r in lookup_inline_cves("openssh", "9.5p1")}
@@ -210,7 +210,7 @@ def test_client_side_drop_is_unconditional():
 def test_docker_registry_not_flagged_with_engine_cves():
     # nmap fingerprints a registry:2 service as "Docker Registry 2.0"; that "2.0"
     # is the registry API version, NOT a Docker Engine release, so it must not
-    # inherit Docker-Engine CVEs — CVE-2022-0492 (cgroup escape) over-matched the
+    # inherit Docker-Engine CVEs, CVE-2022-0492 (cgroup escape) over-matched the
     # engine ceiling "<20.10.14" and produced a false positive on any registry.
     key, ver = CM._fingerprint_from_banner("Docker Registry 2.0")
     assert key == "docker_registry"
@@ -294,7 +294,7 @@ def test_client_side_cve_ids_cover_inline_and_live_only():
 
 def test_live_feed_drops_client_side_cve_on_server():
     """Regression (live www.certifiedhacker.com, OpenSSH 9.9): the live NVD path
-    has no client_side flag, so CVE-2025-26465 (VerifyHostKeyDNS MITM — a CLIENT
+    has no client_side flag, so CVE-2025-26465 (VerifyHostKeyDNS MITM, a CLIENT
     weakness) was asserted as a medium server 'vulnerable_service' on port 22.
     The client-side filter now drops it from the live path while keeping the
     genuinely server-side OpenSSH CVEs."""
@@ -325,7 +325,7 @@ def test_live_feed_fires_for_known_product_unmatched_old_version():
     """A product that IS in the inline DB but whose observed version matches NONE
     of its inline CVEs (ancient Apache 1.3.42 against a DB of 2.2/2.4 entries) must
     STILL fall through to the live feed. Gating the fallback on the product key
-    alone silently dropped these decade-old services — they got neither an inline
+    alone silently dropped these decade-old services, they got neither an inline
     hit nor a live lookup, so their era-appropriate CVE was never found."""
     consulted: dict = {}
 
@@ -386,13 +386,13 @@ def test_samba_banner_fingerprints_with_version():
 
 def test_samba_3020_gets_usermap_rce_not_modern_cves():
     ids = {r.cve_id for r in lookup_inline_cves("samba", "3.0.20")}
-    assert "CVE-2007-2447" in ids          # username-map-script RCE — era-appropriate
+    assert "CVE-2007-2447" in ids          # username-map-script RCE, era-appropriate
     assert "CVE-2017-7494" not in ids      # SambaCry needs >=3.5.0
     assert "CVE-2020-1472" not in ids      # Zerologon is a 4.x AD-DC bug
 
 
 def test_samba_zerologon_scoped_to_vulnerable_ad_dc_range():
-    # 4.0–4.7 vulnerable by default; 4.8+ ships a secure schannel; 3.0.x has no DC.
+    # 4.0-4.7 vulnerable by default; 4.8+ ships a secure schannel; 3.0.x has no DC.
     assert "CVE-2020-1472" in {r.cve_id for r in lookup_inline_cves("samba", "4.5.0")}
     assert "CVE-2020-1472" not in {r.cve_id for r in lookup_inline_cves("samba", "4.15.13")}
     assert "CVE-2020-1472" not in {r.cve_id for r in lookup_inline_cves("samba", "3.0.20")}
@@ -402,7 +402,7 @@ def test_samba_zerologon_scoped_to_vulnerable_ad_dc_range():
 def test_terrapin_not_flagged_on_openssh_before_etm_macs():
     """CVE-2023-48795 (Terrapin) exploits ChaCha20-Poly1305 (OpenSSH 6.5) or an
     EtM MAC (OpenSSH 6.2). A 4.7p1 server supports NEITHER, so it cannot be
-    attacked — it was a live false positive on Metasploitable's OpenSSH 4.7p1."""
+    attacked, it was a live false positive on Metasploitable's OpenSSH 4.7p1."""
     assert "CVE-2023-48795" not in {r.cve_id for r in lookup_inline_cves("openssh", "4.7p1")}
     assert "CVE-2023-48795" not in {r.cve_id for r in lookup_inline_cves("openssh", "6.1")}
     # In-range versions (that DO negotiate the modes) are still flagged.
@@ -413,7 +413,7 @@ def test_terrapin_not_flagged_on_openssh_before_etm_macs():
 
 # ── 8. One software instance on several ports is one finding, not one per port ─
 def test_same_product_version_cve_collapses_across_ports():
-    """Samba answers on 139 AND 445 — the same daemon, so the same
+    """Samba answers on 139 AND 445, the same daemon, so the same
     version-matched RCE must be ONE finding, with the extra port recorded."""
     hosts = [{"host": "10.0.0.9", "open_ports": [
         {"port": 139, "service": "netbios-ssn", "banner": "Samba smbd 3.0.20-Debian",

@@ -1,11 +1,11 @@
-// HEAVEN — Error boundary
+// HEAVEN: Error boundary
 //
 // Without this, any render error in any page white-screens the whole SPA with
 // no recovery (which is exactly what a dropped import once did). This catches
 // the error, keeps the app shell alive, and offers Reload / Back-to-dashboard.
 //
 // In App.jsx it's keyed by the route path, so simply navigating to another
-// page remounts it and clears the error — no full reload required.
+// page remounts it and clears the error, no full reload required.
 
 import React from "react";
 

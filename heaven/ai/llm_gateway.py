@@ -1,11 +1,11 @@
 """
-HEAVEN — Provider-agnostic LLM Gateway
+HEAVEN: Provider-agnostic LLM Gateway
 Single interface over Anthropic Claude, OpenAI, and Google Gemini.
 
 Why this module exists:
   Before this, ai_remediation.py called google-generativeai directly. That
   locked HEAVEN to one vendor, gave no caching, no retries, no secret
-  redaction, and no audit trail — none of which is acceptable for a tool
+  redaction, and no audit trail, none of which is acceptable for a tool
   that ships its findings to a third-party LLM.
 
 Design rules:
@@ -16,7 +16,7 @@ Design rules:
   - Secret redaction is ON by default. Disable per-request when the operator
     explicitly wants the LLM to see a finding's contents.
   - Every call is logged with provider, model, token counts, latency,
-    redaction count — this lands in the audit log via the project logger.
+    redaction count, this lands in the audit log via the project logger.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ logger = get_logger("ai.gateway")
 
 
 # ═══════════════════════════════════════════
-# PROVIDER DEFAULTS — keep current with Claude 4.x / GPT-4.x / Gemini 1.5+
+# PROVIDER DEFAULTS, keep current with Claude 4.x / GPT-4.x / Gemini 1.5+
 # ═══════════════════════════════════════════
 
 # Current-generation defaults. Pin a different one any time with HEAVEN_LLM_MODEL
@@ -52,21 +52,21 @@ PROVIDER_DEFAULT_MODELS = {
     "gemini": "gemini-flash-latest",    # rolling alias → current Flash; gemini-pro-latest for deeper reasoning
     # DeepSeek: a remote OpenAI-compatible cloud API (https://api-docs.deepseek.com/).
     # deepseek-chat = DeepSeek-V3 (general); deepseek-reasoner = DeepSeek-R1 (deeper
-    # reasoning). Reached over the shared httpx OpenAI-compatible path — no SDK.
+    # reasoning). Reached over the shared httpx OpenAI-compatible path, no SDK.
     "deepseek": "deepseek-chat",
-    # Local runtimes (no API key, no rate limits — see LOCAL_PROVIDERS below).
+    # Local runtimes (no API key, no rate limits, see LOCAL_PROVIDERS below).
     # `ollama` defaults to a fast, accurate 7B: qwen2.5 follows instructions and
     # emits clean JSON, which is what HEAVEN's structured AI layers (FP review,
     # hypotheses, coverage) need. Override any time with HEAVEN_LLM_MODEL
     # (e.g. llama3.1:8b, qwen2.5:14b). `local` (a generic OpenAI-compatible
-    # server: LM Studio / llama.cpp / vLLM / LocalAI) has no universal default —
+    # server: LM Studio / llama.cpp / vLLM / LocalAI) has no universal default,
     # the operator pins their served model id via HEAVEN_LLM_MODEL.
     "ollama": "qwen2.5:7b",
     "local": "",
 }
 
 # Curated model choices per provider, for the Settings model picker. Conservative
-# and current — the operator can always type a custom id (HEAVEN_LLM_MODEL takes
+# and current, the operator can always type a custom id (HEAVEN_LLM_MODEL takes
 # any value), so this never blocks a model, it just makes the common ones one
 # click away. The default (PROVIDER_DEFAULT_MODELS) is flagged in the UI. Ollama's
 # list is merged with the operator's actually-pulled models at request time.
@@ -105,7 +105,7 @@ def known_models(provider: str) -> list[dict[str, str]]:
     return [dict(m) for m in KNOWN_MODELS.get((provider or "").lower(), ())]
 
 
-# Broader "known roster" per cloud provider — the KEYLESS / offline fallback.
+# Broader "known roster" per cloud provider, the KEYLESS / offline fallback.
 #
 # Live discovery (below) needs a key: no cloud provider lets you list its models
 # unauthenticated. So before a key is set the picker used to drop back to the tiny
@@ -114,7 +114,7 @@ def known_models(provider: str) -> list[dict[str, str]]:
 # so the picker is comprehensive even with no key. It is a SUPERSET of KNOWN_MODELS
 # (the recommended picks stay starred on top); once a key IS present, the live
 # roster supersedes this entirely. The operator can always type any custom id, so a
-# model missing here is never blocked — this only saves typing. Real ids only; not
+# model missing here is never blocked, this only saves typing. Real ids only; not
 # a capability claim, just the current families each provider serves.
 CATALOG_MODELS: dict[str, tuple[dict[str, str], ...]] = {
     "anthropic": (
@@ -153,13 +153,13 @@ CATALOG_MODELS: dict[str, tuple[dict[str, str], ...]] = {
         {"id": "gemini-2.0-flash", "label": "Gemini 2.0 Flash", "note": ""},
         {"id": "gemini-2.0-flash-lite", "label": "Gemini 2.0 Flash-Lite", "note": ""},
     ),
-    # DeepSeek serves only these two — its catalog equals the curated set, so no
+    # DeepSeek serves only these two, its catalog equals the curated set, so no
     # separate entry is needed (catalog_models falls back to KNOWN_MODELS).
 }
 
 
 def catalog_models(provider: str) -> list[dict[str, str]]:
-    """Broader known roster for a provider — the keyless/offline picker fallback.
+    """Broader known roster for a provider, the keyless/offline picker fallback.
 
     A superset of :func:`known_models` for cloud providers with a published family
     (Anthropic / OpenAI / Gemini); for everything else it is the curated list
@@ -182,7 +182,7 @@ PROVIDER_KEY_ENVS = {
     "local": "HEAVEN_LLM_API_KEY",
 }
 
-# pip package name per provider — NOT always the provider name. In particular
+# pip package name per provider, NOT always the provider name. In particular
 # Gemini's SDK is `google-genai` (the current SDK; the older
 # `google-generativeai` is deprecated but still accepted as a fallback), so
 # "pip install gemini" is wrong. The local providers speak plain HTTP over
@@ -191,7 +191,7 @@ PROVIDER_PIP_PACKAGES = {
     "anthropic": "anthropic",
     "openai": "openai",
     "gemini": "google-genai",
-    # DeepSeek speaks plain OpenAI-compatible HTTP over httpx — no SDK required.
+    # DeepSeek speaks plain OpenAI-compatible HTTP over httpx, no SDK required.
     "deepseek": "httpx",
     "ollama": "httpx",
     "local": "httpx",
@@ -202,8 +202,8 @@ PROVIDER_PIP_PACKAGES = {
 # ═══════════════════════════════════════════
 #
 # Cloud keys rate-limit; a local model does not. These two providers let HEAVEN
-# run its whole AI layer against a model on the operator's own machine — fast,
-# private (findings never leave the host), and free of quotas — with ZERO new
+# run its whole AI layer against a model on the operator's own machine, fast,
+# private (findings never leave the host), and free of quotas, with ZERO new
 # Python dependencies (the transport is `httpx`, already in the base install).
 # Both speak the OpenAI-compatible `/v1/chat/completions` schema, so a single
 # `_call_local` dispatch covers Ollama, LM Studio, llama.cpp, vLLM and LocalAI.
@@ -213,7 +213,7 @@ LOCAL_PROVIDERS = frozenset({"ollama", "local"})
 # Providers reached over the shared httpx OpenAI-compatible `/chat/completions`
 # path (`_call_local` / `_stream_local`): the two local runtimes plus DeepSeek,
 # a remote cloud API that is OpenAI-compatible. DeepSeek differs from the local
-# pair only in that it needs an API key and has a public default base URL — it is
+# pair only in that it needs an API key and has a public default base URL, it is
 # NOT in LOCAL_PROVIDERS, so it keeps cloud semantics (key required, transient
 # errors retried rather than fast-failed) and the rate-limit breaker applies.
 OPENAI_HTTP_PROVIDERS = frozenset(LOCAL_PROVIDERS | {"deepseek"})
@@ -241,14 +241,14 @@ def _local_base_url(provider: str) -> str:
 
 # Per-call network timeout (seconds) applied to every provider client. Without
 # this a slow/hung provider call can run for minutes (observed 176s from a
-# 3×-retried ~58s Gemini stall) — a terrible experience and, before the async
+# 3×-retried ~58s Gemini stall), a terrible experience and, before the async
 # offload, one that froze the whole web server. Overridable via env for slow
 # links or big-reasoning models. Clamped to a sane floor.
 DEFAULT_LLM_TIMEOUT_S = 60.0
 # A local model (Ollama / llama.cpp) is CPU-bound and pays a cold-start cost on its
 # first inference, so a real prompt (an attack-chain plan over dozens of findings)
 # can legitimately exceed the cloud ceiling. The ceiling is a cap, not the typical
-# latency — a warm model answers in seconds — so a more generous local default lets
+# latency, a warm model answers in seconds, so a more generous local default lets
 # a cold-start succeed instead of timing out and falling through to deterministic.
 DEFAULT_LOCAL_LLM_TIMEOUT_S = 180.0
 
@@ -267,21 +267,21 @@ def _llm_timeout_s(is_local: bool = False) -> float:
 # ═══════════════════════════════════════════
 #
 # KNOWN_MODELS above is a small curated set (nice labels + the recommended flag).
-# But operators asked to pick ANY model their key can actually reach — new
+# But operators asked to pick ANY model their key can actually reach, new
 # Claude / GPT / Gemini / DeepSeek releases, fine-tuned ids, org-private models,
-# every locally-pulled Ollama tag — not just the two or three we hand-picked.
+# every locally-pulled Ollama tag, not just the two or three we hand-picked.
 # Every provider exposes a "list models" endpoint, so HEAVEN queries it LIVE and
 # merges the result with the curated set. That turns the picker from a static
 # short-list into the operator's real, current roster (dynamic, not static).
 #
 # Design guarantees:
-#   • httpx-only — no provider SDK — so one code path covers every provider with
+#   • httpx-only, no provider SDK, so one code path covers every provider with
 #     zero extra dependencies (httpx is already a base install dep).
 #   • Every failure (no key, offline, blocked, rate-limited, bad JSON) degrades
 #     to the curated list. The picker is NEVER empty and this NEVER raises.
 #   • Results are cached briefly so opening Settings repeatedly doesn't hammer the
 #     provider APIs; a `refresh` bypasses the cache on demand.
-#   • The API key rides the provider's own auth header only — never a query
+#   • The API key rides the provider's own auth header only, never a query
 #     string, never logged.
 
 # How long a provider's live roster stays cached (seconds). Model lists change on
@@ -293,8 +293,8 @@ _MODELS_CACHE_LOCK = threading.Lock()
 # Bound the discovery round-trip so one slow provider never hangs the picker.
 _MODELS_FETCH_TIMEOUT_S = 8.0
 
-# OpenAI-compatible providers (OpenAI, DeepSeek) list EVERYTHING a key can touch —
-# embeddings, audio, image, moderation, legacy completion engines — none of which
+# OpenAI-compatible providers (OpenAI, DeepSeek) list EVERYTHING a key can touch,
+# embeddings, audio, image, moderation, legacy completion engines, none of which
 # HEAVEN can drive through /chat/completions. Any id containing one of these
 # tokens is not a chat model, so it's filtered out of the picker (selecting it
 # would only ever error). The list stays inclusive: a real chat id like
@@ -334,7 +334,7 @@ def _live_anthropic(key: str, timeout: float) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     after: Optional[str] = None
     headers = {"x-api-key": key, "anthropic-version": "2023-06-01"}
-    for _ in range(10):  # page guard — 10 × 1000 covers any catalog
+    for _ in range(10):  # page guard, 10 × 1000 covers any catalog
         params: dict[str, Any] = {"limit": 1000}
         if after:
             params["after_id"] = after
@@ -442,10 +442,10 @@ def fetch_live_models(provider: str, api_key: Optional[str] = None, *,
     to = timeout if timeout is not None else min(_llm_timeout_s(), _MODELS_FETCH_TIMEOUT_S)
     try:
         models = _fetch_live_uncached(provider, key, to)
-    except Exception:  # noqa: BLE001 — discovery is best-effort; fall back to curated
+    except Exception:  # noqa: BLE001 - discovery is best-effort; fall back to curated
         logger.debug("live model discovery failed for provider %r", provider, exc_info=True)
         models = []
-    # Cache only successful, non-empty results — never pin an empty list from a
+    # Cache only successful, non-empty results, never pin an empty list from a
     # transient blip (that would hide a working roster for the whole TTL).
     if models:
         with _MODELS_CACHE_LOCK:
@@ -492,13 +492,13 @@ def resolve_picker_models(provider: str, api_key: Optional[str] = None, *,
     The single source of truth behind both the ``/api/ai/models`` endpoint and
     ``heaven ai models``, so the web picker and the CLI always agree.
 
-    1. **live** — if the provider has a key (cloud) or is a local runtime, query
+    1. **live**, if the provider has a key (cloud) or is a local runtime, query
        its real current roster and merge it on top of the curated short-list.
-    2. **catalog** — otherwise fall back to the broader offline :data:`CATALOG_MODELS`
+    2. **catalog**, otherwise fall back to the broader offline :data:`CATALOG_MODELS`
        so the picker is comprehensive even before a key is set (still merged, so
        the recommended picks stay starred on top). This is the fix for "it only
        shows a few basic models" when no key is configured yet.
-    3. **curated** — providers with no broader catalog (DeepSeek, local) just show
+    3. **curated**, providers with no broader catalog (DeepSeek, local) just show
        the curated list.
 
     Returns ``(models, source, live_count)`` where ``source`` is
@@ -523,12 +523,12 @@ def resolve_picker_models(provider: str, api_key: Optional[str] = None, *,
 # RATE-LIMIT CIRCUIT BREAKER
 # ═══════════════════════════════════════════
 #
-# A single scan fans a LOT of LLM calls out sequentially — per-finding FP review,
+# A single scan fans a LOT of LLM calls out sequentially, per-finding FP review,
 # vuln hypotheses, coverage grading, per-finding remediation. If the operator's
 # key is rate-limited/out-of-quota, EVERY one of those calls 429s. Without a
 # breaker each call still makes a full doomed round-trip (and, with provider-SDK
 # internal retries, each stalls further honoring the 429's multi-second
-# Retry-After) — turning a scan into minutes of sequential rate-limit waits
+# Retry-After), turning a scan into minutes of sequential rate-limit waits
 # (the observed ~8-minute DVWA drag). Two bounds fix this:
 #   1. provider-SDK internal retries are disabled at client init (see
 #      _init_client) so the gateway is the SOLE retry controller;
@@ -642,7 +642,7 @@ _OVERLOAD_ERROR_TOKENS = (
 # schema request with prose around the JSON, or omits it entirely. When the
 # brace-extractor in `_parse_structured` still can't recover a schema-valid
 # object, re-issuing once with an explicit "JSON only" instruction is by far
-# the most effective single fix — far cheaper than losing the verdict.
+# the most effective single fix, far cheaper than losing the verdict.
 _JSON_REPAIR_NUDGE = (
     "\n\nIMPORTANT: your previous reply could not be parsed as JSON. "
     "Respond again with ONLY one valid JSON object matching the requested "
@@ -657,7 +657,7 @@ _JSON_REPAIR_NUDGE = (
 # This protects the operator's own credentials, not the targets' findings.
 # ═══════════════════════════════════════════
 
-# (pattern, label) — order matters; longer patterns first to avoid partial matches.
+# (pattern, label), order matters; longer patterns first to avoid partial matches.
 _SECRET_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"sk-ant-api03-[A-Za-z0-9_\-]{40,}"), "anthropic-key"),
     (re.compile(r"sk-proj-[A-Za-z0-9_\-]{20,}"), "openai-project-key"),
@@ -818,6 +818,14 @@ class LLMGateway:
         self._auto_fallback_resolved = False
         self._auto_fallback_provider = ""
         self._auto_fallback_model = ""
+        # Multi-provider failover: after the first hop above (explicit fallback or
+        # auto-detected local), a keyed cloud primary that is cooling down also
+        # tries every OTHER cloud provider the operator has a key for, in order,
+        # until one answers. So a rate-limited free tier transfers straight to
+        # another available model instead of standing down. Built lazily, cached
+        # here, and reset with the singleton on any key change; gated by the same
+        # HEAVEN_LLM_AUTO_FALLBACK switch as the local hop.
+        self._cloud_fallback_gws: Optional[list["LLMGateway"]] = None
 
         # Cloud providers need a key; local runtimes are keyless (Ollama) or take
         # an optional token, so they initialize on provider alone.
@@ -860,14 +868,14 @@ class LLMGateway:
                 import anthropic  # type: ignore[import-not-found]
                 # max_retries=0: the gateway is the SOLE retry controller. The
                 # SDK default (2) retries 429s internally, honoring multi-second
-                # Retry-After headers BEFORE we ever see the error — exactly the
+                # Retry-After headers BEFORE we ever see the error, exactly the
                 # hidden per-call stall that dragged rate-limited scans out.
                 self._client = anthropic.Anthropic(
                     api_key=self.api_key, timeout=timeout_s, max_retries=0,
                 )
             elif self.provider == "openai":
                 import openai  # type: ignore[import-not-found]
-                # See the anthropic note — disable the SDK's own 429 retry loop.
+                # See the anthropic note, disable the SDK's own 429 retry loop.
                 self._client = openai.OpenAI(
                     api_key=self.api_key, timeout=timeout_s, max_retries=0,
                 )
@@ -883,6 +891,21 @@ class LLMGateway:
                     try:
                         from google.genai import types as _genai_types  # type: ignore[import-not-found]
                         http_kwargs: dict[str, Any] = {"timeout": int(timeout_s * 1000)}
+                        # Pin the Gemini Developer API to v1beta. google-genai
+                        # >= 3 defaults this client to v1, where the rolling
+                        # aliases HEAVEN runs on (gemini-flash-latest and
+                        # gemini-pro-latest) and the whole 2.5 family are NOT
+                        # served, so generateContent 404s and every AI feature
+                        # silently falls back to its non-LLM path. v1beta serves
+                        # them, plus the thinking_config and response_schema used
+                        # below. Verified live: v1 lists 26 generateContent
+                        # models with no -latest Gemini alias, v1beta lists 49
+                        # with them. An explicit GOOGLE_GENAI_API_VERSION still
+                        # wins, so an operator can override this if Google ever
+                        # promotes these to v1.
+                        http_kwargs["api_version"] = (
+                            os.environ.get("GOOGLE_GENAI_API_VERSION") or "v1beta"
+                        )
                         # attempts=1 disables the SDK's own retry loop (which
                         # otherwise retries 429s honoring their Retry-After) so
                         # the gateway is the sole retry controller. Guarded: not
@@ -891,7 +914,7 @@ class LLMGateway:
                         if _retry_opts is not None:
                             http_kwargs["retry_options"] = _retry_opts(attempts=1)
                         client_kwargs["http_options"] = _genai_types.HttpOptions(**http_kwargs)
-                    except Exception:  # noqa: BLE001 — no HttpOptions/timeout/retry support
+                    except Exception:  # noqa: BLE001 - no HttpOptions/timeout/retry support
                         logger.debug("suppressed non-fatal exception", exc_info=True)
                     self._client = google_genai.Client(**client_kwargs)
                     self._gemini_sdk = "new"
@@ -902,7 +925,7 @@ class LLMGateway:
                     self._gemini_sdk = "legacy"
             elif self.provider in OPENAI_HTTP_PROVIDERS:
                 # OpenAI-compatible HTTP providers (local runtimes + DeepSeek) speak
-                # the same `/chat/completions` schema — no SDK, just httpx (a base
+                # the same `/chat/completions` schema, no SDK, just httpx (a base
                 # dependency). We keep the resolved base URL on the instance and POST
                 # absolute URLs (avoids httpx base_url path-join surprises where
                 # "/chat/completions" would drop "/v1").
@@ -922,7 +945,7 @@ class LLMGateway:
                     return
                 headers: dict[str, str] = {}
                 # DeepSeek requires a bearer key; a secured local endpoint may take an
-                # optional one. The key rides an Authorization header only — never in
+                # optional one. The key rides an Authorization header only, never in
                 # the prompt body, and never logged (see _audit).
                 if self.api_key:
                     headers["Authorization"] = f"Bearer {self.api_key}"
@@ -951,7 +974,7 @@ class LLMGateway:
         (optional) hybrid fallback to HEAVEN_LLM_FALLBACK_PROVIDER.
 
         If the primary provider is unavailable or returns nothing and a fallback
-        provider is configured & available, one retry is made on the fallback —
+        provider is configured & available, one retry is made on the fallback,
         so a local-first setup keeps a cloud safety net (and vice-versa)."""
         resp = self._complete_once(req)
         if resp.ok() or not self._should_fallback(resp):
@@ -967,7 +990,7 @@ class LLMGateway:
                 error=self._init_error or "gateway not initialized",
             )
 
-        # Circuit breaker: a recent 429 means the key is rate-limited — don't
+        # Circuit breaker: a recent 429 means the key is rate-limited, don't
         # round-trip a doomed call, fall back immediately (see module note).
         gate = self._ratelimit_gate()
         if gate is not None:
@@ -1011,10 +1034,10 @@ class LLMGateway:
                 # Quota-exhaustion, rate-limit, auth and bad-request errors will
                 # NOT clear on our few-seconds backoff (a 429 often says "retry
                 # in 39s"). Retrying just makes an interactive call wait out 3
-                # attempts before failing — worse than failing fast and letting
+                # attempts before failing, worse than failing fast and letting
                 # the caller fall back (e.g. remediation → knowledge base). Only
                 # retry genuinely transient server/network errors.
-                # A local endpoint that isn't up won't come up on a 1s backoff —
+                # A local endpoint that isn't up won't come up on a 1s backoff,
                 # fail fast so we fall back (to non-LLM, or the hybrid provider)
                 # instead of burning the retry budget.
                 if getattr(self, "_is_local", False) and self._is_local_unreachable(e):
@@ -1032,7 +1055,7 @@ class LLMGateway:
                 # short backoff and an interactive caller must not wait out 3x the
                 # timeout. Give it a SINGLE quick retry: a genuine one-off blip
                 # self-heals on that retry, while a provider that is really busy fails
-                # twice — the signal to stop and arm the short cooldown below.
+                # twice, the signal to stop and arm the short cooldown below.
                 max_attempts = 2 if self._is_overload_error(e) else self.MAX_RETRIES
                 if attempt < max_attempts - 1:
                     retried = True
@@ -1101,7 +1124,7 @@ class LLMGateway:
             return None
 
     async def acomplete(self, req: LLMRequest) -> LLMResponse:
-        """Async wrapper — runs the sync provider call in a thread."""
+        """Async wrapper, runs the sync provider call in a thread."""
         import asyncio
         return await asyncio.to_thread(self.complete, req)
 
@@ -1127,7 +1150,7 @@ class LLMGateway:
                     yield piece
             if produced:
                 return
-        except Exception as e:  # noqa: BLE001 — any streaming failure → non-stream fallback
+        except Exception as e:  # noqa: BLE001 - any streaming failure → non-stream fallback
             logger.warning(f"LLM streaming failed ({e}); falling back to non-streaming")
             if self._is_ratelimit_error(e):
                 self._arm_ratelimit_cooldown(e)
@@ -1138,7 +1161,7 @@ class LLMGateway:
             yield resp.text
 
     async def astream(self, req: LLMRequest) -> AsyncIterator[str]:
-        """Async token stream — bridges the sync generator to asyncio via a
+        """Async token stream, bridges the sync generator to asyncio via a
         background thread + queue, so the WS chat endpoint streams without
         blocking the event loop."""
         import asyncio
@@ -1151,7 +1174,7 @@ class LLMGateway:
             try:
                 for piece in self.stream(req):
                     loop.call_soon_threadsafe(queue.put_nowait, piece)
-            except Exception as e:  # noqa: BLE001 — surface, never hang the consumer
+            except Exception as e:  # noqa: BLE001 - surface, never hang the consumer
                 loop.call_soon_threadsafe(queue.put_nowait, f"[stream error: {e}]")
             finally:
                 loop.call_soon_threadsafe(queue.put_nowait, sentinel)
@@ -1359,7 +1382,7 @@ class LLMGateway:
         try:
             return schema.model_validate(data)  # type: ignore[attr-defined]
         except AttributeError:
-            return data  # Not a Pydantic model — return raw dict
+            return data  # Not a Pydantic model, return raw dict
         except Exception as e:
             raise LLMProviderError(f"response failed schema validation: {e}") from e
 
@@ -1457,7 +1480,7 @@ class LLMGateway:
         # `system` is the PREPARED system prompt from _prepare(): redacted and,
         # for structured requests, carrying the JSON-schema instruction. Using
         # it (not the raw req.system) is what makes response_schema work on
-        # Gemini — without the schema hint the model free-forms and structured
+        # Gemini, without the schema hint the model free-forms and structured
         # parsing yields empty/degenerate objects.
         if self._gemini_sdk == "new":
             # Current SDK (`google-genai`): client-based, supports a real
@@ -1470,7 +1493,7 @@ class LLMGateway:
             # text. With HEAVEN's bounded max_output_tokens that regularly
             # consumes the *entire* budget, so `.text` comes back empty
             # (finish_reason=MAX_TOKENS) and every AI feature silently falls back
-            # to its non-LLM path — the exact "AI does nothing / only generic
+            # to its non-LLM path, the exact "AI does nothing / only generic
             # remediation" symptom. Disable thinking so the full budget produces
             # answer text: faster, cheaper, and never empty.
             base_kwargs: dict[str, Any] = dict(
@@ -1481,8 +1504,8 @@ class LLMGateway:
             # Native structured output: when a Pydantic schema is requested, ask
             # Gemini to emit JSON that conforms to it (response_mime_type +
             # response_schema) instead of relying on prose + regex recovery. This
-            # is the robust path — the SDK returns clean JSON that `.text` yields
-            # verbatim — and is what fixes the "LLM did not return a usable
+            # is the robust path, the SDK returns clean JSON that `.text` yields
+            # verbatim, and is what fixes the "LLM did not return a usable
             # verdict" FP-review failure when the model wraps the object in prose.
             # Guarded: a schema the SDK's converter can't represent degrades to
             # the hint-only path (the schema hint is already in `system`).
@@ -1496,7 +1519,7 @@ class LLMGateway:
                     )
                     base_kwargs["response_mime_type"] = "application/json"
                     base_kwargs["response_schema"] = schema
-                except Exception:  # noqa: BLE001 — schema not SDK-convertible
+                except Exception:  # noqa: BLE001 - schema not SDK-convertible
                     logger.debug("gemini native response_schema unsupported for "
                                  f"{getattr(schema, '__name__', schema)!r}; "
                                  "using JSON-hint path", exc_info=True)
@@ -1505,7 +1528,7 @@ class LLMGateway:
                 config = types.GenerateContentConfig(
                     thinking_config=thinking_cfg(thinking_budget=0), **base_kwargs,
                 )
-            else:  # older SDK without ThinkingConfig — nothing to disable
+            else:  # older SDK without ThinkingConfig, nothing to disable
                 config = types.GenerateContentConfig(**base_kwargs)
             try:
                 result = self._client.models.generate_content(
@@ -1514,7 +1537,7 @@ class LLMGateway:
             except Exception as first_err:
                 # Two distinct first-call failures are recoverable on one retry:
                 #  1. A few models (e.g. gemini-2.5-pro) reject a zero thinking
-                #     budget — retry with thinking on and a larger budget.
+                #     budget, retry with thinking on and a larger budget.
                 #  2. The Gemini *Developer* API rejects a response_schema that
                 #     carries `additionalProperties` (Pydantic v2 emits it for
                 #     dict / model-with-extra fields): "additionalProperties is
@@ -1536,7 +1559,7 @@ class LLMGateway:
                     retry_kwargs["response_mime_type"] = "application/json"
                     retry_kwargs["response_schema"] = base_kwargs["response_schema"]
                 elif schema_rejected:
-                    # This endpoint (Gemini Developer API) won't take our schema —
+                    # This endpoint (Gemini Developer API) won't take our schema,
                     # stop attempting native structured output for the rest of the
                     # session so later calls go straight to the JSON-hint path.
                     self._gemini_native_schema_ok = False
@@ -1557,12 +1580,12 @@ class LLMGateway:
             )
 
         # `.text` is a property that can be None (or warn) when a response has no
-        # text part — safety block, or MAX_TOKENS with nothing but thinking. Read
+        # text part, safety block, or MAX_TOKENS with nothing but thinking. Read
         # it defensively and, when empty, surface *why* so the caller sees a real
         # reason instead of a silent blank (which just looks like "AI is broken").
         try:
             text = getattr(result, "text", "") or ""
-        except Exception:  # noqa: BLE001 — malformed candidate, treat as empty
+        except Exception:  # noqa: BLE001 - malformed candidate, treat as empty
             text = ""
         usage = getattr(result, "usage_metadata", None)
         err: Optional[str] = None
@@ -1579,7 +1602,7 @@ class LLMGateway:
         """Call an OpenAI-compatible `/chat/completions` endpoint over plain HTTP.
 
         Serves the local runtimes (Ollama / LM Studio / llama.cpp / vLLM / LocalAI)
-        and the remote DeepSeek cloud API — all share this one schema. Structured
+        and the remote DeepSeek cloud API, all share this one schema. Structured
         output asks for JSON mode when a schema is set and otherwise rides the
         schema-hint-in-system + JSON-parse path (see `_prepare`/`_parse_structured`).
         A dead local endpoint raises a distinct 'unreachable' error so `complete()`
@@ -1598,7 +1621,7 @@ class LLMGateway:
         }
         # When we need structured output, ask the OpenAI-compatible local server
         # (Ollama, LM Studio, vLLM, LocalAI) for JSON mode. Small local models
-        # otherwise pad the JSON with prose, which the strict parser rejected —
+        # otherwise pad the JSON with prose, which the strict parser rejected,
         # the exact cause of the "no usable verdict" FP-review failure. The
         # robust extractor in `_parse_structured` is the safety net if a server
         # ignores the hint.
@@ -1634,7 +1657,7 @@ class LLMGateway:
             body = ""
             try:
                 body = e.response.text[:300]
-            except Exception:  # noqa: BLE001 — best-effort error body
+            except Exception:  # noqa: BLE001 - best-effort error body
                 logger.debug("suppressed non-fatal exception", exc_info=True)
             raise LLMProviderError(
                 f"{self.provider} HTTP {e.response.status_code}: {body}") from e
@@ -1680,7 +1703,7 @@ class LLMGateway:
 
         Retry genuinely transient conditions (500/502/503/504, model overloaded,
         deadline/timeout, connection reset). Do NOT retry quota-exhaustion, rate
-        limits, auth failures or malformed requests — those won't recover in a
+        limits, auth failures or malformed requests, those won't recover in a
         few seconds, so retrying only delays an inevitable fallback. Errantly
         classifying is low-risk: worst case is one extra fallback vs. a few
         wasted retries.
@@ -1692,7 +1715,7 @@ class LLMGateway:
 
     @staticmethod
     def _is_ratelimit_error(exc: Exception) -> bool:
-        """Whether an error is a quota/rate-limit (429) — the class that arms the
+        """Whether an error is a quota/rate-limit (429), the class that arms the
         cooldown breaker. A subset of the non-retryable set (auth errors are
         non-retryable too, but fail instantly, so they don't warrant a cooldown)."""
         msg = str(exc).lower()
@@ -1700,7 +1723,7 @@ class LLMGateway:
 
     @staticmethod
     def _is_overload_error(exc: Exception) -> bool:
-        """Whether an error is a server overload / deadline / gateway timeout —
+        """Whether an error is a server overload / deadline / gateway timeout,
         retryable, but capped to one quick retry, and arms the short overload
         cooldown when it persists. Distinct from a 429 (which never retries) and
         from an auth error (which fails instantly)."""
@@ -1728,7 +1751,7 @@ class LLMGateway:
 
         Probed once and cached: a reachable Ollama with at least one model wins,
         otherwise there is no auto fallback and the caller degrades to its non-LLM
-        path exactly as before. Restricted to a configured cloud primary — a local
+        path exactly as before. Restricted to a configured cloud primary, a local
         primary has no quota to dodge and an unconfigured gateway stays
         deterministic by design. Never raises."""
         if getattr(self, "_auto_fallback_resolved", False):
@@ -1745,6 +1768,17 @@ class LLMGateway:
         try:
             from heaven.ai import local_llm
             models = local_llm.list_models(timeout=2.0)
+            if not models and local_llm.is_ollama_installed():
+                # Ollama is installed (often with models already pulled) but its
+                # daemon is not running, so a cloud primary that stalls would
+                # degrade to the non-LLM path with a capable local model sitting
+                # idle. Start the server once, best-effort and bounded, then
+                # re-probe so the fallback actually has a live endpoint. A no-op
+                # when the server is already up, and gated by the same
+                # HEAVEN_LLM_AUTO_FALLBACK switch checked above, so =0 keeps
+                # HEAVEN from spawning it.
+                if local_llm.start_ollama_server(wait_s=8.0):
+                    models = local_llm.list_models(timeout=2.0)
             if models:
                 self._auto_fallback_provider = "ollama"
                 # Pin a model that is actually installed: prefer the configured
@@ -1754,9 +1788,58 @@ class LLMGateway:
                 # inheriting a cloud model name from HEAVEN_LLM_MODEL.
                 default = PROVIDER_DEFAULT_MODELS.get("ollama", "")
                 self._auto_fallback_model = default if default in models else models[0]
-        except Exception:  # noqa: BLE001 — probe is best-effort; no fallback on error
+        except Exception:  # noqa: BLE001 - probe is best-effort; no fallback on error
             logger.debug("auto local-fallback probe failed", exc_info=True)
         return self._auto_fallback_provider
+
+    def _cloud_fallback_providers(self) -> list[str]:
+        """Other cloud providers the operator has a key for, as an ordered failover
+        list for a cooling-down cloud primary. Same gate as the local hop: only a
+        configured, keyed CLOUD primary reaches out (an air-gapped local setup never
+        auto-calls a cloud key), and only while HEAVEN_LLM_AUTO_FALLBACK is on. The
+        primary and the first-hop provider are excluded so neither is tried twice.
+        Read defensively so a gateway built via ``__new__`` in tests never raises."""
+        if (getattr(self, "_is_local", False)
+                or getattr(self, "_client", None) is None
+                or not getattr(self, "_allow_fallback", False)
+                or not _auto_fallback_enabled()):
+            return []
+        skip = {self.provider}
+        try:
+            first = self._fallback_target()   # explicit fallback or auto-local hop
+        except Exception:  # noqa: BLE001 - a probe failure must never break failover
+            first = ""
+        if first:
+            skip.add(first)
+        return [
+            name for name in ("anthropic", "openai", "gemini", "deepseek")
+            if name not in skip and os.environ.get(PROVIDER_KEY_ENVS.get(name, ""))
+        ]
+
+    def _cloud_fallback_gateways(self) -> list["LLMGateway"]:
+        """Lazily build (and cache) one secondary gateway per keyed cloud provider in
+        the failover list. Each is pinned to its OWN default model (never inheriting
+        the primary's HEAVEN_LLM_MODEL) and built with allow_fallback=False so it
+        cannot recurse. Candidates that cannot initialize (missing SDK, bad key) are
+        dropped, so the list only ever holds gateways ready to serve a call."""
+        cached = getattr(self, "_cloud_fallback_gws", None)
+        if cached is not None:
+            return cached
+        gws: list["LLMGateway"] = []
+        for name in self._cloud_fallback_providers():
+            try:
+                gw = LLMGateway(
+                    provider=name,
+                    model=PROVIDER_DEFAULT_MODELS.get(name) or None,
+                    allow_fallback=False,
+                )
+            except Exception:  # noqa: BLE001 - a broken candidate must never crash the primary
+                logger.debug("cloud fallback gateway init failed", exc_info=True)
+                continue
+            if gw.available:
+                gws.append(gw)
+        self._cloud_fallback_gws = gws
+        return gws
 
     def _fallback_target(self) -> str:
         """The effective fallback provider: an explicit one wins, else an
@@ -1764,14 +1847,14 @@ class LLMGateway:
         return getattr(self, "fallback_provider", "") or self._auto_local_fallback()
 
     def _should_fallback(self, resp: LLMResponse) -> bool:
-        """Fall back only when this gateway allows it, a fallback provider is
-        available (explicit or auto-detected local), and the primary result is
-        not usable."""
+        """Fall back only when this gateway allows it, at least one fallback is
+        available (the first hop, explicit or auto-local, OR another keyed cloud
+        provider), and the primary result is not usable."""
         if resp.ok():
             return False
         if not getattr(self, "_allow_fallback", False):
             return False
-        return bool(self._fallback_target())
+        return bool(self._fallback_target()) or bool(self._cloud_fallback_providers())
 
     def _get_fallback_gateway(self) -> Optional["LLMGateway"]:
         """Lazily build (and cache) the secondary gateway. Built with
@@ -1790,37 +1873,56 @@ class LLMGateway:
             model = getattr(self, "_auto_fallback_model", "") or ""
         try:
             gw = LLMGateway(provider=prov, model=model or None, allow_fallback=False)
-        except Exception:  # noqa: BLE001 — a broken fallback must never crash the primary
+        except Exception:  # noqa: BLE001 - a broken fallback must never crash the primary
             logger.debug("fallback gateway init failed", exc_info=True)
             return None
         self._fallback_gw = gw
         return gw
 
     def has_usable_fallback(self) -> bool:
-        """Whether a real fallback (explicit or auto-detected local) is ready to
-        serve a call right now. The fleet brain uses this so a cooling-down cloud
-        primary still reports 'available' when a keyless local model can take
-        over. Cheap after the first call (the probe + gateway are cached)."""
+        """Whether a real fallback (the first hop, explicit or auto-local, or another
+        keyed cloud provider) is ready to serve a call right now. The fleet brain
+        uses this so a cooling-down cloud primary still reports 'available' when a
+        keyless local model OR another configured provider can take over. Cheap after
+        the first call (the probes + gateways are cached)."""
         if not getattr(self, "_allow_fallback", False):
             return False
         try:
             gw = self._get_fallback_gateway()
-        except Exception:  # noqa: BLE001 — availability must never raise
+            if gw is not None and gw.available:
+                return True
+            return any(g.available for g in self._cloud_fallback_gateways())
+        except Exception:  # noqa: BLE001 - availability must never raise
             logger.debug("fallback readiness check failed", exc_info=True)
             return False
-        return gw is not None and gw.available
 
     def _fallback_complete(self, req: LLMRequest) -> Optional[LLMResponse]:
+        """Try each configured fallback in order until one returns a usable answer:
+        the first hop (explicit fallback or auto-local), then every other keyed cloud
+        provider. Returns the first ok response, else the last error seen, else None
+        when no fallback is configured."""
+        last: Optional[LLMResponse] = None
         gw = self._get_fallback_gateway()
-        if gw is None or not gw.available:
-            return None
-        logger.info(f"LLM falling back to '{gw.provider}' ({gw.model})")
-        return gw.complete(req)
+        if gw is not None and gw.available:
+            logger.info(f"LLM falling back to '{gw.provider}' ({gw.model})")
+            resp = gw.complete(req)
+            if resp.ok():
+                return resp
+            last = resp
+        for sib in self._cloud_fallback_gateways():
+            if not sib.available:
+                continue
+            logger.info(f"LLM failing over to '{sib.provider}' ({sib.model})")
+            resp = sib.complete(req)
+            if resp.ok():
+                return resp
+            last = resp
+        return last
 
     # ── rate-limit circuit breaker ────────────────────────────────────────
 
     def _ratelimit_gate(self) -> Optional[str]:
-        """If a cooldown is active (quota OR overload — both share this window),
+        """If a cooldown is active (quota OR overload, both share this window),
         return the short-circuit message so the caller falls back immediately;
         otherwise None. The ``reason`` carries the actual cause. Read defensively
         so gateways built via ``__new__`` in tests never AttributeError."""
@@ -1879,7 +1981,7 @@ class LLMGateway:
         cooldown = _overload_cooldown_s()
         if cooldown <= 0.0:
             return
-        # A quota 429 cooldown is longer and more authoritative — don't stomp it.
+        # A quota 429 cooldown is longer and more authoritative, don't stomp it.
         if self._ratelimit_gate() is not None:
             return
         # A deadline/overload landing soon after a real 429 is the same throttled
@@ -1895,7 +1997,7 @@ class LLMGateway:
         self._set_cooldown(exc, window, "provider overloaded")
 
     def _audit(self, req: LLMRequest, resp: LLMResponse) -> None:
-        """Emit one structured log line per call — picked up by the audit handler."""
+        """Emit one structured log line per call, picked up by the audit handler."""
         logger.info(
             f"llm_call provider={resp.provider} model={resp.model} "
             f"in_tok={resp.input_tokens} out_tok={resp.output_tokens} "
@@ -1911,7 +2013,7 @@ class LLMGateway:
 # The gateway is a process-wide singleton, but a long-running `heaven serve`
 # lets the operator add/replace an API key at runtime (Settings page,
 # `heaven config set`). A naive cache-forever singleton would keep serving the
-# stale (often empty) client until the next restart — the classic "I added my
+# stale (often empty) client until the next restart, the classic "I added my
 # key but the AI still does nothing" bug. So the cache is keyed on a fingerprint
 # of the env vars that DEFINE the gateway: whenever any of them changes, the
 # next get_gateway() transparently rebuilds. That makes a saved key take effect
@@ -1930,7 +2032,7 @@ _GATEWAY_ENV_KEYS = (
     "HEAVEN_LLM_FALLBACK_PROVIDER", # hybrid fallback target
     "HEAVEN_LLM_AUTO_FALLBACK",     # auto cloud→local fallback on/off
     # Cloud keys + HEAVEN_LLM_API_KEY (local bearer). The "" for keyless Ollama
-    # is filtered out — it's not a real env var.
+    # is filtered out, it's not a real env var.
     *(e for e in PROVIDER_KEY_ENVS.values() if e),
 )
 
@@ -1956,7 +2058,7 @@ def get_gateway() -> LLMGateway:
 
     Rebuilds automatically whenever a provider/model/key env var differs from
     when the cached instance was built, so a key saved at runtime takes effect
-    on the next call — no restart, no reliance on an explicit reset. Thread-safe.
+    on the next call, no restart, no reliance on an explicit reset. Thread-safe.
     """
     global _gateway, _gateway_fingerprint
     fingerprint = _env_fingerprint()

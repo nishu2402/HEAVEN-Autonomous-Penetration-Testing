@@ -1,9 +1,9 @@
-"""HEAVEN — self-contained Windows post-exploitation enumeration engine.
+"""HEAVEN: self-contained Windows post-exploitation enumeration engine.
 
 The Linux side (:mod:`heaven.postex.enum_engine`) proved the pattern: a small,
 auditable battery of **read-only** commands run over one SSH connection, parsed
 by a **pure, deterministic** function into structured, MITRE-tagged privilege-
-escalation findings. This module does the same for Windows targets — the gap
+escalation findings. This module does the same for Windows targets, the gap
 that made HEAVEN's post-ex effectively Linux-only.
 
 Windows 10 / Server 2019+ ship OpenSSH, so the transport is identical to the
@@ -24,7 +24,7 @@ What it finds (all deterministic from command output, no live host in tests):
   * **Saved credentials** (``cmdkey /list``) and **unattend/sysprep** files.
 
 If the current token is already elevated (Administrators / High integrity /
-SYSTEM), escalation is moot and only facts are returned — mirroring the Linux
+SYSTEM), escalation is moot and only facts are returned, mirroring the Linux
 ``already_root`` short-circuit. Degrades gracefully without ``asyncssh``.
 """
 
@@ -226,7 +226,7 @@ def parse_windows_enumeration(
 
     elevated = facts.is_admin or facts.is_system
 
-    # 1. AlwaysInstallElevated — needs BOTH hives = 1. Always report (even for an
+    # 1. AlwaysInstallElevated, needs BOTH hives = 1. Always report (even for an
     #    admin it confirms a mis-config), but it is an escalation only if not yet
     #    elevated, so score critical only in that case.
     if _aie_enabled(outputs.get("aie_hklm", "")) and _aie_enabled(outputs.get("aie_hkcu", "")):
@@ -242,14 +242,14 @@ def parse_windows_enumeration(
     if not elevated:
         vectors.extend(_privilege_vectors(facts.privileges))
 
-    # 3. Services — unquoted paths + user-writable binary locations.
+    # 3. Services, unquoted paths + user-writable binary locations.
     if not elevated:
         vectors.extend(_parse_services(outputs.get("services", "")))
 
     # 4. Autologon plaintext credential in the registry.
     vectors.extend(_parse_autologon(outputs.get("autologon", "")))
 
-    # 4b. Cached domain logons (DCC2) — parsed from the same Winlogon dump.
+    # 4b. Cached domain logons (DCC2), parsed from the same Winlogon dump.
     vectors.extend(_parse_cached_logons(outputs.get("autologon", "")))
 
     # 5. UAC disabled.
@@ -273,7 +273,7 @@ def parse_windows_enumeration(
 
 # ── Field parsers ───────────────────────────────────────────────────────────
 def _parse_whoami(text: str, facts: WinHostFacts) -> None:
-    """Parse ``whoami /all`` — user name, group memberships and privileges."""
+    """Parse ``whoami /all``, user name, group memberships and privileges."""
     low = text.lower()
     # User name: the token line under USER INFORMATION, e.g. "desktop\user  S-1-5-21-..."
     m = re.search(r"^([^\s\\]+\\[^\s]+)\s+(s-1-[\d-]+)", text, re.IGNORECASE | re.MULTILINE)
@@ -447,7 +447,7 @@ def _parse_cached_logons(text: str) -> list[dict[str, Any]]:
     last N domain users. With local admin/SYSTEM these are readable from the
     SECURITY hive and crack offline, so a domain account can be recovered from a
     workstation that the DC never sees again. Reads the same Winlogon dump the
-    autologon check already collected — no extra command. Count 0 = best; the
+    autologon check already collected, no extra command. Count 0 = best; the
     Windows default is 10 (25 on some server SKUs).
     """
     m = re.search(r"CachedLogonsCount\s+REG_SZ\s+(\d+)", text)
@@ -583,7 +583,7 @@ class WindowsEnumEngine:
             return WinEnumResult(host=host, user=username, success=False,
                                  error="aborted: engine not authorized")
         try:
-            import asyncssh  # type: ignore[import-not-found]  # noqa: F401 — import is the availability guard; connect() goes via ssh_safe
+            import asyncssh  # type: ignore[import-not-found]  # noqa: F401 - import is the availability guard; connect() goes via ssh_safe
         except ImportError:
             return WinEnumResult(host=host, user=username, success=False,
                                  error="asyncssh not installed, pip install asyncssh")

@@ -2,7 +2,7 @@
 
 `test_query_complexity` used to flag "No Query Depth/Complexity Limit" on any
 HTTP 200, and `test_batching` flagged "Unlimited Query Batching" on any list of
->50 entries — even when the server answered 200 with an ``errors`` array that
+>50 entries, even when the server answered 200 with an ``errors`` array that
 *rejected* the deep query / rejected the batch. A depth-limited, batching-
 disabled GraphQL server was therefore reported as vulnerable to both. These
 tests pin the fix: a finding requires the query to be ACCEPTED, not rejected.
@@ -72,7 +72,7 @@ class _Resp:
 
 
 class _Session:
-    """Answers every POST with a fixed payload — models one GraphQL endpoint."""
+    """Answers every POST with a fixed payload, models one GraphQL endpoint."""
 
     def __init__(self, payload):
         self._payload = payload

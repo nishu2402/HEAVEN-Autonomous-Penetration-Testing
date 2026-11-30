@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven ai` command group: local-LLM setup + management.
+"""HEAVEN: `heaven ai` command group: local-LLM setup + management.
 
 Makes a fast, private, rate-limit-free local model a one-command affair:
 
@@ -207,10 +207,14 @@ def ai_setup(provider: str, model: Optional[str], base_url: Optional[str],
             raise SystemExit(1)
 
     if not local_llm.ollama_reachable():
-        _print("[yellow]Ollama is installed but the server isn't reachable.[/yellow]")
-        _print("  Start it with [cyan]ollama serve[/cyan] (or launch the Ollama app), "
-               "then re-run this.")
-        # Not fatal — we can still write config so it works once the server is up.
+        _print("[dim]Ollama server isn't running, starting it…[/dim]")
+        if local_llm.start_ollama_server():
+            _print("[green]✓ Ollama server started.[/green]")
+        else:
+            _print("[yellow]Couldn't start the Ollama server automatically.[/yellow]")
+            _print("  Start it with [cyan]ollama serve[/cyan] (or launch the Ollama app). "
+                   "Setup continues, the model pull below will also bring it up.")
+        # Not fatal, config is still written so it works once the server is up.
 
     have = set(local_llm.list_models())
     if model not in have and not any(m.split(":")[0] == model.split(":")[0] for m in have):

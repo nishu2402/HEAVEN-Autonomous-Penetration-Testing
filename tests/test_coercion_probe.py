@@ -34,7 +34,7 @@ def test_finding_lists_available_methods(monkeypatch):
     assert f["vuln_type"] == "ntlm_coercion" and f["severity"] == "high"
     assert "SpoolSample" in f["description"] and "PetitPotam" in f["description"]
     assert len(f["evidence"]["methods"]) == 2
-    # Never issues the coercion call — bind only.
+    # Never issues the coercion call, bind only.
     assert "bind only" in f["evidence"]["note"]
 
 

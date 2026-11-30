@@ -1,11 +1,11 @@
-"""P2 — Advanced web-depth tests (deserialization + cache-poisoning proof).
+"""P2, Advanced web-depth tests (deserialization + cache-poisoning proof).
 
 Cache poisoning and request smuggling already had detectors in HEAVEN; P2's real
 gains are:
 
 * a genuinely new **insecure-deserialization surface** detector (Java serialized
   objects / PHP object cookies), signature-verified so a benign app is silent;
-* a **precision upgrade** to the existing cache-poisoning detector — a reflected
+* a **precision upgrade** to the existing cache-poisoning detector, a reflected
   unkeyed header is now *confirmed* via a safe cache-busted follow-up before it
   is reported ``high``; mere reflection is downgraded to a low indicator.
 

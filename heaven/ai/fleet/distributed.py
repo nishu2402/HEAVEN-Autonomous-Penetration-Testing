@@ -1,4 +1,4 @@
-"""HEAVEN — Agent Fleet distributed worker pool (opt-in scale-out).
+"""HEAVEN: Agent Fleet distributed worker pool (opt-in scale-out).
 
 The default fleet runs its per-iteration batch of tasks through the in-process
 :class:`~heaven.ai.fleet.scheduler.AgentScheduler` (bounded asyncio concurrency).
@@ -19,7 +19,7 @@ Why this is real and not a stub, and why it "matches single-process findings":
     serialized writer, with contention absorbed by the busy timeout rather than
     lost as "database is locked". Findings a worker verifies are written straight
     to the shared store, so when the coordinator re-snapshots after the batch it
-    sees every worker's findings — identical to the single-process path.
+    sees every worker's findings, identical to the single-process path.
 
   * **Same honesty gate.** A worker runs the exact same
     :class:`~heaven.ai.fleet.executor.FleetExecutor` a scan task would run in
@@ -103,7 +103,7 @@ def _live_runner(runner: Callable[..., Any]) -> Callable[..., Any]:
         live = getattr(module, name, None) if module is not None else None
         if callable(live):
             return live  # type: ignore[no-any-return]
-    except Exception as e:  # noqa: BLE001 — never let re-resolution break a run
+    except Exception as e:  # noqa: BLE001 - never let re-resolution break a run
         logger.debug("worker re-resolution fell back to the given reference: %s", e)
     return runner
 
@@ -115,7 +115,7 @@ class _ScanJob:
     An internal, typed builder only. It is NEVER pickled to a worker as-is: the
     scheduler serialises it to a plain ``dict`` (built-in types) at the process
     boundary, so no custom class identity is pickled. That keeps dispatch immune to
-    a module reload — if this module is purged from ``sys.modules`` and re-imported
+    a module reload, if this module is purged from ``sys.modules`` and re-imported
     (which some tests do), a stale ``_ScanJob`` class would otherwise fail to
     pickle. The task is carried as its field kwargs so the worker reconstructs an
     identical :class:`AgentTask` from its own fresh import."""
@@ -133,7 +133,7 @@ def _run_scan_job(job: dict[str, Any]) -> dict[str, Any]:
     ``job`` is a plain dict (built-in types only) so it pickles cleanly under the
     ``spawn`` start method regardless of module-reload state. Runs at module scope
     so it is importable and picklable. It rebuilds the config from the environment,
-    opens the shared engagement store, and runs the real executor — the same code
+    opens the shared engagement store, and runs the real executor, the same code
     path the in-process scheduler runs, so the findings are identical. Never raises
     across the process boundary: any failure is returned as an error dict the
     parent turns into a failed :class:`TaskOutcome`."""
@@ -153,15 +153,15 @@ def _run_scan_job(job: dict[str, Any]) -> dict[str, Any]:
         )
         task = AgentTask(**job["task_kwargs"])
         return asyncio.run(executor.execute(task))
-    except Exception as e:  # noqa: BLE001 — never let a worker crash the pool
+    except Exception as e:  # noqa: BLE001 - never let a worker crash the pool
         return {"__worker_error__": f"{type(e).__name__}: {e}"}
 
 
 def _probe_job(job: dict[str, Any]) -> dict[str, Any]:
     """Deterministic, offline worker used to validate the cross-process plumbing.
 
-    It exercises the exact thing the distributed path relies on — a worker process
-    opening the SHARED engagement store and writing a finding to it — without the
+    It exercises the exact thing the distributed path relies on, a worker process
+    opening the SHARED engagement store and writing a finding to it, without the
     non-determinism of a live network scan (that path is covered by the live
     benchmark). The scheduler's ``job_runner`` seam swaps this in for tests; the
     default runner is always :func:`_run_scan_job`. ``job`` is a plain dict, so it
@@ -296,7 +296,7 @@ class DistributedScheduler:
 
         # Any task whose worker died or failed to return is RETRIED in-process, so
         # a flaky/killed worker (resource pressure, a transient spawn failure)
-        # never silently drops a scan — the distributed path is as reliable as the
+        # never silently drops a scan, the distributed path is as reliable as the
         # single-process one, just faster when the workers are healthy.
         retry_tasks: list[AgentTask] = []
         for (t, _f), res in zip(futures, results):

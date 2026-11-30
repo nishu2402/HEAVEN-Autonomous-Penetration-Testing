@@ -188,7 +188,7 @@ def test_form_login_seeds_extra_cookie_onto_session():
 
 def test_form_login_seeded_cookie_reaches_scanners():
     # The seeded cookie must be attached to every scanner request, not just the
-    # login jar — that is what aiohttp_session_kwargs() feeds the scan.
+    # login jar, that is what aiohttp_session_kwargs() feeds the scan.
     with _Server() as base:
         spec = A.parse_auth_string(
             "url=/login,user=admin,pass=pw,cookies=security=low")

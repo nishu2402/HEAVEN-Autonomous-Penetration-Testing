@@ -1,18 +1,18 @@
 """
-HEAVEN — IDOR (Insecure Direct Object Reference) Scanner
-Detects broken object-level authorization — one of the most common and highest-
+HEAVEN: IDOR (Insecure Direct Object Reference) Scanner
+Detects broken object-level authorization, one of the most common and highest-
 severity web vulnerabilities (OWASP API Security Top 10: API1).
 
 Techniques used
 ───────────────
-1. ID enumeration  — increment/decrement numeric IDs found in URL path segments
+1. ID enumeration, increment/decrement numeric IDs found in URL path segments
    and GET/POST parameters; compare authenticated vs unauthenticated responses.
-2. UUID guessing   — replace UUID segments with all-zero UUIDs and known guessable
+2. UUID guessing, replace UUID segments with all-zero UUIDs and known guessable
    values.
-3. Type coercion   — try string IDs as integers and vice-versa.
-4. Horizontal privilege escalation — if two session tokens are supplied, swap
+3. Type coercion, try string IDs as integers and vice-versa.
+4. Horizontal privilege escalation, if two session tokens are supplied, swap
    object ownership checks.
-5. Mass assignment — POST extra fields (admin, role, user_id, is_admin) and check
+5. Mass assignment, POST extra fields (admin, role, user_id, is_admin) and check
    if they are reflected back.
 """
 
@@ -121,7 +121,7 @@ _SENSITIVE_MARKERS: list[re.Pattern] = [
 
 def _sensitive_markers(body: str, *, limit: int = 8,
                        strong_only: bool = False) -> list[str]:
-    """Return distinct snippets of any sensitive-data markers in a response body —
+    """Return distinct snippets of any sensitive-data markers in a response body,
     the signal that an altered-ID response actually exposed a record's private
     data rather than merely returning a different (possibly public) object.
 
@@ -164,7 +164,7 @@ def _idor_verdict(orig_status: int, orig_body: str,
         return None
     # Only sensitive values that appear in the ALTERED-id response but NOT in the
     # attacker's own (original) response signal a cross-record leak. Markers common
-    # to both responses — a site-wide footer email, a contact phone number — are
+    # to both responses, a site-wide footer email, a contact phone number, are
     # page furniture present on every object and would otherwise flag ordinary
     # public enumeration (e.g. /product/1 → /product/2) as a false IDOR.
     orig_markers = set(_sensitive_markers(orig_body))
@@ -181,7 +181,7 @@ def _idor_verdict(orig_status: int, orig_body: str,
 
 def _field_value_bound(body: str, field: str, value: str) -> bool:
     """True when an injected mass-assignment field appears *bound to its value* in
-    the response (JSON key/value or form echo) — not merely the field name showing
+    the response (JSON key/value or form echo), not merely the field name showing
     up as incidental page text (e.g. the word "admin" in a nav menu), which was a
     false-positive source."""
     if not body:
@@ -263,7 +263,7 @@ class IDORScanner:
             **(alt_auth_headers or {}),
         } if alt_auth_headers else None
         # Whether a *real* auth token backs base_headers. The unauth-access check
-        # is only meaningful when we actually have auth to strip — otherwise
+        # is only meaningful when we actually have auth to strip, otherwise
         # "authed" and "unauthed" requests are identical and it fires on every
         # id'd URL (a critical-severity false positive in the default scan).
         self._has_auth = bool(auth_headers)
@@ -275,7 +275,7 @@ class IDORScanner:
         """Acquire a concurrency slot and apply the stealth inter-request delay.
 
         Sleeping *inside* the semaphore holds the slot, which rate-limits the
-        scanner as a whole — the intended, genuine effect of a higher stealth
+        scanner as a whole, the intended, genuine effect of a higher stealth
         level. At the default (delay=0) it is exactly equivalent to the bare
         semaphore, so aggressive/normal keep full speed.
         """
@@ -439,7 +439,7 @@ class IDORScanner:
     async def _test_horizontal_privesc(self, session, url: str) -> None:
         """
         If two auth tokens are provided, request resource with alt token and
-        compare — if user B can read user A's resource, that is IDOR.
+        compare, if user B can read user A's resource, that is IDOR.
         """
         if not self._alt_headers:
             return
@@ -464,7 +464,7 @@ class IDORScanner:
                 and not _body_differs(body_a, body_b)):
             return
 
-        # Both authenticated users see the same object — but that is only IDOR if
+        # Both authenticated users see the same object, but that is only IDOR if
         # the resource is genuinely access-controlled. Confirm an UNAUTHENTICATED
         # request is denied (or served different content) first: if an anonymous
         # client gets the same body, the resource is public/shared (a catalog item,
@@ -525,9 +525,9 @@ class IDORScanner:
 
         Beyond the same-URL swap heuristic: user A owns object X (the URL's own
         id); we walk to a neighbouring id Y that user B can read. We then prove
-        the authorization boundary is broken in BOTH directions — A reads Y with
+        the authorization boundary is broken in BOTH directions, A reads Y with
         exactly B's authenticated view of it, and B reads X with exactly A's view
-        of it — while X and Y are genuinely distinct objects (their raw bodies are
+        of it, while X and Y are genuinely distinct objects (their raw bodies are
         not equal) and anonymous requests to both are denied. The reciprocal
         cross-read cannot be explained by shared authenticated content (that would
         make X and Y identical, excluded here) nor by one account simply owning
@@ -562,7 +562,7 @@ class IDORScanner:
             if status_by != 200 or not body_by:
                 continue
             # X and Y must be genuinely DIFFERENT objects (exact inequality, so a
-            # shared/cloned page — identical for both users — is excluded, while a
+            # shared/cloned page, identical for both users, is excluded, while a
             # templated per-user record that differs only in data still qualifies).
             if _n(body_ax) == _n(body_by):
                 continue
@@ -602,7 +602,7 @@ class IDORScanner:
                             f"user A read object {cand} with exactly user B's "
                             f"authenticated view, and user B read object {original} "
                             "with exactly user A's view (two distinct, access-"
-                            "controlled objects; anonymous access denied) — a "
+                            "controlled objects; anonymous access denied), a "
                             "confirmed object-level authorization break."),
                     },
                     remediation=(
@@ -639,7 +639,7 @@ class IDORScanner:
                 # A real mass-assignment tell is the injected field being *bound to
                 # its value* in the response (e.g. `"admin":"1"`), not the field
                 # name merely appearing as page text (the word "admin" is in most
-                # HTML) — that substring match was a false-positive source.
+                # HTML), that substring match was a false-positive source.
                 if _field_value_bound(body, extra_field, "1") and status in (200, 201):
                     self._add(
                         target=action,
@@ -665,7 +665,7 @@ class IDORScanner:
     # ── Unauthenticated access check ──────────────────────────────
 
     async def _test_unauth_access(self, session, url: str) -> None:
-        """Request a URL without auth — if a *protected* object still returns, flag it.
+        """Request a URL without auth, if a *protected* object still returns, flag it.
 
         Only meaningful when we actually hold an auth token to strip: without one,
         the "authed" and "unauthed" requests are identical, so every id'd 200 URL
@@ -786,7 +786,7 @@ async def scan_for_idor(
     time_budget: Optional[float] = None,
 ) -> dict:
     """Top-level function called from the orchestrator."""
-    # (concurrency, inter-request delay seconds) per stealth level — higher
+    # (concurrency, inter-request delay seconds) per stealth level, higher
     # stealth fans out less AND spaces probes out, matching the other scanners.
     level_map = {
         "aggressive": (40, 0.0),

@@ -1,4 +1,4 @@
-"""HEAVEN — `heaven knowledge` (cross-engagement memory inspector)."""
+"""HEAVEN: `heaven knowledge` (cross-engagement memory inspector)."""
 
 from __future__ import annotations
 

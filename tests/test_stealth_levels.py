@@ -5,7 +5,7 @@ The web launcher / CLI expose four stealth levels (paranoid / stealth / normal /
 aggressive). These tests prove the selection is NOT cosmetic: each level resolves
 a distinct evasion profile and every scanner that accepts ``stealth_level`` turns
 it into a real, observable behaviour change (concurrency + inter-request delay +
-evasion posture). They also lock in the ``profile_for`` footgun fix — the bare
+evasion posture). They also lock in the ``profile_for`` footgun fix, the bare
 ``EvasionProfile(stealth_level=…)`` constructor left all timing at 0, which used
 to make stealth a no-op in the crawler / adaptive-intel paths.
 """
@@ -43,7 +43,7 @@ def test_resolve_stealth_level(value, expected):
 
 
 def test_profile_for_returns_configured_copy():
-    """profile_for must return the fully-configured template — but a *copy*, so a
+    """profile_for must return the fully-configured template, but a *copy*, so a
     caller (e.g. the long-lived API server) can never corrupt the shared profile."""
     p = profile_for("paranoid")
     template = get_profile(StealthLevel.PARANOID)
@@ -216,7 +216,7 @@ async def test_adaptive_intel_header_posture(monkeypatch):
     await engine.profile_target(_Session(), "http://h/", stealth_level="aggressive")
     assert captured_ua["ua"] == USER_AGENTS[0]
 
-    # Paranoid: rotation is on — UA is drawn from the pool (still a valid entry).
+    # Paranoid: rotation is on, UA is drawn from the pool (still a valid entry).
     await engine.profile_target(_Session(), "http://h/", stealth_level="paranoid")
     assert captured_ua["ua"] in USER_AGENTS
 
@@ -303,7 +303,7 @@ async def test_fuzz_directories_threads_concurrency_and_delay(monkeypatch):
 
     class FakeFuzzer:
         def __init__(self, concurrency=30, request_delay=0.0, extensions=None,
-                     time_budget=None):
+                     time_budget=None, wordlist_path=None):
             captured["concurrency"] = concurrency
             captured["delay"] = request_delay
 

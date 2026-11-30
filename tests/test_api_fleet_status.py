@@ -2,7 +2,7 @@
 
 `GET /api/fleet/status` powers the Settings / Health panel's fleet card. It must
 report an honest picture (tier, whether the engine is enabled, and the exact mode
-set) and never 500 — the fleet runs at full strength with no brain, so 'AI
+set) and never 500, the fleet runs at full strength with no brain, so 'AI
 optional' is a normal state, not an error. Mirrors the auth-disabled TestClient
 fixture used by test_api_chat.py / test_api_watch.py.
 """
@@ -104,7 +104,7 @@ def test_fleet_run_invalid_mode(client):
 
 def test_fleet_run_is_read_only_and_streams(client, monkeypatch):
     """A launched run is detached, read-only, and reaches a terminal state with the
-    coordinator's summary — run_fleet is mocked so no scan touches the network."""
+    coordinator's summary, run_fleet is mocked so no scan touches the network."""
     import heaven.ai.fleet as fleet_mod
 
     captured = {}

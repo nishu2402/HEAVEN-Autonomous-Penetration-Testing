@@ -1,10 +1,10 @@
 """
-HEAVEN — Vulnerability Correlation & Combination Advisor.
+HEAVEN: Vulnerability Correlation & Combination Advisor.
 
 A real pentester rarely reports findings in isolation. The value is in
 recognising that two or three *individually* moderate issues, when combined,
 form a single materially worse problem. A local file read plus an unrestricted
-upload is not "two highs" — together they are remote code execution. This module
+upload is not "two highs", together they are remote code execution. This module
 is the piece that spots those combinations and says so, explicitly, then hands
 the operator the concrete, target-grounded steps to prove and exploit the chain.
 
@@ -35,13 +35,13 @@ operator submits), the engine:
     exploitation has already happened.
 
 Design notes:
-  * Deterministic and dependency-free — no LLM required. It reuses the existing
+  * Deterministic and dependency-free, no LLM required. It reuses the existing
     severity/CVSS/confirmation helpers so its output is consistent with the rest
     of the platform (``heaven.utils.cvss``).
   * The playbook and prerequisites are *templated* against each matched
     finding's evidence: a ``{s0.url}`` / ``{s1.param}`` token is replaced with
     the real value pulled from the finding when known, or a clearly-marked
-    ``<placeholder>`` when the scan did not capture it — so a step is always
+    ``<placeholder>`` when the scan did not capture it, so a step is always
     honest about what is known versus what the operator must still supply.
   * This is distinct from ``heaven.vulnscan.attack_chain`` (which builds
     recon → impact *paths*) and ``heaven.ai.attack_chain_planner`` (which orders
@@ -205,7 +205,7 @@ def _attack_vector(finding: dict) -> str:
 def _is_local_only(finding: dict) -> bool:
     """True only when the finding's CVSS attack vector is Local or Physical.
     An unknown vector returns False, so a finding is never suppressed on missing
-    data — the guard removes false pairings, it does not invent absences."""
+    data, the guard removes false pairings, it does not invent absences."""
     return _attack_vector(finding) in ("L", "P")
 
 
@@ -1117,7 +1117,7 @@ _RULE_GRANTS: dict[str, frozenset[str]] = {
 }
 # Only the genuine reuse/pivot steps consume a prior capability. Everything else
 # has an empty ``needs`` and is therefore never attached behind another step
-# unless it is one of these three — which is exactly what keeps paths honest.
+# unless it is one of these three, which is exactly what keeps paths honest.
 _RULE_NEEDS: dict[str, frozenset[str]] = {
     "secret_reuse_lateral": frozenset({"credentials", "foothold", "internal_reach"}),
     "defaultcreds_exposed_service": frozenset({"credentials", "internal_reach"}),
@@ -1510,7 +1510,7 @@ class CorrelationEngine:
         Excluded before matching: suppressed or false-positive findings (a
         combination must never be built from a rejected finding), and
         info/none-severity findings (an informational observation is not a
-        weakness, so it must not become a chain component — this also stops a
+        weakness, so it must not become a chain component, this also stops a
         posture check that is actually *fine*, reported at info, from filling a
         slot, e.g. a healthy SPF/DMARC record).
         """

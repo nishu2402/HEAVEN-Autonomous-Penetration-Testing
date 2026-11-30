@@ -1,7 +1,7 @@
-"""HEAVEN — NTLM authentication-coercion surface detection (read-only).
+"""HEAVEN: NTLM authentication-coercion surface detection (read-only).
 
 Coercion attacks (PetitPotam / MS-EFSR, PrinterBug / MS-RPRN, DFSCoerce /
-MS-DFSNM) force a Windows host — often a Domain Controller — to authenticate to an
+MS-DFSNM) force a Windows host, often a Domain Controller, to authenticate to an
 attacker-chosen machine over SMB/RPC. Relayed to LDAP or to an AD CS web-enrolment
 endpoint (ESC8), that machine authentication becomes full domain compromise.
 HEAVEN already flags the two ends of that chain (SMB signing not required =
@@ -13,7 +13,7 @@ there. A successful DCE/RPC bind proves the interface is exposed and the coercio
 call would be reachable. It never sends the coercion RPC itself
 (``RpcRemoteFindFirstPrinterChangeNotification`` / ``EfsRpcOpenFileRaw`` /
 ``NetrDfsAddStdRoot``), so no authentication is ever coerced and nothing is
-relayed — the detection is entirely non-destructive.
+relayed, the detection is entirely non-destructive.
 
 Binding these pipes requires an SMB session. A null/anonymous session is tried
 first (it still succeeds against legacy hosts); domain credentials, when supplied,

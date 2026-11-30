@@ -30,8 +30,8 @@ def test_scope_guard_contains_never_expands():
     assert g.allows("scanme.nmap.org")     # the seed itself
     assert g.allows("10.0.0.7")            # a host inside the scoped CIDR
     assert g.allows("host.corp.example")   # a subdomain of the scoped domain
-    assert not g.allows("nmap.org")        # the seed's parent domain — never
-    assert not g.allows("evil.com")        # unrelated infrastructure — never
+    assert not g.allows("nmap.org")        # the seed's parent domain, never
+    assert not g.allows("evil.com")        # unrelated infrastructure, never
 
 
 # ── the mode-sync guarantee ──────────────────────────────────────────────────
@@ -115,7 +115,7 @@ async def test_lead_skips_target_already_scanned_in_its_mode():
 
 async def test_lead_fans_out_to_discovered_host_in_scope():
     # A finding surfaced a NEW host that falls inside a seeded CIDR → the lead
-    # deepens onto it. This is how a run grows past its seeds — but only within
+    # deepens onto it. This is how a run grows past its seeds, but only within
     # the scope the operator authorised.
     findings = [{"id": "1", "target": "10.9.9.9", "severity": "high", "confidence": 0.9}]
     st = FleetState(findings=findings, seed_targets={"ips": ["10.9.9.0/24"]},
@@ -127,7 +127,7 @@ async def test_lead_fans_out_to_discovered_host_in_scope():
 async def test_lead_skips_discovered_host_out_of_scope():
     # A finding on the seed surfaced an UNRELATED host (a redirect target, a cert
     # SAN, the parent domain). It is NOT in authorised scope, so the fleet never
-    # auto-scans it — the seed itself is still covered.
+    # auto-scans it, the seed itself is still covered.
     findings = [{"id": "1", "target": "nmap.org", "severity": "high", "confidence": 0.9}]
     st = FleetState(findings=findings, seed_targets={"ips": ["scanme.nmap.org"]},
                     active_mode="network")

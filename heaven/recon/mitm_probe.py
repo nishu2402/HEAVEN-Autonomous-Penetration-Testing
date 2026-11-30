@@ -1,29 +1,29 @@
 """
-HEAVEN — Sniffing / internal Man-in-the-Middle susceptibility probe.
+HEAVEN: Sniffing / internal Man-in-the-Middle susceptibility probe.
 
 This answers the CEH/CPENT "Sniffing" domain for an **internal** engagement: it
 finds the broadcast/multicast name-resolution services that let an on-segment
 attacker (Responder / Inveigh / mitm6) poison name lookups, capture NetNTLM
 hashes and relay authentication. Each check is a single, benign, standard
-name-resolution query — nothing is poisoned, nothing is relayed.
+name-resolution query, nothing is poisoned, nothing is relayed.
 
 Checks (all read-only, one query each):
 
-* **NBT-NS (UDP 137)** — a NetBIOS node-status (NBSTAT) query. A reply proves the
+* **NBT-NS (UDP 137)**, a NetBIOS node-status (NBSTAT) query. A reply proves the
   host participates in NetBIOS name resolution and discloses its name table; an
   attacker on the segment can spoof NBT-NS responses to coerce authentication.
-* **LLMNR (UDP 5355)** — a Link-Local Multicast Name Resolution query for the
+* **LLMNR (UDP 5355)**, a Link-Local Multicast Name Resolution query for the
   host's own name (learned from NBT-NS). A reply proves LLMNR is enabled, so an
   attacker can race-answer LLMNR queries and capture credentials.
-* **mDNS (UDP 5353)** — a multicast-DNS service-enumeration query. A reply proves
+* **mDNS (UDP 5353)**, a multicast-DNS service-enumeration query. A reply proves
   mDNS/Bonjour/Avahi is reachable, disclosing services and enabling mDNS
   spoofing.
-* **mitm6 (IPv6)** — if recon shows the host is dual-stack (has an IPv6 address),
+* **mitm6 (IPv6)**, if recon shows the host is dual-stack (has an IPv6 address),
   the segment is typically susceptible to the mitm6 attack (rogue DHCPv6 +
   IPv6 DNS takeover) unless RA-Guard / DHCPv6-Guard is deployed.
 
-The findings are *susceptibility* observations — "this host/segment enables a
-name-poisoning MITM primitive" — with the query/response as proof.
+The findings are *susceptibility* observations, "this host/segment enables a
+name-poisoning MITM primitive", with the query/response as proof.
 
 Cross-platform: Linux, macOS, Windows. Runs from an in-scope network position
 (the normal footing for an internal test).
@@ -388,7 +388,7 @@ async def scan_mitm_targets(
     For each in-scope host: one NBT-NS node-status query, one LLMNR query (for the
     name NBT-NS disclosed), one mDNS query, plus a mitm6 flag when recon shows the
     host is dual-stack. Returns ``{"findings": [...]}``. All probes are single
-    benign name-resolution queries — nothing is poisoned or relayed.
+    benign name-resolution queries, nothing is poisoned or relayed.
     """
     net_data = net_data or {}
     findings: list[dict] = []
@@ -399,22 +399,22 @@ async def scan_mitm_targets(
     host_v6 = host_v6[:max_hosts]
 
     async def _scan_host(ip: str, ipv6: str) -> None:
-        # NBT-NS first — it both flags susceptibility and hands us the hostname.
+        # NBT-NS first, it both flags susceptibility and hands us the hostname.
         names = await _probe_nbtns(ip)
         host_name = ""
         if names is not None and names:
             findings.append(_nbtns_finding(ip, names))
             host_name = _host_name_from_nbt(names)
 
-        # LLMNR — needs a name to confirm the responder is enabled.
+        # LLMNR, needs a name to confirm the responder is enabled.
         if host_name and await _probe_llmnr(ip, host_name):
             findings.append(_llmnr_finding(ip, host_name))
 
-        # mDNS — independent multicast responder.
+        # mDNS, independent multicast responder.
         if await _probe_mdns(ip):
             findings.append(_mdns_finding(ip))
 
-        # mitm6 — a posture flag from recon (dual-stack), not an active probe.
+        # mitm6, a posture flag from recon (dual-stack), not an active probe.
         if ipv6:
             findings.append(_mitm6_finding(ip, ipv6))
 

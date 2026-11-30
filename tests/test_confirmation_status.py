@@ -3,7 +3,7 @@
 A professional pentest separates what was *proven present* (Confirmed) from what
 is only *inferred* from a service version banner (Potential). Unauthenticated,
 version-based CVE matches must be labelled Potential and must NOT inflate the
-Overall Risk headline — yet must still appear in full. See
+Overall Risk headline, yet must still appear in full. See
 ``heaven.utils.cvss.confirmation_status`` and the report generators.
 """
 from __future__ import annotations
@@ -64,7 +64,7 @@ def test_confirmation_status_classification(finding, expected):
 
 def test_version_confirmed_is_not_active_validation():
     """A live-feed ``version_confirmed`` flag means a version fell in a CVE's
-    affected range — it must NOT be treated as active validation (still Potential)."""
+    affected range, it must NOT be treated as active validation (still Potential)."""
     f = {"vuln_type": "vulnerable_service", "cve": "CVE-9", "severity": "high",
          "source": "live:circl", "version_confirmed": True}
     assert confirmation_status(f) == "Potential"

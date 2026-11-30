@@ -1,7 +1,7 @@
 """Tests for HEAVEN's dependency / Software-Composition-Analysis layer.
 
 Covers the CVSS v3.1 calculator, every manifest parser, the OSV finding shape,
-CVE de-duplication, and a codebase walk — all offline (a fake OSV client stands
+CVE de-duplication, and a codebase walk, all offline (a fake OSV client stands
 in for the network so the contract is fast and deterministic).
 """
 from __future__ import annotations
@@ -47,7 +47,7 @@ def test_cvss_v4_reference_scores(vector, expected):
 
 
 def test_osv_parse_v4_vector_scores_real_not_flat_label():
-    """A CVSS v4.0 advisory must score its real base — not the flat label constant.
+    """A CVSS v4.0 advisory must score its real base, not the flat label constant.
 
     This is the react-router bug: the v3.1-only calculator couldn't parse the
     v4.0 vector, so every such 'high' advisory fell back to score_from_label →
@@ -79,7 +79,7 @@ def test_objective_base_score_precedence_and_per_class():
     sqli = objective_base_score({"vuln_type": "sql_injection"})
     xss = objective_base_score({"vuln_type": "reflected_xss"})
     assert sqli > 0 and xss > 0 and sqli != xss
-    # An unknown class with no vector yields 0.0 — never a fabricated constant.
+    # An unknown class with no vector yields 0.0, never a fabricated constant.
     assert objective_base_score({"vuln_type": "nonexistent_zzz_type"}) == 0.0
 
 
@@ -101,7 +101,7 @@ def test_ml_predicted_cvss_spreads_within_a_severity_band():
     This asserts on the *model's* output, so it needs the trained NVD regressor
     (data/models/NVD_model.pkl, ~50 MB). That file is intentionally gitignored and
     fetched with `heaven download-model`, so a fresh checkout and CI don't have it
-    — there ``predict_cvss_score`` returns a constant fallback by design, and
+    there ``predict_cvss_score`` returns a constant fallback by design, and
     asserting a spread would be asserting model behaviour that legitimately can't
     exist. Skip in that case. The class-vector spread that actually fixed the bug
     is guarded model-free by ``test_ml_features_vary_by_class_not_flat_per_severity``
@@ -162,7 +162,7 @@ def test_parse_package_lock_v3_and_v1():
 def test_parse_extract_zip_lockfile_extracts_npm_package():
     """A target's package-lock.json pinning the vulnerable extract-zip@2.0.1
     (CVE-2026-56876, symlink path traversal) must be extracted as an npm package
-    so the OSV query can flag it. This is the SCA half of Ask 1 — HEAVEN doesn't
+    so the OSV query can flag it. This is the SCA half of Ask 1, HEAVEN doesn't
     ship extract-zip, but it must *detect* it on a target."""
     lock = ('{"lockfileVersion":3,"packages":{"":{"name":"target-app"},'
             '"node_modules/extract-zip":{"version":"2.0.1"},'
@@ -371,7 +371,7 @@ def test_kb_class_vector_agrees_with_typical_cvss():
 
     The detail view shows the class base score (``typical_cvss``, via
     ``objective_base_score``) *beside* the class CVSS vector. When the two drift
-    the finding self-contradicts — the exact bug behind a dependency finding that
+    the finding self-contradicts, the exact bug behind a dependency finding that
     rendered "CVSS base 5.9" next to a 9.8 ``.../C:H/I:H/A:H`` vector. Lock the
     pair so a future taxonomy edit can't reintroduce the split.
     """
@@ -395,7 +395,7 @@ def test_kb_class_vector_agrees_with_typical_cvss():
 async def test_osv_refetches_severityless_cached_record(tmp_path):
     """A record cached in its advisory's first hours (no CVSS, no label) must be
     refreshed on re-scan so the finding gets the real CVSS/CWE that GitHub/NVD
-    add post-publication — instead of permanently pinning the generic class
+    add post-publication, instead of permanently pinning the generic class
     fallback (a Critical-shaped vector for what may be a medium DoS)."""
     from heaven.vulnscan.osv_client import OSVClient
     client = OSVClient(cache_dir=tmp_path)
@@ -426,7 +426,7 @@ async def test_osv_refetches_severityless_cached_record(tmp_path):
 @pytest.mark.asyncio
 async def test_osv_keeps_incomplete_cache_when_offline(tmp_path):
     """Offline, refreshing a severity-less cached record must fall back to the
-    cached copy — never drop the advisory (and its finding) entirely."""
+    cached copy, never drop the advisory (and its finding) entirely."""
     from heaven.vulnscan.osv_client import OSVClient
     client = OSVClient(cache_dir=tmp_path)
     stale = {"id": "GHSA-y", "aliases": ["CVE-2026-2"]}

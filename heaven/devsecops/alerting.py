@@ -1,17 +1,17 @@
 """
-HEAVEN — Alerting
+HEAVEN: Alerting
 Two layers of notifications:
 
-  1. WebhookAlerter — human-readable summaries to Slack / Discord / Teams.
+  1. WebhookAlerter, human-readable summaries to Slack / Discord / Teams.
      Existing behaviour. Triggered when a scan ends with critical findings.
 
-  2. SIEMNotifier — machine-readable events to Splunk HEC and Elastic.
+  2. SIEMNotifier, machine-readable events to Splunk HEC and Elastic.
      New. Blue-team coordination: pre-scan "we're starting" so SOC
      ignores the alerts, post-scan "we're done" so SOC re-enables
      monitoring, and per-critical-finding events for live triage.
 
 The SIEM layer is config-driven via env vars and silently no-ops when
-the target SIEM is not configured — so HEAVEN's existing behaviour
+the target SIEM is not configured, so HEAVEN's existing behaviour
 doesn't change unless the operator opts in.
 """
 
@@ -70,7 +70,7 @@ class WebhookAlerter:
             return False
 
     async def send_alert_async(self, summary_data: dict[str, Any]) -> bool:
-        """Async version — use inside async code."""
+        """Async version, use inside async code."""
         if not self.webhook_url:
             logger.debug("No WEBHOOK_URL configured, skipping alert.")
             return False
@@ -96,7 +96,7 @@ class WebhookAlerter:
 
         Unlike ``send_alert_async`` (which is a scan-complete alert that
         deliberately stays silent unless there are critical/high findings),
-        watch mode alerts on *change* — a new medium finding, a regressed low,
+        watch mode alerts on *change*, a new medium finding, a regressed low,
         or an operator-requested heartbeat are all worth a ping. So this method
         ALWAYS posts when a webhook is configured, and the message describes
         what changed (new / regressed / resolved) rather than a generic
@@ -312,7 +312,7 @@ class SIEMNotifier:
             results[name] = bool(outcome) and not isinstance(outcome, Exception)
         return results
 
-    # ── Convenience event helpers — encode the canonical schema ─────────
+    # ── Convenience event helpers, encode the canonical schema ─────────
 
     async def scan_start(self, scan_id: str, mode: str, targets: dict[str, Any],
                          operator: str = "", note: str = "") -> dict[str, bool]:
@@ -345,7 +345,7 @@ class SIEMNotifier:
 
 
 # ═══════════════════════════════════════════
-# TICKETING — Jira + Linear
+# TICKETING, Jira + Linear
 # Configured by env vars; no-op when not set.
 #
 #   HEAVEN_JIRA_URL          https://yourorg.atlassian.net
@@ -393,7 +393,7 @@ class JiraAlerter:
             return {"ok": False, "error": "aiohttp not installed"}
 
         # Severity → Jira priority. Jira ships with these names by default;
-        # customised projects may have different priority IDs — the API
+        # customised projects may have different priority IDs, the API
         # accepts name lookups too.
         sev = (finding.get("severity") or "medium").lower()
         priority = {"critical": "Highest", "high": "High",
@@ -401,7 +401,7 @@ class JiraAlerter:
                     "info": "Lowest"}.get(sev, "Medium")
 
         summary = f"[HEAVEN/{sev}] {finding.get('vuln_type', 'finding')} on {finding.get('target','?')}"
-        # Body is Atlassian Document Format (ADF) for v3 issue.create — but
+        # Body is Atlassian Document Format (ADF) for v3 issue.create, but
         # v3 also accepts plain text via the `description` shortcut when the
         # field is configured to plain. We use a robust ADF v1 doc.
         description_text = (

@@ -1,5 +1,5 @@
 """
-HEAVEN — Cross-Platform Compatibility Layer
+HEAVEN: Cross-Platform Compatibility Layer
 Handles all OS-specific differences: event loops, paths, permissions, tools.
 Supported: Linux (all distros), macOS (Intel/Apple Silicon), Windows 10/11.
 """

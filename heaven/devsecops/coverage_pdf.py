@@ -1,4 +1,4 @@
-"""HEAVEN — shared PDF renderer for coverage / compliance matrices.
+"""HEAVEN: shared PDF renderer for coverage / compliance matrices.
 
 Both the methodology coverage report (:mod:`heaven.methodology`) and the
 compliance control-coverage report (:mod:`heaven.devsecops.compliance_frameworks`)
@@ -9,7 +9,7 @@ is one place to maintain the styling.
 
 Kept import-light: ``reportlab`` is imported lazily inside :func:`render_matrix_pdf`
 so importing this module never forces the dependency. Callers that want a graceful
-degradation should check ``reportlab`` themselves (the API already does) — this
+degradation should check ``reportlab`` themselves (the API already does), this
 function raises ``RuntimeError`` with an actionable message when it is missing.
 """
 
@@ -21,7 +21,7 @@ from typing import Optional
 
 @dataclass
 class MatrixSection:
-    """One table in the report — a category (methodology) or a control group."""
+    """One table in the report, a category (methodology) or a control group."""
     heading: str
     columns: list[str]
     rows: list[list[str]] = field(default_factory=list)

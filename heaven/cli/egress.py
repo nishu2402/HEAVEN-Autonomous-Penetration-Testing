@@ -1,8 +1,8 @@
-"""HEAVEN — `egress` command: route scanning traffic through TOR / VPN / WireGuard.
+"""HEAVEN: `egress` command: route scanning traffic through TOR / VPN / WireGuard.
 
 The dashboard and API stay local; only the outbound *scanning* traffic is pushed
 through the configured anonymity path. Legitimate OPSEC for an **authorized**
-engagement — every scan still requires explicit authorization.
+engagement, every scan still requires explicit authorization.
 
     heaven egress status      # show the configured mode + tool availability
     heaven egress confirm     # leak check: what IP does the target actually see?

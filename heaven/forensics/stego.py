@@ -1,13 +1,13 @@
-"""HEAVEN — image steganography detection.
+"""HEAVEN: image steganography detection.
 
 Reproduces the CEH steganography workflow (OpenStego/steghide-style hidden
 data) on an operator-supplied image:
 
 * **Trailing data** after the image's real end-of-file marker (the most common
-  "hide a zip after the JPEG" trick) — with embedded-file-signature ID.
-* **LSB payloads** — extracts the least-significant-bit plane and reports when
+  "hide a zip after the JPEG" trick), with embedded-file-signature ID.
+* **LSB payloads**, extracts the least-significant-bit plane and reports when
   it decodes to printable text or is anomalously structured.
-* **EXIF secrets** — comments / UserComment fields carrying data.
+* **EXIF secrets**, comments / UserComment fields carrying data.
 
 Pillow is used for pixel access; the trailing-data and EXIF checks are
 byte-level and work regardless.
@@ -202,7 +202,7 @@ def _jpeg_comments(data: bytes) -> list[str]:
         seg_len = struct.unpack_from(">H", data, i + 2)[0]
         if marker == 0xFE:                        # COM
             out.append(data[i + 4:i + 2 + seg_len].decode("latin1", "replace")[:200])
-        if marker == 0xDA:                        # start of scan — stop
+        if marker == 0xDA:                        # start of scan, stop
             break
         i += 2 + seg_len
     return [c for c in out if c.strip()]

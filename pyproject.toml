@@ -34,17 +34,17 @@ dependencies = [
     "aiofiles>=25.1.0",
     # Database
     "asyncpg>=0.32.0",
-    "sqlalchemy[asyncio]>=2.1.6",
+    "sqlalchemy[asyncio]>=2.1.9",
     # API server
-    "fastapi>=0.162.0",
+    "fastapi>=0.165.0",
     "starlette>=1.10.0",  # floor >= 1.3.1 patched 6 advisories (fastapi allows older); pin tracks tested-latest
-    "uvicorn[standard]>=0.54.0",
-    "python-multipart>=0.0.32",  # streamed multipart uploads (offline-artifact analysis);
+    "uvicorn[standard]>=0.55.0",
+    "python-multipart>=0.0.34",  # streamed multipart uploads (offline-artifact analysis);
                                  # floor patched: DoS via deformed boundary / quadratic
                                  # querystring / unbounded headers / preamble + arbitrary
                                  # file write + parameter smuggling (CVE-2024-53981,
                                  # CVE-2026-24486/40347/42561/53537-40, OSV)
-    "websockets>=17.3",
+    "websockets>=17.4",
     "slowapi>=0.1.10",
     # ML / Data, the CVSS risk model is a scikit-learn ExtraTreesRegressor loaded
     # with joblib (heaven/ml/risk_model.py); numpy/pandas back feature engineering.
@@ -58,21 +58,21 @@ dependencies = [
                       # matrix leg). numpy 2.5.0+ requires >=3.12, so on 3.11 pip
                       # resolves 2.4.6, while on 3.12+ it still pulls the latest
                       # (2.5.4+). pandas / scipy / scikit-learn all accept numpy 2.4.x.
-    "pandas>=3.1.0",
+    "pandas>=3.1.2",
     "joblib>=1.6.0",
     # Web recon (crawler uses the stdlib html.parser, so no lxml).
     "beautifulsoup4>=4.15.0",
     # Utilities
-    "pydantic>=2.14.1",
-    "pydantic-settings>=2.16.1",  # floor >= 2.14.2 fixes GHSA-4xgf-cpjx-pc3j (pip-audit)
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",  # floor >= 2.14.2 fixes GHSA-4xgf-cpjx-pc3j (pip-audit)
     "rich>=15.0.0",
-    "click>=8.5.0",  # floor >= 8.3.3 patched PYSEC-2026-2132 (OSV)
+    "click>=8.5.1",  # floor >= 8.3.3 patched PYSEC-2026-2132 (OSV)
     "rich-click>=1.9.9",
     "python-dotenv>=1.2.4",  # floor >= 1.2.2 patched PYSEC-2026-2270 (OSV)
-    "tzdata>=2026.5",  # bundled IANA tz database so HEAVEN_REPORT_TZ (e.g.
+    "tzdata>=2026.6",  # bundled IANA tz database so HEAVEN_REPORT_TZ (e.g.
                        # Asia/Kolkata) resolves on any host, Windows ships no
                        # system zoneinfo, and minimal containers often omit it.
-    "httpx>=0.28.1",
+    "httpx>=0.29.0",
     # HTTP/2 framing + HPACK for the h2c request-smuggling detector
     # (heaven/vulnscan/h2c_smuggling.py confirms an access-control bypass by
     # sending a real HTTP/2 request through an h2c tunnel). Tiny, pure-Python,
@@ -103,22 +103,22 @@ dependencies = [
     "dnspython>=2.9.2",           # DNS enumeration (recon); floor patched: CVE-2026-114605 + CVE-2026-128089 (OSV)
     "scapy>=2.8.0",               # raw-packet probes (recon); floor patched (OSV)
     "jinja2>=3.1.6",              # HTML report templating (reports); floor patched: CVE-2026-* template advisories (OSV)
-    "reportlab>=5.1.0",           # PDF reports (reports)
+    "reportlab>=5.1.3",           # PDF reports (reports)
     "tabulate>=0.10.0",            # table rendering (reports/CLI)
     "impacket>=0.13.1",           # SMB/Kerberos lateral movement (lateral)
-    "asyncssh>=2.24.1",           # SSH credential testing (lateral); floor patched: SCP
+    "asyncssh>=2.24.2",           # SSH credential testing (lateral); floor patched: SCP
                                   # path-traversal arbitrary write + AuthorizedKeysFile %u
                                   # directory escape (CVE-2026-54590/54591, OSV)
     "ldap3>=2.9.1",               # LDAP/AD enumeration (lateral)
     "pywinrm>=0.5.0",             # WinRM credential validation (lateral)
     "docker>=7.2.0",              # container recon (deploy)
-    "kubernetes>=37.0.1",         # k8s recon (deploy)
+    "kubernetes>=37.0.3",         # k8s recon (deploy)
     "apscheduler>=3.11.3",        # scheduled scans (scheduling)
     "alembic>=1.20.1",            # DB migrations (scheduling)
-    "boto3>=1.43.119",              # AWS cloud recon (cloud-aws)
-    "google-genai>=2.33.0",        # default AI provider SDK (Gemini), AI works
+    "boto3>=1.44.16",              # AWS cloud recon (cloud-aws)
+    "google-genai>=3.6.1",        # default AI provider SDK (Gemini), AI works
                                   # as soon as a key is added; no extra install
-    "playwright>=1.64.1",         # headless-browser DAST: DOM/stored-XSS execution
+    "playwright>=1.65.2",         # headless-browser DAST: DOM/stored-XSS execution
                                   # proof + JS-rendered crawl. The pip wheel ships
                                   # the driver; the browser bundle is fetched with
                                   # `playwright install chromium` (scripts/install.sh
@@ -136,16 +136,16 @@ Changelog     = "https://github.com/nishu2402/HEAVEN-Autonomous-Penetration-Test
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=9.1.1",       # floor >= 9.0.3 patched (OSV)
-    "pytest-asyncio>=1.4.1",
+    "pytest>=9.2.0",       # floor >= 9.0.3 patched (OSV)
+    "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     # Property-based tests (tests/test_properties.py) import hypothesis at module
     # load, so it must be present for the suite to collect. It is a TEST tool, not
     # a runtime dependency, hence it lives here, not in the base install.
-    "hypothesis>=6.170.12",
+    "hypothesis>=6.170.27",
     "black>=26.10.1",      # floor patched: CVE-2026-114134 (OSV)
-    "ruff>=0.17.3",
-    "mypy>=2.4.0",
+    "ruff>=0.17.6",
+    "mypy>=2.4.1",
     # Flask backs the native offline vulnerable-app test target
     # (tests/benchmarks/native/vuln_app.py). Without it the native detector and
     # benchmark tests skip at collection, which both hides them from CI and made
@@ -156,7 +156,7 @@ dev = [
     # (GenerateContentConfig/ThinkingConfig) to assert the dispatch path. Without
     # it those tests error at collection (ModuleNotFoundError: google) and the
     # collected count drifts between CI and local, same rationale as flask above.
-    "google-genai>=2.33.0",
+    "google-genai>=3.6.1",
     # pypdf backs the PDF-report regression test (tests/test_integrations.py),
     # which reads the generated PDF back to assert its sections are present.
     # TEST-ONLY: no runtime code imports pypdf (reportlab does the writing), so it
@@ -167,7 +167,7 @@ dev = [
     # later parser-DoS batch CVE-2026-113786/789/790/791/792/793/794/795 +
     # CVE-2026-115572/580/585 (fixed thru 6.21.2) and the later parser-DoS batch
     # CVE-2026-119203/119204/119205 (fixed 6.21.4) (OSV).
-    "pypdf>=6.21.4",
+    "pypdf>=7.2.0",
 ]
 # Heavyweight cloud-provider SDKs (opt-in). Each extra carries both the resource
 # SDKs (compute/storage recon) and the identity/IAM SDKs the authenticated
@@ -176,7 +176,7 @@ dev = [
 cloud-gcp = [
     "google-cloud-compute>=1.56.0", "google-cloud-storage>=3.17.1",
     "google-api-python-client>=2.201.0",  # getIamPolicy (authenticated IAM audit)
-    "google-auth>=2.62.0",                 # Application Default Credentials
+    "google-auth>=2.63.1",                 # Application Default Credentials
 ]
 cloud-azure = [
     "azure-mgmt-compute>=39.0.0", "azure-mgmt-storage>=25.3.0",
@@ -189,10 +189,10 @@ cloud-azure = [
 # install, so the AI layer works as soon as a key is added. anthropic / openai
 # are alternate providers, install one if you prefer Claude or GPT.
 #   pip install -e ".[anthropic]"  /  ".[openai]"  /  ".[llm]" (all three)
-gemini = ["google-genai>=2.33.0"]        # alias, already in base
+gemini = ["google-genai>=3.6.1"]        # alias, already in base
 anthropic = ["anthropic>=2.3.0"]
 openai = ["openai>=3.40.0"]
-llm = ["google-genai>=2.33.0", "anthropic>=2.3.0", "openai>=3.40.0"]
+llm = ["google-genai>=3.6.1", "anthropic>=2.3.0", "openai>=3.40.0"]
 
 # Feature extras, kept as BACKWARD-COMPATIBLE ALIASES. As of v1.0 every runtime
 # capability ships in the base install (full power by default), so these are now
@@ -200,25 +200,25 @@ llm = ["google-genai>=2.33.0", "anthropic>=2.3.0", "openai>=3.40.0"]
 # still resolves for anyone with it in their scripts. The only genuine opt-ins
 # left are dev tooling, the alternate LLM providers, and the heavy GCP/Azure SDKs.
 recon = ["dnspython>=2.9.2", "scapy>=2.8.0"]
-reports = ["jinja2>=3.1.6", "reportlab>=5.1.0", "tabulate>=0.10.0"]
-lateral = ["impacket>=0.13.1", "asyncssh>=2.24.1", "ldap3>=2.9.1", "pywinrm>=0.5.0"]
+reports = ["jinja2>=3.1.6", "reportlab>=5.1.3", "tabulate>=0.10.0"]
+lateral = ["impacket>=0.13.1", "asyncssh>=2.24.2", "ldap3>=2.9.1", "pywinrm>=0.5.0"]
 # MITRE ATT&CK mapping ships a bundled dataset and talks TAXII over plain HTTP,
 # so it needs no extra pip packages, hence there is no `mitre` extra.
-deploy = ["docker>=7.2.0", "kubernetes>=37.0.1"]
+deploy = ["docker>=7.2.0", "kubernetes>=37.0.3"]
 scheduling = ["apscheduler>=3.11.3", "alembic>=1.20.1"]
-cloud-aws = ["boto3>=1.43.119"]
+cloud-aws = ["boto3>=1.44.16"]
 
 # Every feature extra except dev tooling and the heavy cloud-provider SDKs
 # (install [cloud-aws] / [cloud-gcp] / [cloud-azure] on their own),
 # `pip install -e ".[all]"`
 all = [
     "dnspython>=2.9.2", "scapy>=2.8.0",
-    "jinja2>=3.1.6", "reportlab>=5.1.0", "tabulate>=0.10.0",
-    "impacket>=0.13.1", "asyncssh>=2.24.1", "ldap3>=2.9.1", "pywinrm>=0.5.0",
-    "docker>=7.2.0", "kubernetes>=37.0.1",
+    "jinja2>=3.1.6", "reportlab>=5.1.3", "tabulate>=0.10.0",
+    "impacket>=0.13.1", "asyncssh>=2.24.2", "ldap3>=2.9.1", "pywinrm>=0.5.0",
+    "docker>=7.2.0", "kubernetes>=37.0.3",
     "apscheduler>=3.11.3", "alembic>=1.20.1",
-    "playwright>=1.64.1",
-    "google-genai>=2.33.0", "anthropic>=2.3.0", "openai>=3.40.0",
+    "playwright>=1.65.2",
+    "google-genai>=3.6.1", "anthropic>=2.3.0", "openai>=3.40.0",
 ]
 
 [project.scripts]
@@ -238,6 +238,11 @@ heaven = ["**/*.yml", "**/*.yaml", "**/*.sql", "vulnscan/wordlists/*.txt"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+# Pin the async-fixture event-loop scope explicitly. pytest-asyncio 1.5 warns at
+# startup when this is unset and announces "function" as its upcoming default; the
+# suite already uses only function-scoped async fixtures, so this records the
+# current behaviour and clears the DeprecationWarning without changing anything.
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 # Silence transitional deprecations that originate in third-party dependencies,
 # not in HEAVEN's own code. Python 3.14 pre-announces the removal of
@@ -266,6 +271,12 @@ filterwarnings = [
     # offline pcap analyzer uses scapy only for packet parsing, not FFDH.
     "ignore:Diffie-Hellman over finite fields:UserWarning",
     "ignore:Diffie-Hellman over finite fields:DeprecationWarning",
+    # aiohttp 3.14 deprecated `aiohttp.BasicAuth` ahead of its 4.0 removal.
+    # HEAVEN uses it in a few authenticated probes (the Tomcat Manager / HTTP
+    # Basic default-credential checks, cred_validator); migrating those to
+    # `encode_basic_auth` is a tracked follow-up. Filtered here so a test that
+    # exercises a real Basic-auth probe stays warning-clean meanwhile.
+    "ignore:BasicAuth is deprecated:DeprecationWarning",
 ]
 
 [tool.ruff]

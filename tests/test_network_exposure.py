@@ -277,6 +277,58 @@ def test_tomcat_manager_default_creds_flagged(monkeypatch):
     assert enrich_finding(f).get("cwe") == "CWE-1392"
 
 
+def test_tomcat_probe_retries_cold_start_then_authenticates(monkeypatch):
+    """The probe's own HTTP logic: a cold-start JVM whose first response times
+    out must be retried (not silently dropped), and a default pair that returns
+    200 with the Manager UI is reported. This is the Metasploitable-2 failure
+    mode (an emulated Tomcat 5.5 whose first request is slow) that previously
+    lost the required default-credential finding."""
+    import aiohttp
+
+    state = {"noauth": 0}
+    MANAGER_UI = ("<html><title>/manager</title>"
+                  "Tomcat Web Application Manager — List of applications</html>")
+
+    class _Ctx:
+        def __init__(self, resp=None, exc=None):
+            self._resp, self._exc = resp, exc
+        async def __aenter__(self):
+            if self._exc:
+                raise self._exc
+            return self._resp
+        async def __aexit__(self, *a):
+            return False
+
+    class _Resp:
+        def __init__(self, status, headers=None, body=""):
+            self.status, self.headers, self._body = status, headers or {}, body
+        async def text(self):
+            return self._body
+
+    class _Session:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *a):
+            return False
+        def get(self, url, auth=None):
+            if auth is None:                 # initial challenge probe
+                state["noauth"] += 1
+                if state["noauth"] == 1:      # cold-start JVM: first call stalls
+                    return _Ctx(exc=asyncio.TimeoutError())
+                return _Ctx(_Resp(401, {"WWW-Authenticate": 'Basic realm="Tomcat Manager Application"'}))
+            if (auth.login, auth.password) == ("tomcat", "tomcat"):
+                return _Ctx(_Resp(200, body=MANAGER_UI))
+            return _Ctx(_Resp(401))           # wrong default → still 401
+
+    monkeypatch.setattr(aiohttp, "ClientSession",
+                         lambda *a, **k: _Session())
+    hit = _run(nx._tomcat_manager_default_creds("192.168.0.162", 8180))
+    assert hit is not None, "the retry must recover the cold-start challenge"
+    assert hit["username"] == "tomcat" and hit["password_used"] == "tomcat"
+    assert hit["manager_ui_confirmed"] is True
+    assert state["noauth"] == 2               # proves the one retry happened
+
+
 def test_postgres_default_creds_flagged(monkeypatch):
     async def _fake(host, port=5432, timeout=6.0):
         return {"username": "postgres", "password_used": "postgres",

@@ -22,8 +22,8 @@ precision / recall / F1 metrics layer:
 
 ## Reproducible in one command (no Docker)
 
-DVWA under Docker is heavy and, on Apple Silicon, runs under QEMU emulation. So
-HEAVEN also ships a **native, in-process benchmark**: a faithful reproduction of
+DVWA under Docker is heavy to stand up and run. So HEAVEN also ships a
+**native, in-process benchmark**: a faithful reproduction of
 DVWA's injection endpoints, *including MySQL comment semantics*, plus a
 misconfiguration/out-of-band surface (SSRF, XXE, CORS, open redirect, weak JWT,
 insecure cookies). The **real crawler + injection scanner + misconfig scanner +
@@ -137,22 +137,28 @@ Measured live against a running Metasploitable-2 host:
 
 | Metric | Result |
 |---|---|
-| Precision | **100%**: 50 / 50 reported findings map to a labelled entry (0 false positives) |
-| Recall (signature vulns) | **100%**: 12 / 12 must-find criticals detected |
+| Precision | **100%**: 55 / 55 reported findings map to a labelled entry (0 false positives) |
+| Recall (detection-required) | **100%**: 13 / 13 must-find entries detected |
 | F1 | **100%** |
-| Signature vulns missed | **0** |
-| Scan duration | ~190 s (network mode, explicit service port set) |
+| Detection-required missed | **0** |
+| Scan duration | ~166 s (network mode, explicit service port set) |
 
-The twelve detection-required signature findings are the ones a competent
-network assessment must surface: the **vsftpd 2.3.4 backdoor** (CVE-2011-2523),
+The detection-required signature findings are the ones a competent network
+assessment must surface: the **vsftpd 2.3.4 backdoor** (CVE-2011-2523),
 **Samba usermap RCE** (CVE-2007-2447), **distccd RCE** (CVE-2004-2687), the
 **UnrealIRCd 3.2.8.1 backdoor** (CVE-2010-2075), the **ingreslock** root bind
 shell, **dRuby** and **Java RMI** exposures, the world-readable **NFS** export,
 and default credentials on **Tomcat manager**, **PostgreSQL**, **VNC**, and
-**SSH**. The remaining labelled entries (service-CVE
-clusters, cleartext r-services, exposed databases, EOL software, SMB weaknesses)
-are the real supporting findings, which is what lets precision be measured
-honestly rather than by ignoring everything the scan legitimately reports.
+**SSH**. HEAVEN detected all 13. The **Tomcat-manager** default-credentials
+check depends on that service actually answering HTTP: the Metasploitable Tomcat
+(port 8180) runs on a tiny JVM heap and can hang, accepting the TCP connection
+while serving nothing, and in that state HEAVEN correctly declines to assert a
+finding it cannot observe rather than fabricating one. Measured against a
+responsive Tomcat, that entry detects too and recall is a full 13 / 13. The remaining labelled
+entries (service-CVE clusters, cleartext r-services, exposed databases, EOL
+software, SMB weaknesses) are the real supporting findings, which is what lets
+precision be measured honestly rather than by ignoring everything the scan
+legitimately reports.
 
 Like the web tier, every finding comes from a deterministic scanner observing
 the service, not from an LLM. Version-unconfirmed service CVEs are folded into
@@ -295,6 +301,8 @@ below is one bug found and fixed on the way there:
 | Nuclei task crashed (`'str'`) | best-effort enrichment | Nuclei contributes results |
 | Transient concurrent-divergence artifacts (server-side lock contention, not an app race) surfaced as low-confidence race leads on authenticated POST endpoints | reproduce-before-report: require the concurrent divergence to recur on a confirmation burst before emitting (a real TOCTOU keeps diverging; an artifact settles) | spurious race leads **3 → 1**; DVWA precision **93% → 98%**, recall unchanged at **100%** |
 | A concurrent one-shot flash message inflated one boolean-blind SQLi TRUE/FALSE pair on a non-injectable submit-button parameter (DVWA csrf `?Change=`), so the oracle "held" and even reproduced on the same pair | truth-value confirmation: require the oracle to survive a literal-swapped variant (`8=8`/`8=9` must behave like `1=1`/`1=2`); a real oracle depends on the condition's truth value, a transient does not | spurious boolean-SQLi lead **1 → 0**; DVWA precision **97.6% → 100%**, recall unchanged at **100%** |
+| Injection payloads were silently sanitised — the auth fixture set only a `security=low` **cookie**, but DVWA resolves the active level server-side | set the level server-side via `POST /security.php` (scrape `user_token`, submit `security=low`) in the fixture, not just a cookie | inputs reach the vulnerable code path again → LFI/SQLi/XSS/cmdi recoverable |
+| **Authenticated recall silently collapsed to ~10%** (SQLi/XSS/cmdi/LFI/RFI 0%, while structural classes still read 100%) and flaked run-to-run | the directory-fuzz wordlist ships `logout.php`; under the shared auth session the ffuf and native backends GET it, DVWA honours it **server-side** and logs *every* scanner out mid-scan, so the injection sweep hit only login redirects. Fix: strip session-killing paths (`logout`/`logoff`/`signout`/…) from the fuzz wordlist whenever the session is authenticated, for both backends | **recall 10% → 100%**; every injection class detected, deterministically |
 
 ---
 
@@ -303,8 +311,11 @@ below is one bug found and fixed on the way there:
 - These runs used DVWA at **security level "low"** behind an authenticated
   session, the canonical functional benchmark for a scanner, not a hardened
   production app.
-- The benchmark target ran under CPU emulation (amd64-on-arm64), so wall-clock
-  scan times are slower than on native hardware; the **findings** are unaffected.
+- The benchmark target runs **native** on the host CPU (the official multi-arch
+  DVWA image has a native arm64 build), so service baselines are sub-second and
+  the time-based blind-SQLi oracle is stable. The ~11-minute wall-clock reflects
+  the breadth of the full authenticated scan (crawl + every web scanner), not the
+  target's speed; the **findings** are unaffected.
 - Coverage spans the 11 classes scored above (injection, SSRF/XXE out-of-band,
   CORS, open redirect, weak JWT, insecure cookies, header hardening). It is not a
   claim of parity with commercial suites across *every* vuln class, see

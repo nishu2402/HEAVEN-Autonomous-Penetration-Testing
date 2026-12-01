@@ -125,6 +125,47 @@ def test_benchmark_metrics_parser_and_washout():
     assert _parse_benchmark_metrics("# just a heading\n") is None
 
 
+def test_benchmark_loader_shows_only_current_version(tmp_path):
+    """The Scanner Benchmark surfaces only reports produced by the CURRENT HEAVEN
+    version, so the page can never advertise a previous version's numbers. An
+    older-version report is withheld; a current-version one is kept; a report with
+    no stamped version stays visible (it shows no version that could mislead)."""
+    from heaven import __version__ as cur
+    from heaven.api.server import (
+        _load_benchmark_report,
+        _parse_benchmark_scanner_version,
+    )
+
+    # The version parser reads both title shapes, and None when absent.
+    assert _parse_benchmark_scanner_version(
+        f"# Benchmark: HEAVEN v{cur} vs. x v1.0\n") == cur
+    assert _parse_benchmark_scanner_version(
+        "# Benchmark (aggregated): HEAVEN v4.1.0 vs. metasploitable-2\n") == "4.1.0"
+    assert _parse_benchmark_scanner_version("# just a heading\n") is None
+
+    body = ("\n| Precision (TP / TP+FP) | 100.0% |\n"
+            "| Recall (required GT only) | 100.0% |\n"
+            "| F1 | 100.0% |\n")
+
+    # A frozen previous-version live report is withheld.
+    old = tmp_path / "old.md"
+    old.write_text(f"# Benchmark (aggregated): HEAVEN v0.0.1 vs. dvwa\n{body}",
+                   encoding="utf-8")
+    assert _load_benchmark_report(old, "live-dvwa", "L", "dvwa") is None
+
+    # The current build's report is kept, with its metrics parsed.
+    fresh = tmp_path / "fresh.md"
+    fresh.write_text(f"# Benchmark: HEAVEN v{cur} vs. x v1.0\n{body}",
+                     encoding="utf-8")
+    tier = _load_benchmark_report(fresh, "native-controlled", "L", "x")
+    assert tier is not None and tier["metrics"]["precision"] == 1.0
+
+    # A report with no stamped version is left visible.
+    unversioned = tmp_path / "none.md"
+    unversioned.write_text(f"# Results\n{body}", encoding="utf-8")
+    assert _load_benchmark_report(unversioned, "native-controlled", "L", "x") is not None
+
+
 def test_benchmark_run_regenerates_and_returns_fresh(api_client, monkeypatch):
     """POST /api/benchmark/run re-runs BOTH native benchmark tiers (web + API) and
     returns their fresh numbers in the tiers array. Both native runners are mocked

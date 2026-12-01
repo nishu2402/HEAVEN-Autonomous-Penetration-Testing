@@ -527,7 +527,19 @@ class DirectoryFuzzer:
     def _effective_wordlist(self) -> list[str]:
         """The full path list to sweep at the entry depth, resolved + cached once."""
         if self._wordlist is None:
-            self._wordlist = load_wordlist(self._wordlist_path)
+            wl = list(load_wordlist(self._wordlist_path))
+            # While authenticated, strip logout / session-kill paths from the
+            # wordlist BEFORE either backend uses it. Both ffuf (an external
+            # binary) and the native engine read this one list; an unfiltered
+            # "logout.php" entry made ffuf GET /logout.php, which tears down the
+            # shared auth session server-side and silently collapsed
+            # authenticated recall for every other scanner (DVWA SQLi/XSS/cmdi
+            # → 0). The native per-URL guard cannot reach ffuf, so the filter
+            # lives here, at the one source both backends share.
+            if self._authed:
+                wl = [p for p in wl
+                      if not _session_destroying("http://h/" + p.lstrip("/"))]
+            self._wordlist = wl
         return self._wordlist
 
     # ── Wildcard detection ────────────────────────────────────────
@@ -924,6 +936,19 @@ class DirectoryFuzzer:
             if (self._time_budget and self._time_budget > 0) else None
         self._truncated = False
 
+        # Determine auth state ONCE, up front, BEFORE the ffuf backend runs.
+        # ffuf builds its target list from _effective_wordlist() (below), and
+        # when authenticated that list must already have logout/session-kill
+        # paths stripped — otherwise ffuf GETs /logout.php and tears down the
+        # shared auth session server-side, collapsing every other scanner's
+        # recall. The native backend recomputes this later; setting it here is
+        # what makes the wordlist filter apply to the ffuf backend too.
+        try:
+            from heaven.recon.auth_session import aiohttp_session_kwargs as _ask
+            self._authed = bool(_ask().get("cookies"))
+        except Exception:  # noqa: BLE001 - auth probe must never break a scan
+            self._authed = False
+
         # Try ffuf first (per target); fall back to the native async engine for
         # any target where ffuf could not run, a missing binary, an unsupported
         # flag, a non-zero exit or an unparseable output file (``_run_ffuf``
@@ -1007,7 +1032,11 @@ class DirectoryFuzzer:
             return
         need = [f for f in findings
                 if isinstance(f, dict) and f.get("target")
-                and not (f.get("evidence") or {}).get("response_body")]
+                and not (f.get("evidence") or {}).get("response_body")
+                # Never re-fetch a session-destroying URL under an auth session:
+                # it would log the whole scan out (defense in depth; the authed
+                # wordlist filter already keeps these out of findings).
+                and not (self._authed and _session_destroying(f["target"]))]
         if not need:
             return
         from heaven.recon.auth_session import aiohttp_session_kwargs

@@ -791,6 +791,19 @@ def _parse_benchmark_metrics(md: str) -> Optional[dict]:
     return {"precision": precision, "recall": recall, "f1": f1}
 
 
+def _parse_benchmark_scanner_version(md: str) -> Optional[str]:
+    """Pull the HEAVEN version stamped into a report's H1 title, if present.
+
+    Both report shapes stamp the scanner version into their first line:
+    ``# Benchmark: HEAVEN v4.5.0 vs. ...`` and
+    ``# Benchmark (aggregated): HEAVEN v4.5.0 vs. ...``. Returns the bare
+    version (``"4.5.0"``), or None when the title carries no version.
+    """
+    m = re.search(r"^#\s*Benchmark[^\n]*?\bHEAVEN\s+v([0-9]+(?:\.[0-9]+)*)",
+                  md, re.MULTILINE)
+    return m.group(1) if m else None
+
+
 # The benchmark tiers, in DISPLAY order. Each is (report filename, source slug,
 # human label, target slug). The two native tiers (web + api) are always-on and
 # regenerated on every test run / re-run; the two live tiers only exist once an
@@ -842,16 +855,26 @@ def _benchmark_tier_from_markdown(markdown: str, source: str) -> dict:
 
 def _load_benchmark_report(path: Path, source: str, label: str,
                            target: str) -> Optional[dict]:
-    """Read one benchmark report into a tier dict, or None if absent / a washout.
+    """Read one benchmark report into a tier dict, or None if it should not show.
 
-    A washout is a run where the target was unreachable, so precision AND recall
-    are both 0%, never surfaced as "the benchmark".
+    A report is withheld when it is absent, when it was produced by a HEAVEN
+    version other than the current one (so the page never advertises a previous
+    version's numbers), or when it is a washout (target unreachable, so precision
+    AND recall are both 0%). A report whose title carries no version is kept, as
+    it displays no version that could mislead.
     """
     from datetime import datetime, timezone
 
     if not path.exists():
         return None
     md = path.read_text(encoding="utf-8")
+    # Gate on the stamped scanner version: only the current build's reports show,
+    # so a frozen older-version live report is hidden until the lab regenerates
+    # it under the current build. Reports with no stamped version are left as-is.
+    from heaven import __version__ as _heaven_version
+    stamped = _parse_benchmark_scanner_version(md)
+    if stamped is not None and stamped != _heaven_version:
+        return None
     metrics = _parse_benchmark_metrics(md)
     if metrics and not metrics.get("precision") and not metrics.get("recall"):
         return None

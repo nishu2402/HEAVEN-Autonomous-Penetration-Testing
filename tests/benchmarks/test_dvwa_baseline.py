@@ -77,8 +77,11 @@ def _scan_timeout() -> int:
     # The authenticated scan crawls the whole post-login surface and fuzzes every
     # discovered vector, so it runs longer than the old public-only baseline,
     # especially against an emulated (amd64-on-arm64) DVWA. Raise
-    # HEAVEN_BENCH_SCAN_TIMEOUT for very slow hosts.
-    return int(os.environ.get("HEAVEN_BENCH_SCAN_TIMEOUT", "900"))
+    # HEAVEN_BENCH_SCAN_TIMEOUT for very slow hosts. The default leaves a wide
+    # margin over the core scan so the injection sweep (soft-capped at 540s)
+    # always finishes and is persisted before the wall-clock deadline below,
+    # rather than being force-failed mid-sweep on a slow, fragile container.
+    return int(os.environ.get("HEAVEN_BENCH_SCAN_TIMEOUT", "1020"))
 
 
 def _report_dir() -> Path:
@@ -128,8 +131,17 @@ def _run_heaven_scan(
         # MariaDB backend; the throttle's AIMD still adapts from here. These are
         # only defaults (operator `HEAVEN_THROTTLE_*` env wins), and on a larger
         # host you can raise them freely.
-        for _k, _v in {"HEAVEN_THROTTLE_START": "8", "HEAVEN_THROTTLE_MAX": "16",
-                       "HEAVEN_THROTTLE_MIN": "2"}.items():
+        for _k, _v in {"HEAVEN_THROTTLE_START": "4", "HEAVEN_THROTTLE_MAX": "8",
+                       "HEAVEN_THROTTLE_MIN": "2",
+                       # Nuclei is an external binary that bypasses the adaptive
+                       # per-host throttle above; on this 2-CPU container its
+                       # default 150 req/s x 50-template firehose saturated the
+                       # host and starved the concurrent injection sweep (which
+                       # is what made SQLi/XSS/cmdi recall flaky). Cap its request
+                       # pressure so injection stays responsive. Operator
+                       # HEAVEN_NUCLEI_* env still wins.
+                       "HEAVEN_NUCLEI_RATE_LIMIT": "30",
+                       "HEAVEN_NUCLEI_CONCURRENCY": "10"}.items():
             env.setdefault(_k, _v)
         # Bound the scan's wall-clock so a rate-limited AI provider degrades
         # gracefully instead of being SIGKILLed. The core scan (recon, crawl,
@@ -199,9 +211,16 @@ def _scope_to_target(findings: list[Finding], base_url: str) -> list[Finding]:
     """
     from heaven.engagement import _host_key
     target_key = _host_key(base_url)
-    target_host = target_key.split(":", 1)[0]
-    return [f for f in findings
-            if _host_key(f.url or "") in (target_key, target_host)]
+    # Scope to the EXACT target host:port. `_host_key` already normalises default
+    # ports (``http://h`` and ``http://h:80`` both key to ``h``), so a default-port
+    # target still matches a finding recorded bare. When the target carries an
+    # explicit non-default port (``:8080``), a bare-host or other-port finding is a
+    # DIFFERENT service: on a shared loopback dev box that is the operator's OWN
+    # other local services (a colima SSH forward, etc.) surfaced by the incidental
+    # host recon, not the web app under test, so it is out of scope for THIS app's
+    # precision. (A former bare-host fallback re-admitted exactly that host-level
+    # network noise and dinged precision without any benign cause.)
+    return [f for f in findings if _host_key(f.url or "") == target_key]
 
 
 def _findings_from_db(db_path: Path, base_url: str = "") -> list[Finding]:

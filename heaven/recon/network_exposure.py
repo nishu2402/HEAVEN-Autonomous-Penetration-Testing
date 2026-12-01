@@ -959,14 +959,20 @@ async def _nfs_world_write_check(host: str, dirpath: str,
 
 # ── Tomcat Manager default-credential check (read-only) ──────────────────────
 async def _tomcat_manager_default_creds(host: str, port: int,
-                                        timeout: float = 6.0) -> Optional[dict]:
+                                        timeout: float = 10.0) -> Optional[dict]:
     """Try a small set of well-known Tomcat defaults against ``/manager/html``.
 
     Confirms first that the endpoint exists and demands HTTP Basic auth (a 401
     with a Basic challenge); a wrong password then also yields 401, so a 200 in
     response to a default pair is proof the credential authenticated. Only GETs
     ``/manager/html``, nothing is deployed, undeployed, started or stopped.
-    Returns the working credential + evidence, or None."""
+    Returns the working credential + evidence, or None.
+
+    The per-request timeout is generous (10s) and the initial challenge GET is
+    retried once: Metasploitable-2's Tomcat 5.5 is an emulated, cold-start JVM
+    whose first response can take several seconds, and a single transient
+    timeout there must not silently drop a required default-credential finding.
+    """
     try:
         import aiohttp
     except ImportError:
@@ -977,13 +983,20 @@ async def _tomcat_manager_default_creds(host: str, port: int,
     try:
         async with aiohttp.ClientSession(
                 timeout=to, connector=aiohttp.TCPConnector(ssl=False)) as session:
-            try:
-                async with session.get(url) as r0:
-                    challenge = (r0.headers.get("WWW-Authenticate", "") or "").lower()
-                    if r0.status != 401 or "basic" not in challenge:
-                        return None            # not a Basic-protected Manager here
-            except aiohttp.ClientError:
-                return None
+            challenge = None
+            for _attempt in range(2):           # one retry for a cold-start JVM
+                try:
+                    async with session.get(url) as r0:
+                        if r0.status == 401:
+                            challenge = (r0.headers.get(
+                                "WWW-Authenticate", "") or "").lower()
+                        else:
+                            challenge = ""      # reachable but not 401 → not here
+                    break
+                except (aiohttp.ClientError, asyncio.TimeoutError):
+                    challenge = None            # transient; retry once
+            if not challenge or "basic" not in challenge:
+                return None            # not a Basic-protected Manager here
             for user, pwd in _TOMCAT_MANAGER_DEFAULT_CREDS:
                 try:
                     async with session.get(
@@ -991,7 +1004,7 @@ async def _tomcat_manager_default_creds(host: str, port: int,
                         if r.status != 200:
                             continue
                         body = (await r.text())[:8000]
-                except (aiohttp.ClientError, UnicodeError):
+                except (aiohttp.ClientError, UnicodeError, asyncio.TimeoutError):
                     continue
                 low = body.lower()
                 ui = any(m in low for m in (

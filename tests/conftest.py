@@ -97,6 +97,30 @@ def _isolate_data_dir(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _isolate_knowledge_db(tmp_path, monkeypatch):
+    """Point the cross-engagement knowledge graph at a per-test temp DB.
+
+    ``heaven.ai.knowledge_graph`` defaults to a host-global ``~/.heaven/knowledge.db``
+    (one file shared across engagements, by design). Any test that hits the
+    ``/api/knowledge/*`` endpoints or the planner builds the process-wide singleton
+    against that real file: it pollutes the developer's actual cross-engagement
+    memory, and under the sandbox ``~`` is not writable, so ``get_knowledge_graph()``
+    raises "unable to open database file" and the endpoint 500s. In a full run this
+    hides (the first successful build caches the singleton); run alone, the knowledge
+    tests fail outright. Redirect the DB to a writable temp path and reset the
+    singleton so the relocation takes effect and never leaks across tests. Tests that
+    construct ``KnowledgeGraph(db_path=...)`` directly are unaffected; one that wants a
+    specific shared DB overrides ``HEAVEN_KNOWLEDGE_DB`` itself."""
+    import heaven.ai.knowledge_graph as kg
+
+    monkeypatch.setenv("HEAVEN_KNOWLEDGE_DB",
+                       str(tmp_path / "heaven-data" / "knowledge.db"))
+    kg._kg = None
+    yield
+    kg._kg = None
+
+
+@pytest.fixture(autouse=True)
 def _reset_cli_json_output():
     """Pin the CLI's global ``--json`` flag to OFF around every test.
 

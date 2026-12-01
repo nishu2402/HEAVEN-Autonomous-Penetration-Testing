@@ -187,15 +187,53 @@ def _init_dvwa_database(base_url: str) -> None:
         pass
 
 
-def _authenticate_dvwa(base_url: str) -> "Path | None":
-    """Log in as admin/password and write a Netscape cookie file carrying the
-    session cookie **and** `security=low`.
+def _set_dvwa_security_low(base_url: str, opener) -> None:
+    """Set DVWA's security level to 'low' SERVER-SIDE for the logged-in session.
 
-    DVWA's vulnerable endpoints live behind the login, and DVWA defaults to the
-    'impossible' security level unless a `security` cookie says otherwise, so a
-    scan without both cookies reaches nothing exploitable. Returns the cookie
-    file path, or None if login could not be completed (the benchmark then falls
-    back to an unauthenticated run rather than failing outright).
+    This is the step that actually makes the /vulnerabilities/* endpoints
+    injectable. DVWA stores the active level in ``$_SESSION['security']`` (keyed
+    to the PHPSESSID the scan then reuses); a login alone leaves it at the build
+    default, which on a current image is a sanitising level ('impossible'/'high')
+    where SQLi / XSS / command-injection / LFI inputs are filtered and a correct
+    scanner finds NOTHING to report. Posting ``/security.php`` with the session
+    cookie + the page's anti-CSRF ``user_token`` flips it to 'low', so the
+    injection surface is genuinely present. Best-effort and idempotent; the
+    ``security=low`` cookie written below remains as a belt-and-suspenders
+    fallback for cookie-driven DVWA builds.
+    """
+    import urllib.parse
+    import urllib.request
+    try:
+        with opener.open(f"{base_url}/security.php", timeout=15) as r:
+            token = _scrape_user_token(r.read().decode("utf-8", "replace"))
+        data = urllib.parse.urlencode({
+            "security": "low", "seclev_submit": "Submit", "user_token": token,
+        }).encode("utf-8")
+        opener.open(
+            urllib.request.Request(
+                f"{base_url}/security.php", data=data,
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            ),
+            timeout=15,
+        ).read()
+    except Exception:
+        # Non-fatal: the security cookie is still written below, and a scan that
+        # reaches a sanitising level simply reports low injection recall, itself
+        # a useful signal rather than a hard benchmark failure.
+        pass
+
+
+def _authenticate_dvwa(base_url: str) -> "Path | None":
+    """Log in as admin/password, set the security level to 'low' server-side, and
+    write a Netscape cookie file carrying the session cookie **and**
+    `security=low`.
+
+    DVWA's vulnerable endpoints live behind the login, and the active security
+    level is held in the server-side session (see :func:`_set_dvwa_security_low`),
+    so a scan that only presents a cookie can still hit a sanitising level and
+    reach nothing exploitable. Returns the cookie file path, or None if login
+    could not be completed (the benchmark then falls back to an unauthenticated
+    run rather than failing outright).
     """
     import urllib.parse
     import urllib.request
@@ -214,6 +252,9 @@ def _authenticate_dvwa(base_url: str) -> "Path | None":
         sid = next((c.value for c in jar if c.name == "PHPSESSID"), "")
         if not sid:
             return None
+        # Flip the logged-in session to the 'low' security level server-side; this
+        # is what makes the injection endpoints actually injectable.
+        _set_dvwa_security_low(base_url, opener)
         host = urllib.parse.urlparse(base_url).hostname or "localhost"
         fd, name = tempfile.mkstemp(prefix="heaven_dvwa_", suffix=".cookies")
         os.close(fd)

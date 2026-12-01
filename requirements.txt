@@ -33,17 +33,17 @@ aiofiles>=25.1.0
 
 # ── Database (PostgreSQL + SQLite offline fallback) ────────────────────
 asyncpg>=0.32.0
-sqlalchemy[asyncio]>=2.1.6
+sqlalchemy[asyncio]>=2.1.9
 alembic>=1.20.1
 aiosqlite>=0.22.1         # SQLite offline store (no PostgreSQL required)
 
 # ── API server (FastAPI + WebSocket) ───────────────────────────────────
-fastapi>=0.162.0
+fastapi>=0.165.0
 starlette>=1.10.0          # floor >= 1.3.1 patched 6 advisories (fastapi allows older); pin tracks tested-latest
-uvicorn[standard]>=0.54.0
-websockets>=17.3
+uvicorn[standard]>=0.55.0
+websockets>=17.4
 slowapi>=0.1.10
-python-multipart>=0.0.32  # streamed multipart uploads; floor patched: DoS / arbitrary
+python-multipart>=0.0.34  # streamed multipart uploads; floor patched: DoS / arbitrary
                           # file write / parameter smuggling (CVE-2024-53981,
                           # CVE-2026-24486/40347/42561/53537-40, OSV)
 
@@ -53,7 +53,7 @@ python-multipart>=0.0.32  # streamed multipart uploads; floor patched: DoS / arb
 # was a common cross-OS install failure.
 scikit-learn>=1.9.1       # floor patched: GHSA-jw8x-6495-233v (OSV)
 numpy>=2.4.6            # 3.11-safe cap: numpy 2.5.0+ needs Python 3.12 (3.12+ still pulls the latest)
-pandas>=3.1.0
+pandas>=3.1.2
 joblib>=1.6.0
 
 # ── Security & cryptography ─────────────────────────────────────────────
@@ -69,13 +69,13 @@ javalang>=0.13.0         # pure-Python Java parser powering the SAST dataflow
 # HEAVEN shells out to them. Shodan recon and WHOIS use plain HTTP (aiohttp).
 scapy>=2.8.0              # floor patched (OSV)
 dnspython>=2.9.2         # floor patched: CVE-2026-114605 + CVE-2026-128089 (OSV)
-asyncssh>=2.24.1         # SSH credential testing; floor patched: SCP path-traversal +
+asyncssh>=2.24.2         # SSH credential testing; floor patched: SCP path-traversal +
                          # AuthorizedKeysFile %u escape (CVE-2026-54590/54591, OSV)
 
 # ── Web reconnaissance & parsing ────────────────────────────────────────
 # The crawler parses with the stdlib "html.parser" backend, so no lxml needed.
 beautifulsoup4>=4.15.0
-httpx>=0.28.1
+httpx>=0.29.0
 # HTTP/2 framing + HPACK for the h2c request-smuggling detector (pure-Python,
 # zero transitive deps; the reference libs behind httpx/hypercorn HTTP/2).
 hpack>=4.2.0
@@ -83,7 +83,7 @@ hyperframe>=6.1.0
 # Headless-browser DAST (DOM/stored-XSS proof + JS-rendered crawl). The pip
 # wheel ships the driver; the browser bundle is fetched once with
 # `playwright install chromium` (scripts/install.sh does this automatically).
-playwright>=1.64.1
+playwright>=1.65.2
 
 # ── Active Directory & Kerberos ─────────────────────────────────────────
 impacket>=0.13.1
@@ -91,32 +91,32 @@ ldap3>=2.9.1
 pywinrm>=0.5.0           # WinRM credential validation
 
 # ── Container & Kubernetes ──────────────────────────────────────────────
-kubernetes>=37.0.1
+kubernetes>=37.0.3
 docker>=7.2.0
 
 # ── Cloud (AWS recon ships by default; GCP/Azure IAM are opt-in extras) ──
-boto3>=1.43.119
+boto3>=1.44.16
 
 # ── Reporting & visualization ───────────────────────────────────────────
 # PDF reports use reportlab (pure-Python, no system libraries). HTML reports
 # use jinja2. No extra system packages required.
 jinja2>=3.1.6            # floor patched: 2026 template advisories (OSV)
-reportlab>=5.1.0
+reportlab>=5.1.3
 tabulate>=0.10.0
 
 # ── Utilities ───────────────────────────────────────────────────────────
 apscheduler>=3.11.3
-pydantic>=2.14.1
-pydantic-settings>=2.16.1   # floor patched: GHSA-4xgf-cpjx-pc3j (pip-audit)
+pydantic>=2.14.4
+pydantic-settings>=2.16.3   # floor patched: GHSA-4xgf-cpjx-pc3j (pip-audit)
 rich>=15.0.0
-click>=8.5.0             # floor patched: PYSEC-2026-2132 (OSV)
+click>=8.5.1             # floor patched: PYSEC-2026-2132 (OSV)
 rich-click>=1.9.9
 python-dotenv>=1.2.4     # floor patched: PYSEC-2026-2270 (OSV)
-tzdata>=2026.5           # bundled IANA tz database so HEAVEN_REPORT_TZ resolves
+tzdata>=2026.6           # bundled IANA tz database so HEAVEN_REPORT_TZ resolves
                          # on any host (Windows / minimal containers ship none)
 
 # ── AI (default LLM provider) ───────────────────────────────────────────
 # Gemini ships by default so the AI features (recon-parse, planner, FP-review,
 # autonomous, coverage) work as soon as a key is added. HEAVEN still runs fully
 # without a key (deterministic fallback). Claude/GPT are opt-in (see header).
-google-genai>=2.33.0
+google-genai>=3.6.1

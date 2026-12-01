@@ -21,15 +21,20 @@ import pytest
 from heaven.recon.network_scanner import (
     HostResult,
     PortResult,
+    SERVICE_FINGERPRINTS,
     _BANNER_READ_PORTS,
     _ENRICH_PRIORITY_PORTS,
+    _HTTP_LIKE_PORTS,
     _IRC_PORTS,
     _os_hint_from_banners,
+    _parse_mysql_banner_version,
+    _refine_service_identity,
 )
 from heaven.vulnscan.cve_mapper import (
     _fingerprint_from_banner,
     map_vulnerabilities,
 )
+from heaven.vulnscan.eol_scanner import scan_eol_from_net
 
 
 # ── Banner fingerprinting: the signature MSF2 services ──────────────────────
@@ -312,3 +317,103 @@ def test_banner_read_set_covers_the_previously_missed_services():
 def test_enrich_priority_covers_cve_bearing_services():
     for port in (139, 445, 3632, 6667, 5900, 3306, 5432):
         assert port in _ENRICH_PRIORITY_PORTS
+
+
+# ── Service-identity refinement: the silent services nmap -sV could not read ──
+# The deeper regression a live scan exposed: distccd (3632) and Tomcat (8180)
+# offer NO connect-time banner, and the MySQL greeting (3306) was captured but
+# never decoded, so when a slow / crashed `nmap -sV` left them unnamed the whole
+# detector chain downstream went quiet (no distccd RCE, no MySQL EOL / CVE).
+# These lock in the deterministic, offline identity repair; they need no nmap.
+
+# The exact shape HEAVEN recorded for Metasploitable-2's MySQL on :3306 — the
+# handshake greeting, version in the clear, protocol byte collapsed to a space by
+# the banner cleaner, auth salt trailing as NULs/junk.
+_MSF2_MYSQL_GREETING = (
+    ">\x00\x00\x00 5.0.51a-3ubuntu5\x00f \x00\x003Pw(]}~#\x00,\x08\x02\x00\x00"
+)
+
+
+def test_service_fingerprints_label_the_silent_signature_ports():
+    # distccd / AJP / Tomcat-8180 give no banner, so they must be identifiable by
+    # their IANA-registered port, the label the whole detector chain keys off.
+    assert SERVICE_FINGERPRINTS.get(3632) == "distccd"
+    assert SERVICE_FINGERPRINTS.get(8009) == "ajp13"
+    assert SERVICE_FINGERPRINTS.get(8180) == "http"
+    # 8180 is Tomcat's HTTP listener, so it must also be HTTP-probed for a banner.
+    assert 8180 in _HTTP_LIKE_PORTS
+
+
+def test_parse_mysql_version_from_the_real_greeting():
+    assert _parse_mysql_banner_version(_MSF2_MYSQL_GREETING) == "5.0.51a-3ubuntu5"
+
+
+def test_parse_mysql_version_rejects_a_non_mysql_banner():
+    # No X.Y.Z near the start → no version invented (keeps the parser FP-safe).
+    assert _parse_mysql_banner_version("SSH-2.0-OpenSSH_4.7p1") == ""
+    assert _parse_mysql_banner_version("") == ""
+
+
+def test_refine_backfills_blank_labels_and_decodes_mysql():
+    hr = HostResult(host="10.0.0.5")
+    hr.open_ports = [
+        PortResult(host="10.0.0.5", port=3632, protocol="tcp", state="open"),
+        PortResult(host="10.0.0.5", port=8180, protocol="tcp", state="open"),
+        PortResult(host="10.0.0.5", port=8009, protocol="tcp", state="open"),
+        PortResult(host="10.0.0.5", port=3306, protocol="tcp", state="open",
+                   service="mysql", banner=_MSF2_MYSQL_GREETING),
+    ]
+    _refine_service_identity(hr)
+    by_port = {p.port: p for p in hr.open_ports}
+    assert by_port[3632].service == "distccd"
+    assert by_port[8009].service == "ajp13"
+    assert by_port[8180].service == "http"
+    assert by_port[3306].version == "5.0.51a-3ubuntu5"
+    assert by_port[3306].product == "MySQL"
+
+
+def test_refine_never_overrides_an_existing_identification():
+    # A richer label nmap already set must win over the port-map default.
+    hr = HostResult(host="10.0.0.5")
+    hr.open_ports = [
+        PortResult(host="10.0.0.5", port=8180, protocol="tcp", state="open",
+                   service="http", product="Apache Tomcat", version="5.5"),
+    ]
+    _refine_service_identity(hr)
+    assert hr.open_ports[0].product == "Apache Tomcat"
+    assert hr.open_ports[0].version == "5.5"
+
+
+@pytest.mark.asyncio
+async def test_refined_distccd_label_drives_the_rce_end_to_end():
+    # The full chain the live scan broke: an open-but-unnamed :3632 → refinement
+    # labels it distccd → cve_mapper fires CVE-2004-2687 as a confirmed per-port
+    # vulnerable_service (not a host-level "potential").
+    import dataclasses
+    hr = HostResult(host="10.0.0.5")
+    hr.open_ports = [PortResult(host="10.0.0.5", port=3632,
+                                protocol="tcp", state="open")]
+    _refine_service_identity(hr)
+    host = {"host": "10.0.0.5", "ip": "10.0.0.5",
+            "open_ports": [dataclasses.asdict(p) for p in hr.open_ports]}
+    vulns = await map_vulnerabilities([host], live_feed=None)
+    distcc = [v for v in vulns
+              if v.get("cve") == "CVE-2004-2687"
+              and v.get("vuln_type") == "vulnerable_service"
+              and v.get("port") == 3632]
+    assert distcc, "refined distccd label must drive the per-port RCE finding"
+
+
+@pytest.mark.asyncio
+async def test_refined_mysql_version_drives_the_eol_finding():
+    # MySQL 5.0.51a is long past end of life; once the version is decoded the EOL
+    # audit must raise CWE-1104 for it (was silent while the version was blank).
+    net = {"hosts": [{"ip": "10.0.0.5", "open_ports": [
+        {"port": 3306, "service": "mysql", "product": "MySQL",
+         "version": "5.0.51a-3ubuntu5", "banner": _MSF2_MYSQL_GREETING},
+    ]}]}
+    res = await scan_eol_from_net(net, dynamic=False)
+    findings = res.get("findings", res) if isinstance(res, dict) else res
+    mysql_eol = [f for f in findings
+                 if "mysql" in (f.get("title", "") + f.get("vuln_type", "")).lower()]
+    assert mysql_eol, "decoded MySQL 5.0 must raise an end-of-life finding"

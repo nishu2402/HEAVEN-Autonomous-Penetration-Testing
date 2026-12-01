@@ -29,6 +29,14 @@ logger = get_logger("orchestrator")
 # (see _injection_scan / scan_for_injections time_budget).
 _INJECTION_TIMEOUT_S = 600
 
+# Upper bound on Nuclei's internal self-salvage timeout. Nuclei self-kills at
+# this deadline and parses its partial JSONL, so it is a soft cap, not a loss.
+# Capping it here stops Nuclei (whose hard task timeout is 30 min, scaled up
+# further on a wide/slow scan) from expanding its self-deadline to the entire
+# remaining scan budget and monopolising the VULN phase, which starved the
+# concurrent injection sweep on a small, fragile target.
+_NUCLEI_TIMEOUT_S = 600
+
 # The running task's effective (scope/stealth-scaled) timeout, published per
 # task so a fan-out scanner can soft-cap itself well below the orchestrator's
 # hard cancel and RETURN partial findings instead of losing them all (the
@@ -2669,10 +2677,14 @@ def build_full_scan(targets: dict, config: Optional[HeavenConfig] = None,
         except Exception as e:  # noqa: BLE001 - enrichment is optional
             logger.debug(f"nuclei URL enrichment skipped: {e}")
         # Nuclei self-salvages on its own timeout (it kills the process and parses
-        # the partial JSONL), so set that internal timeout at the task budget: it
-        # fires and returns partial findings before the orchestrator's hard cancel.
-        return await scan_nuclei(urls, stealth_level=stealth,
-                                 timeout=(current_task_budget() or 600.0))
+        # the partial JSONL), so this internal deadline is a soft cap, not a loss.
+        # Bound it by _NUCLEI_TIMEOUT_S so Nuclei fires-and-salvages before the
+        # orchestrator's hard cancel WITHOUT expanding to the whole scan budget
+        # and starving the concurrent injection sweep (see _NUCLEI_TIMEOUT_S).
+        return await scan_nuclei(
+            urls, stealth_level=stealth,
+            timeout=min(current_task_budget() or _NUCLEI_TIMEOUT_S, _NUCLEI_TIMEOUT_S),
+        )
 
     nuclei_id = orch.add_task(
         "Nuclei Scanner", _nuclei_scan,

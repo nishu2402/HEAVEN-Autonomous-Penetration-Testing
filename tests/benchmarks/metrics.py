@@ -43,6 +43,11 @@ CANONICAL_CATEGORIES = {
     # distinct service-tier weaknesses so each scores on its own line.
     "vulnerable_service", "backdoor", "cleartext_service", "eol_software",
     "exposed_service", "smb_signing", "smb_null_session", "smbv1", "anonymous_access",
+    # Weak/outdated SSH transport crypto (legacy KEX / cipher / MAC / host-key
+    # algorithms, e.g. OpenSSH 4.7p1 offering diffie-hellman-group1-sha1, 3des-cbc,
+    # hmac-md5, ssh-dss) and SMTP user enumeration (VRFY/EXPN/RCPT). Both are real,
+    # commonly-reported service-tier findings; scored on their own lines.
+    "ssh_hardening", "smtp_user_enum",
     # ── API tier (OWASP API Security Top 10, the api_scanner benchmark) ─────
     # These score API endpoints, not host:port. Each OWASP-API class scores on
     # its own line: object-level auth (BOLA/API1), broken function/endpoint auth
@@ -189,6 +194,12 @@ _TYPE_TO_CATEGORY: dict[str, str] = {
     "domain_information": "info_disclosure", "smb_host_information": "info_disclosure",
     # NetBIOS name-service (UDP/137) leaks the host/workgroup names and roles.
     "netbios_information_disclosure": "info_disclosure",
+    # Weak SSH transport crypto: legacy KEX / cipher / MAC / host-key algorithms
+    # an old OpenSSH still offers. All four collapse onto one per-port line.
+    "ssh_weak_kex": "ssh_hardening", "ssh_weak_cipher": "ssh_hardening",
+    "ssh_weak_mac": "ssh_hardening", "ssh_weak_host_key_algo": "ssh_hardening",
+    # SMTP user enumeration (VRFY/EXPN/RCPT difference).
+    "smtp_user_enumeration": "smtp_user_enum", "smtp_user_enum": "smtp_user_enum",
     # ── API tier (heaven/vulnscan/api_scanner.py vuln_types) ────────────────
     # OWASP API1 Broken Object Level Authorization (BOLA/IDOR at the object).
     "bola": "bola",

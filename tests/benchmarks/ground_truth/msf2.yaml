@@ -200,6 +200,22 @@ vulnerabilities:
     detection_required: false
     notes: "OpenSSH known-CVE cluster (scp/ProxyCommand injection, username enumeration)."
 
+  - id: msf2-ssh-weak-crypto
+    service: OpenSSH 4.7p1
+    port: 22
+    category: ssh_hardening
+    owasp: "A02:2025-Security-Misconfiguration"
+    cwe: CWE-327
+    severity: medium
+    difficulty: low
+    detection_required: false
+    notes: >
+      OpenSSH 4.7p1 still offers legacy, broken transport crypto: weak key-exchange
+      (diffie-hellman-group1-sha1), weak ciphers (3des-cbc, arcfour, *-cbc), weak
+      MACs (hmac-md5, hmac-sha1-96) and a weak host-key algorithm (ssh-dss). HEAVEN
+      emits one finding per class; one cluster entry credits the whole SSH-crypto
+      surface on :22.
+
   - id: msf2-apache-httpd-cve-cluster
     service: Apache httpd 2.2.8
     port: 80
@@ -451,6 +467,20 @@ vulnerabilities:
     notes: >
       NetBIOS name service (137) discloses the host name (METASPLOITABLE), the
       workgroup, and the SMB service roles.
+
+  - id: msf2-smtp-user-enum
+    service: Postfix (SMTP)
+    port: null
+    category: smtp_user_enum
+    owasp: "A07:2025-Authentication-Failures"
+    cwe: CWE-204
+    severity: low
+    difficulty: low
+    detection_required: false
+    notes: >
+      The Postfix SMTP server on :25 answers VRFY/RCPT for valid versus invalid
+      local users differently, allowing unauthenticated username enumeration.
+      Emitted host-level (the finding is keyed to the host, not a distinct port).
 
   - id: msf2-ntlm-coercion-surface
     service: Samba RPC (MS-RPRN / MS-DFSNM)

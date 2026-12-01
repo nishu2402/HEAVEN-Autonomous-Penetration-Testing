@@ -187,7 +187,30 @@ async def scan_nuclei(targets: list[str], severity: str = "low,medium,high,criti
             "paranoid":   ["-rate-limit", "5",    "-timeout", "60",
                            "-no-interactsh", "-header", "User-Agent: Mozilla/5.0"],
         }
-        extra_args = rate_configs.get(stealth_level, rate_configs["normal"])
+        extra_args = list(rate_configs.get(stealth_level, rate_configs["normal"]))
+
+        # Operator override for fragile / low-powered targets. Nuclei is an
+        # external binary that does NOT go through HEAVEN's adaptive per-host
+        # throttle, so on a small (e.g. 2-CPU) host its default firehose can
+        # saturate the target and starve the other, throttled web scanners that
+        # share it (injection, fuzzing, IDOR). These env knobs cap nuclei's
+        # request pressure to match such a host; unset, the stealth-level
+        # defaults stand and normal scans are unchanged.
+        _nuclei_concurrency = "50"
+        _rl_override = os.environ.get("HEAVEN_NUCLEI_RATE_LIMIT", "").strip()
+        if _rl_override:
+            try:
+                if int(_rl_override) > 0 and "-rate-limit" in extra_args:
+                    extra_args[extra_args.index("-rate-limit") + 1] = str(int(_rl_override))
+            except (ValueError, IndexError):
+                pass
+        _c_override = os.environ.get("HEAVEN_NUCLEI_CONCURRENCY", "").strip()
+        if _c_override:
+            try:
+                if int(_c_override) > 0:
+                    _nuclei_concurrency = str(min(50, int(_c_override)))
+            except ValueError:
+                pass
 
         # Route nuclei through the configured egress (proxy/Tor). Empty under
         # 'off'/'wireguard', a WireGuard tunnel carries nuclei transparently.
@@ -204,7 +227,7 @@ async def scan_nuclei(targets: list[str], severity: str = "low,medium,high,criti
             "-jsonl",
             "-severity", severity,
             "-etags", "fuzz",
-            "-c", "50",
+            "-c", _nuclei_concurrency,
             "-stats",
         ] + proxy_args + extra_args
         

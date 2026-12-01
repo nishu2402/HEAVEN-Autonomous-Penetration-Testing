@@ -43,6 +43,14 @@ SERVICE_FINGERPRINTS: dict[int, str] = {
     3306: "mysql", 3389: "rdp", 5432: "postgresql", 5900: "vnc", 6379: "redis",
     8080: "http-proxy", 8443: "https-alt", 8888: "http-alt", 9200: "elasticsearch",
     27017: "mongodb",
+    # Silent-but-registered services that offer NO connect-time banner, so a pure
+    # connect scan (and a timed-out / crashed nmap -sV) leaves them unidentified,
+    # which starves the detectors that key off the service label: distccd (3632,
+    # CVE-2004-2687 unconditional RCE), the AJP connector (8009), and Tomcat's
+    # second HTTP listener (8180). Labelling by their IANA-registered port is the
+    # honest default every scanner uses, and _refine_service_identity() below
+    # backfills it onto ports nmap returned open-but-unnamed too.
+    3632: "distccd", 8009: "ajp13", 8180: "http",
     # Shared-hosting / cPanel & WHM control-plane ports, extremely common on
     # web hosts (Bluehost, HostGator, etc.) and a real admin-login attack
     # surface. Previously unlabelled, so a scan of a cPanel host showed them (if
@@ -817,7 +825,7 @@ _BANNER_READ_PORTS: frozenset[int] = frozenset({
     5900, 5901, 5902, 5903, 6379, 6660, 6667, 6697, 11211, 27017,
 })
 _HTTP_LIKE_PORTS: frozenset[int] = frozenset({
-    80, 591, 2082, 2086, 2095, 8000, 8008, 8080, 8081, 8888,
+    80, 591, 2082, 2086, 2095, 8000, 8008, 8080, 8081, 8180, 8888,
 })
 # IRC ports where the daemon does NOT volunteer its build on connect (it sends a
 # hostname-lookup NOTICE first) and, like UnrealIRCd, only answers VERSION with
@@ -2231,6 +2239,15 @@ async def scan_host(
     with contextlib.suppress(Exception):  # enrichment must never break a scan
         await _enrich_irc_versions(host_result, host, timeout)
 
+    # Final, deterministic identity refinement on the MERGED port list (so it
+    # repairs ports nmap returned open-but-unnamed, not only the connect-scan
+    # fallback's). Backfills the IANA service label for a silent service and
+    # parses a version out of a greeting the version scan captured but did not
+    # decode (e.g. MySQL's handshake). Never invents a port and never overrides a
+    # richer identification nmap already made; see _refine_service_identity.
+    with contextlib.suppress(Exception):  # refinement must never break a scan
+        _refine_service_identity(host_result)
+
     # Honeypot heuristic: too many open ports is suspicious
     open_count = len(host_result.open_ports)
     if open_count > 50:
@@ -3022,6 +3039,65 @@ def _extract_http_server(response: str) -> str:
     import re
     match = re.search(r"Server:\s*(.+?)(?:\r|\n)", response, re.IGNORECASE)
     return match.group(1).strip() if match else ""
+
+
+def _parse_mysql_banner_version(banner: str) -> str:
+    """Pull the server version out of a MySQL / MariaDB connect greeting.
+
+    The handshake packet is ``[len:3][seq:1][protocol:1=0x0a][server-version\\0]…``
+    so the version sits right after the ≤5-byte framing, e.g. ``5.0.51a-3ubuntu5``.
+    The scanner captures the greeting as the port *banner* but never decoded it,
+    so the ``version`` column stayed blank and with it every version-keyed match
+    (the EOL audit, the MySQL CVE cluster). Parse it here. Returns '' when the
+    banner carries no MySQL-shaped version near its start, so a non-MySQL banner
+    can never yield a bogus version.
+    """
+    import re
+    if not banner:
+        return ""
+    # A MySQL banner always LEADS with its version (after the short packet
+    # header); search only the head so a digit deeper in the random auth salt can
+    # never be mistaken for one. The X.Y.Z shape, and the NUL-excluding class,
+    # stop the match at the string's NUL terminator.
+    m = re.search(r"(\d+\.\d+\.\d+[0-9A-Za-z.\-]*)", banner[:48])
+    return m.group(1) if m else ""
+
+
+def _refine_service_identity(host_result: HostResult) -> None:
+    """Deterministic, offline post-pass over the MERGED open-port list.
+
+    Two honest repairs, each gated so it never overrides a richer identification
+    nmap already made and never invents a port:
+
+      1. **Backfill the IANA service label** for an open port the scanners left
+         unnamed. A silent service (distccd, the AJP connector, Tomcat's second
+         listener) offers no connect-time banner, so a pure connect scan AND a
+         timed-out / crashed ``nmap -sV`` both leave ``service`` empty, which
+         starves the service-keyed detectors (cve_mapper's distccd CVE-2004-2687
+         record, the Tomcat / AJP handling). ``SERVICE_FINGERPRINTS`` is the same
+         trusted well-known-port map the connect scanner already applies; this
+         just extends it to ports nmap returned open-but-unnamed.
+
+      2. **Decode a version the version scan captured but left unparsed.** MySQL
+         greets with its version inside the handshake packet; the banner was
+         stored raw, so the ``version`` column (and the EOL / CVE match keyed off
+         it) stayed empty. Fill it from the greeting.
+
+    Real observations only: a label is applied solely to an already-open port and
+    a version solely from that port's own captured banner.
+    """
+    for pr in host_result.open_ports:
+        if not pr.service:
+            label = SERVICE_FINGERPRINTS.get(pr.port, "")
+            if label:
+                pr.service = label
+        svc = (pr.service or "").lower()
+        if not pr.version and pr.banner and (svc == "mysql" or pr.port == 3306):
+            ver = _parse_mysql_banner_version(pr.banner)
+            if ver:
+                pr.version = ver
+                if not pr.product:
+                    pr.product = "MariaDB" if "mariadb" in pr.banner.lower() else "MySQL"
 
 
 # nmap-product fragment (lowercased) → (NVD vendor, NVD product). Only

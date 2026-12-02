@@ -156,6 +156,49 @@ def test_soft200_catchall_leaves_single_hits_untouched():
     assert DirectoryFuzzer._collapse_soft200_catchall(findings) is findings
 
 
+def test_soft200_catchall_drops_sizeuniform_spa_run_without_bodies():
+    """Regression (live www.certifiedhacker.com, a Vite SPA): the origin answered
+    EVERY guessed path with the SAME 8499-byte index.html at HTTP 200. Those hits
+    came off the native sweep with a response_size but NO captured body (proof
+    capture is bounded to need[:80]), so the old body-keyed collapse found nothing
+    to group and leaked 3360 'sensitive path discovered' findings. Grouping by size
+    drops the whole identical-size run; a genuinely distinct-size 200 and the
+    non-200s survive."""
+    host = "https://spa.example"
+    spa = [
+        {"target": f"{host}/{name}",
+         "evidence": {"status_code": 200, "response_size": 8499, "path": f"/{name}"}}
+        for name in ("config.php", ".env", "admin", "backup.sql", "wp-login.php",
+                     "credentials.json", "secret", "db.json", ".git/config",
+                     "phpinfo.php", "shell.php", "setup")
+    ]
+    real = {"target": f"{host}/api/v1/users",
+            "evidence": {"status_code": 200, "response_size": 2048,
+                         "path": "/api/v1/users"}}
+    redirect = {"target": f"{host}/assets",
+                "evidence": {"status_code": 301, "response_size": 287,
+                             "path": "/assets"}}
+    out = DirectoryFuzzer._collapse_soft200_catchall(spa + [real, redirect])
+    paths = sorted((f.get("evidence") or {}).get("path") for f in out)
+    assert paths == ["/api/v1/users", "/assets"], (
+        f"the identical-size SPA run must be dropped, distinct hits kept; got {paths}")
+
+
+def test_soft200_small_sizeuniform_run_without_bodies_is_kept():
+    """Below the catch-all threshold, same-size 200s with no captured body are not
+    PROVEN to be one resource, so they are kept as distinct findings. A few real
+    files that merely share a byte length must never be swept (no false negative)."""
+    host = "https://h"
+    findings = [
+        {"target": f"{host}/{n}",
+         "evidence": {"status_code": 200, "response_size": 512, "path": f"/{n}"}}
+        for n in ("a.js", "b.js", "c.js")
+    ]
+    out = DirectoryFuzzer._collapse_soft200_catchall(findings)
+    assert sorted((f.get("evidence") or {}).get("path") for f in out) == \
+        ["/a.js", "/b.js", "/c.js"]
+
+
 def test_confidence_is_status_aware():
     # A served resource (2xx) is a confident exposure; a redirect/access-controlled
     # path is weak discovery and must carry sub-0.5 confidence so the severity

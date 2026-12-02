@@ -414,6 +414,22 @@ _DENY_SIZE_BUCKET = 128
 # wildcard probe, would otherwise leak as "sensitive file" findings.
 _DENY_UNIFORM_MIN = 3
 
+# ── Soft-200 catch-all collapse threshold ─────────────────────────────────────
+# The 200 analogue of the blanket-deny tells above. A Single-Page-App or parked
+# domain answers EVERY unmatched route with one fixed-length 200 (its index.html
+# / landing page) so client-side routing works; a wordlist sweep then "discovers"
+# the whole wordlist. When this many DISTINCT guessed paths on one host return a
+# byte-identical 200 fingerprint (same size + word count, or the same captured
+# body), the run carries no per-path signal: it is a catch-all, not a pile of
+# findings. Kept conservative — real distinct sensitive files do not collide on
+# one exact byte length in runs this long, so the drop cannot plausibly bury a
+# true hit. (Live: www.certifiedhacker.com, a Vite SPA, served the SAME 8499-byte
+# index.html with 200 for 3360 guessed paths, every one a bogus "sensitive path
+# discovered"; the native wildcard model had not been built — a cold-start probe
+# burst that timed out leaves it None — and the old body-keyed collapse saw only
+# the 7 of 3360 hits whose proof body was captured, so the run leaked.)
+_SOFT200_CATCHALL_MIN = 10
+
 # A response whose <title> names a hosting control panel is that panel's OWN
 # login/landing page, served for a probed path on a shared-hosting port, not a
 # discovered sensitive resource. On a cPanel host the fuzzer otherwise reports the
@@ -1080,47 +1096,108 @@ class DirectoryFuzzer:
 
     @staticmethod
     def _collapse_soft200_catchall(findings: list[dict]) -> list[dict]:
-        """Collapse per-host status-200 hits that return a BYTE-IDENTICAL body.
+        """Collapse / drop per-host status-200 hits that share one 200 fingerprint.
 
-        A server answering several probed paths with the same 200 page is a
-        catch-all for that path family: a live scan of www.certifiedhacker.com
-        returned the identical cPanel-redirect page for /cpanel, /whm AND the
-        non-existent /controlpanel, so three "sensitive path discovered"
-        findings triple-counted one resource and asserted a path (/controlpanel)
-        that is not really there. Keep ONE representative (shortest path) per
-        identical 200 body on a host and record the siblings under
-        ``evidence.also_served``.
+        A server answering many probed paths with the same 200 response is a
+        catch-all for that path family, not a pile of discoveries. Two shapes:
 
-        The random-path wildcard filter misses this because random probes land
-        on the real site (SPA/404), not on this narrower cPanel-alias catch-all.
+        * **SPA / parked-domain catch-all.** The server returns one fixed-length
+          index.html (200) for EVERY unmatched route so client-side routing works,
+          and a wordlist sweep "discovers" the whole wordlist. When at least
+          ``_SOFT200_CATCHALL_MIN`` distinct guessed paths on a host share one
+          identical 200 fingerprint, none is a real resource, so the whole run is
+          dropped (the 200 analogue of :meth:`_collapse_blanket_deny`). Live:
+          www.certifiedhacker.com, a Vite SPA, served the SAME 8499-byte
+          index.html with 200 for 3360 guessed paths.
+
+        * **cPanel-alias catch-all.** A handful of aliases for one real resource
+          (``/cpanel``, ``/whm`` AND a non-existent ``/controlpanel`` → one
+          identical cPanel-redirect page). A short group keeps ONE representative
+          (shortest path) and records the siblings under ``evidence.also_served``.
+
+        Hits are grouped per host by ``(response_size, words)`` whenever a size is
+        present — the size signal EVERY ``_probe``/ffuf finding carries even when
+        no body was captured — and the body is used only to fold aliases WITHIN a
+        short same-size group. A 200 finding with no size but WITH a captured body
+        is grouped by body instead, so the original cPanel-alias contract still
+        holds when size is unavailable. Keying on the body FIRST was the bug that
+        let the SPA run leak: proof-capture is bounded (``need[:80]``) and ffuf
+        hits carry no body, so only 7 of the 3360 hits had a body and grouping by
+        body split those 7 off into their own sub-MIN group that survived as a
+        representative while the other 3353 — in a separate bodiless group — were
+        the only ones dropped. Grouping by size folds all 3360 into one run so the
+        whole catch-all goes.
+
         Scoped to 200 on purpose: a shared 401/403/301 body is the server's
-        generic auth/redirect page, where each protected or redirected path is a
-        real, distinct observation, so those are left untouched. A finding whose
-        body was not captured is also left as-is (nothing to compare)."""
-        by_body: dict[tuple[str, str], list[dict]] = {}
+        generic auth/redirect page (handled by :meth:`_collapse_blanket_deny`),
+        where each protected/redirected path is a real, distinct observation. A
+        200 finding with neither a size nor a body is left as-is."""
+        by_size: dict[tuple, list[dict]] = {}
+        by_body: dict[tuple, list[dict]] = {}
         passthrough: list[dict] = []
         for f in findings:
             ev = f.get("evidence") if isinstance(f, dict) else None
-            body = (ev or {}).get("response_body") if isinstance(ev, dict) else None
-            if isinstance(ev, dict) and ev.get("status_code") == 200 and body:
-                host = urlparse(f.get("target", "")).netloc
-                by_body.setdefault((host, body), []).append(f)
-            else:
+            if not (isinstance(ev, dict) and ev.get("status_code") == 200):
                 passthrough.append(f)
-        if not any(len(g) > 1 for g in by_body.values()):
+                continue
+            host = urlparse(f.get("target", "")).netloc
+            size = ev.get("response_size")
+            if isinstance(size, int):
+                by_size.setdefault((host, size, ev.get("words")), []).append(f)
+            elif ev.get("response_body"):
+                by_body.setdefault((host, ev["response_body"]), []).append(f)
+            else:
+                passthrough.append(f)  # no size, no body → nothing to compare
+        if not any(len(g) > 1 for g in (*by_size.values(), *by_body.values())):
             return findings  # nothing to collapse, preserve original list/order
         out: list[dict] = list(passthrough)
-        for group in by_body.values():
+        dropped = 0
+
+        def _keep_one(members: list[dict]) -> None:
+            """Keep the shortest-path member as representative, record the siblings."""
+            rep = min(members, key=lambda g: len(
+                (g.get("evidence") or {}).get("path") or g.get("target") or ""))
+            rep.setdefault("evidence", {})["also_served"] = sorted({
+                (g.get("evidence") or {}).get("path") or g.get("target", "")
+                for g in members if g is not rep})
+            out.append(rep)
+
+        # Size groups: members share a length but not necessarily a body. A long run
+        # at one length is an SPA / parked-domain catch-all (drop all); a short run
+        # keeps same-size DISTINCT hits apart and folds only byte-identical
+        # captured-body aliases (e.g. /cpanel + /whm → the same redirect page).
+        for group in by_size.values():
             if len(group) == 1:
                 out.append(group[0])
-                continue
-            rep = min(group, key=lambda g: len(
-                (g.get("evidence") or {}).get("path") or g.get("target") or ""))
-            siblings = sorted({
-                (g.get("evidence") or {}).get("path") or g.get("target", "")
-                for g in group if g is not rep})
-            rep.setdefault("evidence", {})["also_served"] = siblings
-            out.append(rep)
+            elif len(group) >= _SOFT200_CATCHALL_MIN:
+                dropped += len(group)
+            else:
+                sub: dict[str, list[dict]] = {}
+                for g in group:
+                    body = (g.get("evidence") or {}).get("response_body")
+                    if body:
+                        sub.setdefault(body, []).append(g)
+                    else:
+                        out.append(g)  # no body to prove sameness → keep distinct
+                for sg in sub.values():
+                    if len(sg) == 1:
+                        out.append(sg[0])
+                    else:
+                        _keep_one(sg)
+        # Body groups (no length available): the key already proves byte-identical,
+        # so a long run is a catch-all (drop all) and a short run is one aliased
+        # resource (keep a representative).
+        for group in by_body.values():
+            if len(group) >= _SOFT200_CATCHALL_MIN:
+                dropped += len(group)
+            elif len(group) == 1:
+                out.append(group[0])
+            else:
+                _keep_one(group)
+        if dropped:
+            logger.info(
+                "DirFuzzer: dropped %d soft-200 catch-all hit(s) (one fixed-length "
+                "200 served for many distinct guessed paths on a host)", dropped)
         return out
 
     @staticmethod

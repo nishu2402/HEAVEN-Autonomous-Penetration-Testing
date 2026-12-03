@@ -795,9 +795,9 @@ def _parse_benchmark_scanner_version(md: str) -> Optional[str]:
     """Pull the HEAVEN version stamped into a report's H1 title, if present.
 
     Both report shapes stamp the scanner version into their first line:
-    ``# Benchmark: HEAVEN v4.5.0 vs. ...`` and
-    ``# Benchmark (aggregated): HEAVEN v4.5.0 vs. ...``. Returns the bare
-    version (``"4.5.0"``), or None when the title carries no version.
+    ``# Benchmark: HEAVEN v5.0.0 vs. ...`` and
+    ``# Benchmark (aggregated): HEAVEN v5.0.0 vs. ...``. Returns the bare
+    version (``"5.0.0"``), or None when the title carries no version.
     """
     m = re.search(r"^#\s*Benchmark[^\n]*?\bHEAVEN\s+v([0-9]+(?:\.[0-9]+)*)",
                   md, re.MULTILINE)

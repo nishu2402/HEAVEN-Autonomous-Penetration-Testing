@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "heaven-pentest"
-version = "4.5.0"
+version = "5.0.0"
 description = "HEAVEN: autonomous penetration-testing framework with AI-driven attack-chain planning, continuous monitoring, SAST/DAST, and 71 CLI commands"
 readme = "README.md"
 license = {text = "MIT"}

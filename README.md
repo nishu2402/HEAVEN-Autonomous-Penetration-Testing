@@ -106,7 +106,7 @@ It runs three ways from the **same engagement dataset**:
 - **REST + WebSocket API**: 113 RBAC-protected routes for automation and integration.
 
 <div align="center">
-<img width="760" alt="HEAVEN: Autonomous Penetration Testing Platform v4.5.0" src="docs/screenshots/Heaven_Autonomous_Penetration_Testing_Platform.png" />
+<img width="760" alt="HEAVEN: Autonomous Penetration Testing Platform v5.0.0" src="docs/screenshots/Heaven_Autonomous_Penetration_Testing_Platform.png" />
 </div>
 
 ---
@@ -493,7 +493,7 @@ AI feature falls back to a deterministic heuristic (or pass `--no-llm`).
 71 commands. Run `heaven <command> --help` for full options.
 
 <div align="center">
-<img width="820" alt="heaven CLI dashboard: module status + live command reference (v4.5.0)" src="docs/screenshots/Heaven_cli.png" />
+<img width="820" alt="heaven CLI dashboard: module status + live command reference (v5.0.0)" src="docs/screenshots/Heaven_cli.png" />
 </div>
 
 <div align="center">

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 #  HEAVEN: Autonomous Penetration Testing Framework
-#  Installer v4.5.0
+#  Installer v5.0.0
 # ==============================================================================
 
 set -euo pipefail

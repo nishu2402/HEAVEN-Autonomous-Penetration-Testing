@@ -128,8 +128,8 @@ For a multi-user or internet-exposed deployment, also:
 
 | Version | Supported |
 |---|---|
-| 4.5.x  | ✅ |
-| < 4.5  | ❌ please upgrade |
+| 5.0.x  | ✅ |
+| < 5.0  | ❌ please upgrade |
 
 ## Security release process
 

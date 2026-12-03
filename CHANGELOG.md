@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.0]: 2026-12-02
+
 ### Added
 
 - **Six web and client-side detectors that close verified coverage gaps, each
@@ -306,6 +308,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   flags as an error (SC1087) and some shells read as a subscript. It is now
   `"${INSTALL_DIR}[$extra]"`, identical under bash and unambiguous, so the pack
   install stays correct and the installer lints clean.
+- **The directory fuzzer no longer reports a single-page app's catch-all page as
+  thousands of exposed paths.** A client-side-routed single-page app answers every
+  unknown path with the same application shell, one HTTP 200 of identical size, so a
+  wordlist sweep read each entry as a discovered sensitive file and a single such
+  host could produce thousands of findings that all open to the home page. HEAVEN
+  now recognizes a soft-200 catch-all by grouping the 200 responses per host on
+  their body size and word count and collapsing any run of ten or more identical
+  hits, so only genuinely distinct paths survive. A server with varied real content
+  is untouched, and the existing wildcard and soft-404 calibration still runs first,
+  so the collapse removes the false run without hiding a true exposure.
 
 ## [4.5.0]: 2026-11-16
 

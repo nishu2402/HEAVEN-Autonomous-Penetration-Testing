@@ -53,6 +53,7 @@ from typing import Any, Optional
 import click
 
 from heaven.cli._helpers import _print
+from heaven.net.online import is_offline
 
 # ══════════════════════════════════════════════════════════════════════════
 #  Self-update core (git-checkout aware).  Pure, subprocess-thin functions so
@@ -916,6 +917,24 @@ def update_cmd(check_only: bool, code_only: bool, data_only: bool, force: bool,
         heaven update --output u.json    # for CI / cron logging
     """
     t0 = time.time()
+
+    # ── Offline mode: updates are inherently network work, so skip every step
+    # with an honest message instead of hanging on a probe that cannot succeed.
+    # (Default online behaviour is unchanged: is_offline() is False unless the
+    # operator sets HEAVEN_OFFLINE.)
+    if is_offline():
+        _print("[bold cyan]🔄 HEAVEN update[/bold cyan]")
+        _print("  [yellow]Offline mode (HEAVEN_OFFLINE=1): updates need network access, skipping.[/yellow]")
+        _print("  [dim]HEAVEN's code and detection data are refreshed online. On an air-gapped[/dim]")
+        _print("  [dim]host, update them on a connected machine and re-stage the offline bundle.[/dim]")
+        if output:
+            summary = UpdateSummary()
+            summary.duration_s = time.time() - t0
+            summary.code_note = "skipped: offline mode"
+            summary.errors.append("offline: updates need network access")
+            Path(output).write_text(json.dumps(summary.to_dict(), indent=2))
+            _print(f"\n[green]JSON written:[/green] {output}")
+        return
 
     # ── --check: dry-run, report availability, change nothing ──────────────
     if check_only:

@@ -11,6 +11,7 @@ from pathlib import Path
 import click
 
 from heaven.cli._helpers import _print
+from heaven.net.online import is_offline
 
 # ── Pre-trained CVSS model distribution ──────────────────────────────────────
 # The models are intentionally NOT in the wheel or git (gitignored), so pip and
@@ -139,6 +140,23 @@ def download_model_cmd(tag: str, url: str | None, dest: str | None,
 
     target = Path(dest) if dest else (default_model_dir() / _MODEL_ASSET)
     expected = None if no_verify else (sha_override or _MODEL_SHA256)
+
+    # Offline mode: never reach for the network. The offline bundle stages the
+    # real model at this path, so report it present (and verified when possible);
+    # if it is missing, say so honestly and point at the bundle / local training.
+    # Default online behaviour is unchanged (is_offline() is False by default).
+    if is_offline():
+        if target.exists():
+            verified = bool(expected) and _sha256_file(target) == expected.lower()
+            _print(f"[green]✓ Model present[/green] → {target}"
+                   + ("  [dim](SHA-256 verified)[/dim]" if verified else ""))
+            _print("[dim]Offline mode: using the staged model, no download attempted.[/dim]")
+            return
+        _print("[yellow]Offline mode (HEAVEN_OFFLINE=1): can't download the model.[/yellow]")
+        _print(f"  [dim]Expected a staged model at {target}. Place it from the offline[/dim]")
+        _print("  [dim]bundle (models/NVD_model.pkl), or train locally with `heaven train-model`.[/dim]")
+        _print("  [dim]HEAVEN still runs without it: CVSS falls back to each finding's base score.[/dim]")
+        return
 
     if target.exists() and not force:
         if expected and _sha256_file(target) == expected.lower():

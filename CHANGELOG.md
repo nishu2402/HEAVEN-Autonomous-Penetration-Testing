@@ -9,6 +9,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.1]: 2026-12-07
+
+### Added
+
+- **Air-gapped / offline mode, optional and additive (online is unchanged).** A
+  single switch, `HEAVEN_OFFLINE=1`, makes HEAVEN attempt no outbound network:
+  every external lookup (NVD, OSV, EPSS, the live CVE feed, MITRE TAXII, CISA KEV,
+  Shodan, endoflife.date, the dependency-confusion registry probe and the
+  self-update check) is skipped at once instead of waiting on a timeout, and the AI
+  layer is pinned to a local Ollama so no cloud provider is ever contacted. The
+  bundled CVSS knowledge, the MITRE offline dataset and the CISA KEV snapshot keep
+  working, so scanning, scoring, reporting and the web UI all run with zero egress.
+  `heaven doctor` gained an offline-posture line (model, UI, wordlists, browser and
+  Ollama at a glance), and the `nvd-model` and `web-ui` runtime capabilities now
+  show in doctor and the web System-Health panel.
+- **Offline mode now covers every outbound path, not only the CVE feeds.** A full
+  audit of the codebase extended the switch to the remaining third-party calls:
+  public cloud bucket enumeration, the AWS / GCP / Azure IAM audits (an AWS audit
+  against a local LocalStack endpoint still runs), Azure AD / M365 tenant recon, the
+  ExploitDB CSV mirror, the public-IP egress confirmation, the NVD model-training
+  fetch and the on-demand Playwright browser download are all short-circuited when
+  air-gapped. Target-directed scan traffic is untouched, so HEAVEN still reaches
+  findings on the authorized target you point it at.
+- **Hands-off local AI, offline.** When the AI provider is a local Ollama whose
+  server is not running, HEAVEN starts it automatically on the first AI call
+  (`HEAVEN_OLLAMA_AUTOSTART`, on by default), so an offline scan's AI layer works
+  with no manual `ollama serve`. `heaven ai setup` is offline-aware: it adopts a
+  model you already pulled or explains the one-time online pull, never attempting a
+  doomed download. The offline installer prints a clear Ollama readiness check
+  (installed, running, model pulled), and `heaven doctor` shows the exact next step.
+- **Per-OS offline install packages.** `scripts/build_offline_bundle.sh` (and
+  `build_offline_bundle.ps1` for Windows) stage a complete package on a connected
+  host: the Python wheelhouse, the built web UI, the CVSS model, the scanner
+  toolchain (nuclei, ffuf, sqlmap, searchsploit, semgrep), the Playwright browser
+  and SecLists. The matching `offline_install.sh` / `.ps1` install it on an
+  air-gapped target with `pip --no-index` and no network, then write a `heaven`
+  launcher that turns offline mode on and wires every bundled asset in.
+- **The air-gapped target now needs nothing pre-installed, not even Python.** The
+  offline bundles stage a portable CPython (from the python-build-standalone
+  project) for the target platform, and the installer builds its venv from that, so
+  a machine with no Python, no Node and no internet runs HEAVEN straight from a USB
+  stick. The Ollama runtime for the local AI layers is bundled too (on macOS by
+  default, and with `--with-ollama` on Linux/Windows, where it is ~1.6 GB), with an
+  optional `--with-ollama-model` that folds your local Ollama model store into the
+  bundle. The installer clears the macOS quarantine and the Windows Mark-of-the-Web
+  on the vendored binaries so they run without security prompts, and `heaven doctor`
+  notes when a bundled model store is wired in.
+- **Offline Docker image.** `scripts/build_offline_docker.sh` layers the full
+  toolchain, browser and wordlists onto the standard image and saves it as a
+  loadable tarball with `HEAVEN_OFFLINE=1` baked in; it reaches the host's Ollama
+  over `host.docker.internal`, or bundles the Ollama runtime in-image with
+  `--with-ollama` for a fully self-contained container.
+- **CI.** A new `offline-bundle.yml` workflow builds all four native bundles
+  (Linux x86_64 and arm64, macOS arm64, Windows x86_64) and both Linux Docker
+  tarballs on a version tag, smoke-tests each offline installer, and attaches the
+  finished packages to that version's GitHub Release.
+- A new `HEAVEN_UI_DIST` setting lets the API serve the web UI from any location,
+  which is what the offline bundle uses; the air-gapped guide is in `docs/OFFLINE.md`.
+
 ## [5.0.0]: 2026-12-02
 
 ### Added

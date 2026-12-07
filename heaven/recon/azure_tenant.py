@@ -376,6 +376,14 @@ async def recon_azure_tenant(domain: str, timeout: float = 8.0) -> dict[str, Any
                               "findings": []}
     if not is_queryable_domain(domain):
         return result
+    from heaven.net.online import is_offline
+    if is_offline():
+        # Tenant discovery queries Microsoft's public endpoints (login.microsoftonline
+        # .com, getuserrealm, OIDC metadata). None are reachable air-gapped, so skip
+        # cleanly instead of burning a timeout per domain.
+        result["skipped_reason"] = ("offline mode: Azure AD / M365 tenant recon needs "
+                                    "access to Microsoft's public endpoints")
+        return result
     try:
         import aiohttp  # type: ignore[import-not-found]
     except ImportError:

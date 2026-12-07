@@ -17,6 +17,7 @@ except ImportError:
     httpx = None  # type: ignore[assignment]
 
 from heaven.config import get_config
+from heaven.net.online import is_offline, skip_if_offline
 from heaven.utils.logger import get_logger
 
 logger = get_logger("vulnscan.nvd")
@@ -97,6 +98,8 @@ class NVDClient:
 
     async def load_kev_catalog(self) -> None:
         """Load CISA Known Exploited Vulnerabilities catalog."""
+        if skip_if_offline("CISA KEV catalog"):
+            return
         try:
             client = await self._get_client()
             resp = await client.get(KEV_URL)
@@ -117,6 +120,8 @@ class NVDClient:
         accepts partial / wildcard CPEs, applies NVD's own version-range matching,
         and returns 0 results (not 404) for unknown products.
         """
+        if skip_if_offline("NVD CPE lookup"):
+            return []
         cpe = _normalize_cpe(cpe)
         if cpe in self._cache:
             return self._cache[cpe]
@@ -256,7 +261,7 @@ class NVDClient:
 
     async def enrich_epss(self, cve_ids: list[str]) -> dict[str, float]:
         """Fetch EPSS scores for a list of CVE IDs."""
-        if not cve_ids:
+        if not cve_ids or skip_if_offline("EPSS scores"):
             return {}
 
         scores = {}
@@ -286,6 +291,12 @@ class NVDClient:
         we can tell "key works" from "key rejected" from "no key / slower tier".
         """
         sample = "cpe:2.3:a:openbsd:openssh"
+        if is_offline():
+            return {
+                "ok": False, "has_key": bool(self.api_key), "status_code": None,
+                "sample_results": None, "rate_limit_s": self._rate_limit,
+                "reason": "offline mode (HEAVEN_OFFLINE): NVD not contacted",
+            }
         try:
             client = await self._get_client()
             resp = await client.get(

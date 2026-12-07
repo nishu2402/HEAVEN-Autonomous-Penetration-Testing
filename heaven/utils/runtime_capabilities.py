@@ -32,11 +32,34 @@ import logging
 import os
 import threading
 import time
+from pathlib import Path
 from typing import Optional
 
 from heaven.utils.logger import get_logger
 
 logger = get_logger("utils.runtime_capabilities")
+
+
+def web_ui_dist_dir() -> Path:
+    """Resolve the built web-UI directory (the folder that holds ``index.html``).
+
+    Honors the ``HEAVEN_UI_DIST`` override first, which the offline bundle and any
+    non-standard deployment set so the API can serve the dashboard regardless of
+    where the package was installed (a ``pip --no-index`` venv install puts the
+    ``heaven`` package under ``site-packages`` where the repo-relative default no
+    longer resolves). Otherwise it falls back to ``<root>/heaven-ui/dist`` next to
+    the installed ``heaven`` package, which is where a source checkout and the
+    Docker image keep it. Returns the path whether or not it exists; callers check
+    for ``index.html``. This is the single source of truth shared by the API
+    server and the ``heaven doctor`` / web-Health capability probe so they never
+    disagree about where the UI lives.
+    """
+    override = os.environ.get("HEAVEN_UI_DIST", "").strip()
+    if override:
+        return Path(override).expanduser()
+    # <root>/heaven/utils/runtime_capabilities.py -> <root>
+    root = Path(__file__).resolve().parent.parent.parent
+    return root / "heaven-ui" / "dist"
 
 
 class _PlaywrightTeardownFilter(logging.Filter):
@@ -337,5 +360,40 @@ def runtime_capabilities(use_cache: bool = True) -> list[dict]:
         })
     except Exception:  # noqa: BLE001 - capability probe must never raise
         logger.debug("local-llm capability probe failed", exc_info=True)
+
+    # NVD CVSS model, the ML severity scorer. Optional: HEAVEN runs without it
+    # (CVSS falls back to each finding's own base score). It is staged by the
+    # offline bundle, so surface it here so an air-gapped operator can confirm the
+    # real model is in place. `present` tracks the loader's own search path, so it
+    # can never claim a model the loader won't find.
+    try:
+        from heaven.ml.risk_model import model_search_paths
+        found = next((p for p in model_search_paths() if p.is_file()), None)
+        caps.append({
+            "name": "nvd-model",
+            "present": found is not None,
+            "purpose": "ML-predicted CVSS severity (ExtraTrees, ~R2 0.99)",
+            "hint": "" if found else "heaven download-model (online), or stage models/NVD_model.pkl",
+            "detail": (f"loaded from {found}" if found
+                       else "not present: CVSS uses each finding's base score"),
+        })
+    except Exception:  # noqa: BLE001 - capability probe must never raise
+        logger.debug("nvd-model capability probe failed", exc_info=True)
+
+    # Web UI build, the React dashboard the API serves at '/'. Part of the offline
+    # bundle (honored via HEAVEN_UI_DIST); present only when index.html exists at
+    # the resolved location, which is exactly what the server checks.
+    try:
+        ui = web_ui_dist_dir()
+        ui_present = (ui / "index.html").is_file()
+        caps.append({
+            "name": "web-ui",
+            "present": ui_present,
+            "purpose": "Built web dashboard served at '/'",
+            "hint": "" if ui_present else "cd heaven-ui && npm install && npm run build",
+            "detail": (f"built: {ui}" if ui_present else f"not built at {ui}"),
+        })
+    except Exception:  # noqa: BLE001 - capability probe must never raise
+        logger.debug("web-ui capability probe failed", exc_info=True)
 
     return caps

@@ -369,6 +369,14 @@ class CloudStorageScanner:
 
     async def scan(self, target: str, extra_names: Optional[list[str]] = None,
                    limit: int = 60) -> CloudStorageResult:
+        from heaven.net.online import is_offline
+        if is_offline():
+            # Public-bucket enumeration probes provider endpoints on the internet;
+            # with no network every probe would just burn its timeout. Skip cleanly
+            # with an honest note instead of degrading to a slow empty result.
+            return CloudStorageResult(target=target, success=False, candidates_tried=0,
+                                      error="offline mode (HEAVEN_OFFLINE): cloud bucket "
+                                            "enumeration needs internet access, skipped")
         try:
             import aiohttp  # type: ignore[import-not-found]
         except ImportError:

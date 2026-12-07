@@ -55,6 +55,8 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import urlparse
 
+from heaven.net.online import is_offline
+
 logger = logging.getLogger(__name__)
 
 # Modes that push traffic through an application-layer proxy vs. a tunnel.
@@ -827,6 +829,10 @@ async def baseline_ip(timeout: float = 8.0) -> Optional[str]:
     global _baseline_ip
     if _baseline_ip:
         return _baseline_ip
+    # Offline: the IP-echo services are external, so never reach for them. There is
+    # no WAN baseline to measure on an air-gapped host.
+    if is_offline():
+        return None
     ip = await _http_ip(proxy=None, timeout=timeout)
     if ip and not resolve_egress().is_tunnel:
         _baseline_ip = ip
@@ -842,6 +848,16 @@ async def confirm_egress(timeout: float = 10.0) -> dict:
     direct baseline, i.e. traffic really is leaving via the egress.
     """
     cfg = resolve_egress()
+
+    # Offline: no traffic leaves the host, so there is nothing to confirm and no
+    # real-IP to leak. Report cleanly (ok) instead of hammering external IP echoes;
+    # assert_ready() then never aborts a legitimate air-gapped scan.
+    if is_offline():
+        return {"mode": cfg.mode, "ok": True, "public_ip": None, "baseline_ip": None,
+                "changed": False, "via": "offline",
+                "detail": "offline mode (HEAVEN_OFFLINE): no traffic leaves the host, "
+                          "egress cannot and need not be confirmed"}
+
     base = await baseline_ip(timeout)
 
     if cfg.mode == "off":

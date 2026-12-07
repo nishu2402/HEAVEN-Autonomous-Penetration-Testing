@@ -34,6 +34,7 @@ import re
 import time
 from typing import Any, Optional
 
+from heaven.net.online import is_offline
 from heaven.utils.logger import get_logger
 
 try:
@@ -100,7 +101,10 @@ _PRODUCT_DEFAULT_PORTS: list[tuple[str, tuple[int, ...]]] = [
 
 
 def passive_intel_enabled() -> bool:
-    """False only when the operator explicitly opted out via the kill-switch."""
+    """False when offline (HEAVEN_OFFLINE), or when the operator opted out via the
+    HEAVEN_NO_PASSIVE_INTEL kill-switch."""
+    if is_offline():
+        return False
     return os.environ.get("HEAVEN_NO_PASSIVE_INTEL", "").strip().lower() not in (
         "1", "true", "yes", "on",
     )

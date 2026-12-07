@@ -4,7 +4,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/heaven-poster.svg"/>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/heaven-poster-light.svg"/>
-  <img src="docs/assets/heaven-poster.svg" width="100%" alt="HEAVEN: Autonomous Penetration-Testing Framework · Recon → ML Risk Scoring → Verified Exploitation → Reporting · 4108 tests · 71 CLI commands · 113 API routes · 33 UI pages · 15 scan modes · hybrid CVSS ML predictor R²=0.99 · LLM observe→plan→act with deterministic fallback (no API key required)"/>
+  <img src="docs/assets/heaven-poster.svg" width="100%" alt="HEAVEN: Autonomous Penetration-Testing Framework · Recon → ML Risk Scoring → Verified Exploitation → Reporting · 4165 tests · 71 CLI commands · 113 API routes · 33 UI pages · 15 scan modes · hybrid CVSS ML predictor R²=0.99 · LLM observe→plan→act with deterministic fallback (no API key required)"/>
 </picture>
 </p>
 
@@ -22,7 +22,7 @@
   </p>
 
   <p>
-    <a href="#structure"><img src="https://img.shields.io/badge/Modules-253-FF36AB?style=flat-square&logo=python&logoColor=white" alt="Modules"/></a>
+    <a href="#structure"><img src="https://img.shields.io/badge/Modules-254-FF36AB?style=flat-square&logo=python&logoColor=white" alt="Modules"/></a>
     <a href="#cli"><img src="https://img.shields.io/badge/CLI_Commands-71-7400B8?style=flat-square&logo=gnubash&logoColor=white" alt="CLI"/></a>
     <a href="#web-ui"><img src="https://img.shields.io/badge/UI_Pages-33-B8FF00?style=flat-square&logo=react&logoColor=black" alt="UI"/></a>
     <a href="#architecture"><img src="https://img.shields.io/badge/DB-PostgreSQL_%2B_SQLite-00D2FF?style=flat-square&logo=postgresql&logoColor=black" alt="DB"/></a>
@@ -106,7 +106,7 @@ It runs three ways from the **same engagement dataset**:
 - **REST + WebSocket API**: 113 RBAC-protected routes for automation and integration.
 
 <div align="center">
-<img width="760" alt="HEAVEN: Autonomous Penetration Testing Platform v5.0.0" src="docs/screenshots/Heaven_Autonomous_Penetration_Testing_Platform.png" />
+<img width="760" alt="HEAVEN: Autonomous Penetration Testing Platform v5.0.1" src="docs/screenshots/Heaven_Autonomous_Penetration_Testing_Platform.png" />
 </div>
 
 ---
@@ -122,9 +122,9 @@ It runs three ways from the **same engagement dataset**:
 
 | Metric | Value |
 |---|---|
-| 🧪 **Tests** | 4108 tests (pytest matrix: Python 3.11 / 3.12) |
+| 🧪 **Tests** | 4165 tests (pytest matrix: Python 3.11 / 3.12) |
 | 📈 **Benchmark** | Verified against **live DVWA**: autonomous authenticated SQLi/LFI/cmdi detection → [**Results**](docs/BENCHMARK_RESULTS.md) |
-| 🧩 **Modules** | 253 |
+| 🧩 **Modules** | 254 |
 | ⌨️ **CLI Commands** | 71 |
 | 🌐 **API Routes** | 113 RBAC-protected routes |
 | 🖥️ **UI Pages** | 33 (React + Vite, dark glassmorphic) |
@@ -303,6 +303,33 @@ doctor` shows what's missing. The only remaining opt-ins are dev
 tooling and alternate LLM providers (`pip install -e ".[anthropic]"` /
 `".[openai]"`). Gemini ships by default. The old feature extras (`.[recon]`,
 `.[reports]`, …) still resolve as backward-compatible aliases.
+
+### 🔌 Air-gapped / offline install
+
+Need HEAVEN on a machine with no internet? Carry a complete, pre-staged package
+onto it and run with zero network. Build the bundle on a connected host of the
+same OS, copy it across, and install it there:
+
+```bash
+# on a connected build host (same OS/arch as the target)
+scripts/build_offline_bundle.sh          # build_offline_bundle.ps1 on Windows
+
+# on the air-gapped target (no network: pip runs --no-index)
+cd heaven-offline-*/ && ./offline_install.sh
+```
+
+A Linux Docker image works too (`scripts/build_offline_docker.sh` then `docker
+load`). The target needs nothing pre-installed, not even Python: the bundle
+stages a portable CPython and builds its virtualenv from that. Everything else
+ships in the package too: the Python wheels, the web UI, the CVSS model, the scanner
+toolchain, the Playwright browser and SecLists. The Ollama runtime for the AI
+layers is bundled as well (on macOS by default, and with `--with-ollama` on
+Linux/Windows); only the model weights need a one-time online pull, or you can
+fold your local model store into the bundle with `--with-ollama-model`. HEAVEN
+still runs fully without any of that; the AI features just stay off. Offline mode is an
+option, not a different build: the single switch `HEAVEN_OFFLINE=1` makes HEAVEN
+attempt no outbound network and pins the AI to a local Ollama, and `heaven doctor`
+shows the posture. Full guide: **[docs/OFFLINE.md](docs/OFFLINE.md)**.
 
 ### See it in 60 seconds
 
@@ -493,7 +520,7 @@ AI feature falls back to a deterministic heuristic (or pass `--no-llm`).
 71 commands. Run `heaven <command> --help` for full options.
 
 <div align="center">
-<img width="820" alt="heaven CLI dashboard: module status + live command reference (v5.0.0)" src="docs/screenshots/Heaven_cli.png" />
+<img width="820" alt="heaven CLI dashboard: module status + live command reference (v5.0.1)" src="docs/screenshots/Heaven_cli.png" />
 </div>
 
 <div align="center">
@@ -821,7 +848,7 @@ The models (~6 MB vector + ~2 MB description) aren't bundled in the wheel or git
 </p>
 
 ```
-heaven/                   ← Python package (253 modules)
+heaven/                   ← Python package (254 modules)
 ├── recon/                network · web · DNS · cloud · containers/K8s · AD · IoT · Git · email
 ├── vulnscan/             injection · IDOR · API · misconfig (CORS/JWT/cookies) · OOB SSRF/XXE · OAST collaborator · SSL · Nuclei · exploit-proof · exploitdb · SAST · FP-suppress
 ├── postex/               privesc enum engines - Linux (GTFOBins) + Windows (services/privileges/AIE) · loot harvester · session/kill-chain · BloodHound · lateral movement · credential reuse
@@ -835,7 +862,7 @@ heaven/                   ← Python package (253 modules)
 └── cli/                  Click CLI - one module per command group (71 commands)
 
 heaven-ui/                React + Vite web console (33 pages)
-tests/                    4108 pytest tests + native & DVWA benchmark suites
+tests/                    4165 pytest tests + native & DVWA benchmark suites
 docs/                     QUICKSTART · methodology (OWASP/NIST/PTES + CE/ISO27001/PCI/CIS/CSF/SOC2)
 data/models/              NVD_model.pkl · MODEL_CARD.md
 scripts/                  install.sh · uninstall.sh · install.ps1 · uninstall.ps1 (Windows)
@@ -854,7 +881,7 @@ scripts/                  install.sh · uninstall.sh · install.ps1 · uninstall
 pip install -e ".[dev]"
 ruff check heaven/ tests/      # lint
 mypy heaven/                   # type-check
-pytest tests/                  # full suite, ~3.5 min (4108 tests)
+pytest tests/                  # full suite, ~3.5 min (4165 tests)
 heaven self-audit              # security self-check
 ```
 
@@ -924,7 +951,7 @@ By using HEAVEN you agree you are solely responsible for ensuring you have prope
 </p>
 
 <p align="center">
-<strong>4108 tests · 253 modules · 71 CLI commands · 113 API routes · 33 UI pages · PostgreSQL + SQLite · MIT</strong>
+<strong>4165 tests · 254 modules · 71 CLI commands · 113 API routes · 33 UI pages · PostgreSQL + SQLite · MIT</strong>
 </p>
 
 <p align="center">

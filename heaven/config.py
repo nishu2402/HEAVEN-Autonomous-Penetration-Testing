@@ -13,6 +13,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Optional
 
+from heaven.net.online import is_offline
+
 
 class ScanMode(str, Enum):
     FULL = "full"
@@ -219,7 +221,9 @@ class APIConfig:
         # train-model path); HEAVEN_NVD_API_KEY kept as a legacy alias.
         self.nvd_api_key = _env("NVD_API_KEY", _env("HEAVEN_NVD_API_KEY", self.nvd_api_key))
         self.nvd_rate_limit = _env("HEAVEN_NVD_RATE_LIMIT", self.nvd_rate_limit, float)
-        self.epss_enabled = _env("HEAVEN_EPSS_ENABLED", self.epss_enabled, bool)
+        # EPSS is a live FIRST.org lookup, so the global offline switch forces it
+        # off regardless of HEAVEN_EPSS_ENABLED.
+        self.epss_enabled = _env("HEAVEN_EPSS_ENABLED", self.epss_enabled, bool) and not is_offline()
 
 
 @dataclass
@@ -251,7 +255,9 @@ class MITREConfig:
     def __post_init__(self):
         self.taxii_url = _env("HEAVEN_MITRE_TAXII_URL", self.taxii_url)
         self.cache_ttl_hours = _env("HEAVEN_MITRE_CACHE_TTL", self.cache_ttl_hours, int)
-        self.offline_mode = _env("HEAVEN_MITRE_OFFLINE", self.offline_mode, bool)
+        # The global offline switch (HEAVEN_OFFLINE) implies MITRE offline too, so
+        # one flag air-gaps the ATT&CK TAXII pull with no second env var needed.
+        self.offline_mode = _env("HEAVEN_MITRE_OFFLINE", self.offline_mode, bool) or is_offline()
 
 
 @dataclass
@@ -296,6 +302,10 @@ class HeavenConfig:
     """Master configuration aggregating all sub-configs."""
     platform: Platform = field(default_factory=detect_platform)
     debug: bool = False
+    # Offline / air-gapped master switch (HEAVEN_OFFLINE); see heaven.net.online.
+    # When on, every external enrichment and cloud-AI call is skipped with no
+    # egress, and the sub-configs below derive their own offline defaults from it.
+    offline: bool = False
     log_level: str = "INFO"
     data_dir: Path = field(default_factory=lambda: Path("data"))
     scan_mode: ScanMode = ScanMode.FULL
@@ -325,6 +335,7 @@ class HeavenConfig:
 
     def __post_init__(self):
         self.debug = _env("HEAVEN_DEBUG", self.debug, bool)
+        self.offline = is_offline()
         self.log_level = _env("HEAVEN_LOG_LEVEL", self.log_level)
         dd = _env("HEAVEN_DATA_DIR", None)
         if dd:
@@ -349,6 +360,27 @@ class HeavenConfig:
                 pass
         self.honeypot_threshold = _env("HEAVEN_HONEYPOT_THRESHOLD", self.honeypot_threshold, float)
         self.report_timezone = _env("HEAVEN_REPORT_TZ", self.report_timezone).strip()
+        self._apply_tools_dir()
+
+    def _apply_tools_dir(self) -> None:
+        """Prepend ``HEAVEN_TOOLS_DIR`` to ``PATH`` so the scanner binaries shipped
+        in an offline bundle (nmap, nuclei, sqlmap, ffuf, ...) are found by the
+        ``shutil.which`` lookups in :mod:`heaven.utils.tool_installer` without
+        polluting the system PATH. Idempotent: a dir already on PATH is never added
+        twice, so repeated config builds (``reload_config``) don't grow PATH. Best
+        effort: a bad value is ignored rather than breaking startup."""
+        tools_dir = (os.environ.get("HEAVEN_TOOLS_DIR") or "").strip()
+        if not tools_dir:
+            return
+        try:
+            resolved = str(Path(tools_dir).expanduser())
+        except (ValueError, OSError):
+            return
+        current = os.environ.get("PATH", "")
+        parts = current.split(os.pathsep) if current else []
+        if not resolved or resolved in parts:
+            return
+        os.environ["PATH"] = resolved + (os.pathsep + current if current else "")
 
     def ensure_dirs(self) -> None:
         """Create required data directories.

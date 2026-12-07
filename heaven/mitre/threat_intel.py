@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
+from heaven.net.online import skip_if_offline
 from heaven.utils.logger import get_logger
 
 logger = get_logger("mitre.threat_intel")
@@ -104,6 +105,8 @@ class ThreatIntelEngine:
 
     async def fetch_kev_catalog(self) -> None:
         """Fetch latest CISA KEV catalog."""
+        if skip_if_offline("CISA KEV catalog"):
+            return
         try:
             import httpx
             async with httpx.AsyncClient(timeout=30) as client:

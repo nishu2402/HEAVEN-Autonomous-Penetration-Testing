@@ -1,0 +1,136 @@
+name: Offline bundles, build per-OS packages + Docker tar
+
+# Builds the air-gapped install packages HEAVEN can be carried onto a machine
+# with NO internet. Mirrors release.yml: on a v* tag the finished bundles are
+# attached to that version's GitHub Release; workflow_dispatch builds them as
+# downloadable artifacts for a dry run.
+#
+# Native bundles are per OS + arch + Python version (wheels and scanner binaries
+# cannot be universal), so there is one matrix leg per supported target:
+# Linux x86_64, Linux arm64, macOS arm64 and Windows x86_64, all on CPython 3.12.
+# Each leg also runs the target-side installer against its own bundle as an
+# offline smoke test (pip --no-index, so it proves the wheelhouse is complete
+# regardless of the runner's network).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write    # attach assets to the GitHub Release
+
+concurrency:
+  group: offline-bundle-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    name: bundle (${{ matrix.label }})
+    runs-on: ${{ matrix.runner }}
+    # The builder resolves the portable-Python (python-build-standalone) and Ollama
+    # versions via the GitHub API; the token raises the rate limit so the matrix
+    # legs don't get throttled fetching release metadata.
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest,    label: linux-x86_64,   kind: nix }
+          - { runner: ubuntu-24.04-arm, label: linux-arm64,    kind: nix }
+          - { runner: macos-14,         label: macos-arm64,    kind: nix }
+          - { runner: windows-latest,   label: windows-x86_64, kind: win }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build bundle (Linux/macOS)
+        if: matrix.kind == 'nix'
+        run: bash scripts/build_offline_bundle.sh
+
+      - name: Build bundle (Windows)
+        if: matrix.kind == 'win'
+        shell: pwsh
+        run: pwsh -ExecutionPolicy Bypass -File scripts/build_offline_bundle.ps1
+
+      - name: Locate bundle dir
+        id: loc
+        shell: bash
+        run: echo "dir=$(ls -d dist/heaven-offline-*/ | head -1 | sed 's#/$##')" >> "$GITHUB_OUTPUT"
+
+      - name: Package (Linux/macOS)
+        if: matrix.kind == 'nix'
+        run: tar -czf "${{ steps.loc.outputs.dir }}.tar.gz" -C dist "$(basename '${{ steps.loc.outputs.dir }}')"
+
+      - name: Package (Windows)
+        if: matrix.kind == 'win'
+        shell: pwsh
+        run: Compress-Archive -Path "${{ steps.loc.outputs.dir }}/*" -DestinationPath "${{ steps.loc.outputs.dir }}.zip"
+
+      - name: Offline-install smoke test (Linux/macOS)
+        if: matrix.kind == 'nix'
+        run: bash "${{ steps.loc.outputs.dir }}/offline_install.sh" --no-seclists
+
+      - name: Offline-install smoke test (Windows)
+        if: matrix.kind == 'win'
+        shell: pwsh
+        run: pwsh -ExecutionPolicy Bypass -File "${{ steps.loc.outputs.dir }}/offline_install.ps1" -NoSeclists
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: offline-${{ matrix.label }}
+          path: |
+            dist/heaven-offline-*.tar.gz
+            dist/heaven-offline-*.zip
+          retention-days: 14
+
+      - name: Attach bundle to the GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            dist/heaven-offline-*.tar.gz
+            dist/heaven-offline-*.zip
+          fail_on_unmatched_files: false
+
+  docker:
+    name: offline docker (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-latest,    arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Build the offline Docker image + tarball
+        run: bash scripts/build_offline_docker.sh
+
+      - name: Upload docker tar artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: offline-docker-${{ matrix.arch }}
+          path: dist/heaven-offline-docker-*.tar.gz
+          retention-days: 14
+
+      - name: Attach docker tar to the GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/heaven-offline-docker-*.tar.gz
+          fail_on_unmatched_files: false

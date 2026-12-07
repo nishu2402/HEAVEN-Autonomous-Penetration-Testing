@@ -38,8 +38,23 @@ import fnmatch
 import os
 from dataclasses import dataclass
 from typing import Any, Optional
+from urllib.parse import urlparse
 
+from heaven.net.online import is_offline
 from heaven.utils.logger import get_logger
+
+
+def _endpoint_is_local(url: Optional[str]) -> bool:
+    """True when a cloud endpoint points at this host (LocalStack / a seeded lab),
+    so it is reachable even in offline mode. Public cloud endpoints are not."""
+    if not url:
+        return False
+    try:
+        host = (urlparse(url).hostname or "").lower()
+    except Exception:  # noqa: BLE001
+        return False
+    return (host in ("localhost", "127.0.0.1", "::1", "0.0.0.0")  # nosec B104
+            or host.endswith((".localhost", ".test")))
 
 logger = get_logger("recon.cloud_iam")
 
@@ -766,6 +781,12 @@ def audit_aws_iam(profile: Optional[str] = None,
         return result
 
     endpoint_url = endpoint_url or os.environ.get("HEAVEN_AWS_ENDPOINT") or None
+    # Offline: a public-AWS audit needs the internet. A LOCAL AWS-compatible endpoint
+    # (LocalStack, a seeded lab) is still reachable, so only skip when none is set.
+    if is_offline() and not _endpoint_is_local(endpoint_url):
+        result["skipped_reason"] = ("offline mode: AWS IAM audit needs network "
+                                    "(set HEAVEN_AWS_ENDPOINT to a local endpoint to audit offline)")
+        return result
     try:
         session = boto3.session.Session(
             profile_name=profile, region_name=region or "us-east-1")
@@ -891,6 +912,9 @@ def audit_gcp_iam(project: Optional[str] = None, **_: Any) -> dict[str, Any]:
         "authenticated": False, "findings": [], "project": "",
         "principal_type": "", "provider": "gcp",
     }
+    if is_offline():
+        result["skipped_reason"] = "offline mode: GCP IAM audit needs network access"
+        return result
     try:
         import google.auth  # optional runtime dependency
         from googleapiclient import discovery
@@ -1041,6 +1065,9 @@ def audit_azure_iam(subscription: Optional[str] = None, **_: Any) -> dict[str, A
         "authenticated": False, "findings": [], "subscription": "",
         "principal_type": "", "provider": "azure",
     }
+    if is_offline():
+        result["skipped_reason"] = "offline mode: Azure RBAC audit needs network access"
+        return result
     try:
         from azure.identity import DefaultAzureCredential  # optional runtime dep
         from azure.mgmt.authorization import AuthorizationManagementClient

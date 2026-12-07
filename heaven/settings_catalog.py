@@ -129,6 +129,14 @@ SETTINGS: tuple[SettingSpec, ...] = (
         "off to keep the gateway strictly single-provider.",
         secret=False, placeholder="on", choices=("", "on", "off"),
     ),
+    SettingSpec(
+        "HEAVEN_OLLAMA_AUTOSTART", "Auto-start Ollama", "AI / LLM",
+        "On by default. When the active AI provider is Ollama and its server is not "
+        "running, HEAVEN starts it (ollama serve) on the first AI call so scans work "
+        "hands-free, this is what makes an offline/air-gapped install just work. Set "
+        "to off if you manage the Ollama daemon yourself.",
+        secret=False, placeholder="on", choices=("", "on", "off"),
+    ),
 
     # ── Updates ──
     SettingSpec(

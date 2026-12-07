@@ -1,0 +1,109 @@
+# syntax=docker/dockerfile:1.6
+# =============================================================================
+# HEAVEN offline / air-gapped Docker image.
+#
+# Layers the full offline toolchain ON TOP of the standard online image so the
+# lean online image (Dockerfile, the one published to GHCR) stays unchanged. The
+# base is built locally by scripts/build_offline_docker.sh and passed in as BASE;
+# this stage adds the scanner toolchain, the Playwright browser, SecLists and the
+# real CVSS model, and bakes HEAVEN_OFFLINE=1 so the container runs air-gapped
+# out of the box (override with -e HEAVEN_OFFLINE=0 to go back online).
+#
+# By default the container reaches the HOST's Ollama at host.docker.internal;
+# run it with:
+#   docker run --rm -p 8443:8443 \
+#     --add-host=host.docker.internal:host-gateway \
+#     -e HEAVEN_OLLAMA_HOST=http://host.docker.internal:11434 \
+#     heaven-offline:<arch>
+#
+# For a FULLY self-contained image (no host Ollama), build with
+# --build-arg WITH_OLLAMA=1 (adds the ~1.6 GB Linux Ollama runtime), then at run
+# time point HEAVEN at the in-container server and mount a model store:
+#   docker run --rm -p 8443:8443 \
+#     -e HEAVEN_OLLAMA_HOST=http://127.0.0.1:11434 \
+#     -v "$HOME/.ollama:/home/heaven/.ollama" \
+#     heaven-offline:<arch>
+# =============================================================================
+ARG BASE=heaven:offline-base
+FROM ${BASE} AS offline
+
+USER root
+
+# Resilient pip/apt (the arm64 build runs under QEMU where downloads stall).
+ENV PIP_DEFAULT_TIMEOUT=120 PIP_RETRIES=10 PIP_PREFER_BINARY=1 \
+    PIP_NO_INPUT=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# sqlmap (Debian pkg, pure-python) + git/unzip for the fetches below, and
+# libatomic1, which the Playwright driver's bundled Node needs on slim images
+# (arm64 links it) before `playwright install` can even start.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        sqlmap git unzip libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
+
+# nuclei + ffuf: Go release binaries (not in Debian apt), per container arch.
+ARG NUCLEI_VERSION=v3.3.9
+ARG FFUF_VERSION=v2.1.0
+RUN set -eux; \
+    arch="$(dpkg --print-architecture)"; \
+    case "$arch" in amd64) ga=amd64 ;; arm64) ga=arm64 ;; *) ga=amd64 ;; esac; \
+    nv="${NUCLEI_VERSION#v}"; \
+    curl -fsSL "https://github.com/projectdiscovery/nuclei/releases/download/${NUCLEI_VERSION}/nuclei_${nv}_linux_${ga}.zip" -o /tmp/nuclei.zip; \
+    unzip -o /tmp/nuclei.zip nuclei -d /usr/local/bin; chmod +x /usr/local/bin/nuclei; \
+    fv="${FFUF_VERSION#v}"; \
+    curl -fsSL "https://github.com/ffuf/ffuf/releases/download/${FFUF_VERSION}/ffuf_${fv}_linux_${ga}.tar.gz" -o /tmp/ffuf.tgz; \
+    tar -xzf /tmp/ffuf.tgz -C /usr/local/bin ffuf; chmod +x /usr/local/bin/ffuf; \
+    rm -f /tmp/nuclei.zip /tmp/ffuf.tgz
+
+# semgrep (SAST) + the Playwright Chromium browser with its OS deps. The browser
+# lives in a shared, world-readable path so the non-root heaven user can use it.
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+RUN pip install --no-cache-dir semgrep playwright \
+    && playwright install --with-deps chromium \
+    && chmod -R a+rX /opt/ms-playwright
+
+# searchsploit (ExploitDB snapshot) on PATH via a symlink.
+RUN git clone --depth 1 https://gitlab.com/exploit-database/exploitdb.git /opt/exploitdb \
+    && ln -sf /opt/exploitdb/searchsploit /usr/local/bin/searchsploit \
+    && rm -rf /opt/exploitdb/.git
+
+# SecLists (sparse Discovery/Web-Content) into a probed root so HEAVEN_WORDLIST=auto finds it.
+RUN git clone --depth 1 --filter=blob:none --sparse https://github.com/danielmiessler/SecLists.git /usr/share/seclists \
+    && ( cd /usr/share/seclists && git sparse-checkout set Discovery/Web-Content && rm -rf .git )
+
+# Optional: the Ollama runtime IN the image so the container is fully self-contained
+# (no host Ollama). Off by default to keep the image lean (the Linux runtime is
+# ~1.6 GB). Enable with --build-arg WITH_OLLAMA=1; provide a model at run time by
+# mounting your store (-v ~/.ollama:/home/heaven/.ollama) and setting
+# HEAVEN_OLLAMA_HOST=http://127.0.0.1:11434. HEAVEN autostarts `ollama serve`.
+ARG WITH_OLLAMA=0
+ARG OLLAMA_VERSION=v0.40.21
+RUN set -eux; \
+    if [ "$WITH_OLLAMA" = "1" ]; then \
+      apt-get update && apt-get install -y --no-install-recommends zstd; \
+      arch="$(dpkg --print-architecture)"; \
+      case "$arch" in amd64) ga=amd64 ;; arm64) ga=arm64 ;; *) ga=amd64 ;; esac; \
+      curl -fsSL "https://github.com/ollama/ollama/releases/download/${OLLAMA_VERSION}/ollama-linux-${ga}.tar.zst" -o /tmp/ollama.tar.zst; \
+      mkdir -p /opt/ollama; \
+      tar --zstd -xf /tmp/ollama.tar.zst -C /opt/ollama; \
+      ln -sf /opt/ollama/bin/ollama /usr/local/bin/ollama; \
+      rm -f /tmp/ollama.tar.zst; rm -rf /var/lib/apt/lists/*; \
+      /usr/local/bin/ollama --version || true; \
+    fi
+
+# The real CVSS model (the base may carry a stub when built without it).
+COPY data/models /app/data/models
+
+# Offline posture, baked in. HEAVEN_MODEL_PATH is explicit so the loader never
+# falls back to a stub; AI defaults to the host's Ollama.
+ENV HEAVEN_OFFLINE=1 \
+    HEAVEN_LLM_PROVIDER=ollama \
+    HEAVEN_MODEL_PATH=/app/data/models/NVD_model.pkl \
+    HEAVEN_OLLAMA_HOST=http://host.docker.internal:11434
+
+RUN chown -R heaven:heaven /app /opt/ms-playwright 2>/dev/null || true
+
+USER heaven
+EXPOSE 8443
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD curl -fsS http://localhost:8443/api/health || exit 1
+CMD ["heaven", "serve", "--host", "0.0.0.0", "--port", "8443"]

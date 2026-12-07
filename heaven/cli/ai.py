@@ -189,10 +189,19 @@ def ai_setup(provider: str, model: Optional[str], base_url: Optional[str],
         return
 
     # ── Ollama path ──
+    from heaven.net.online import is_offline
+    offline = is_offline()
     model = model or local_llm.DEFAULT_OLLAMA_MODEL
     if not local_llm.is_ollama_installed():
         _print(f"[yellow]Ollama is not installed.[/yellow]\n  Install: "
                f"{local_llm.install_hint()}")
+        if offline:
+            _print("\n[yellow]You are in offline mode (HEAVEN_OFFLINE).[/yellow] Installing "
+                   "Ollama needs the internet or your OS's own offline package media, and "
+                   "HEAVEN does not bundle it. Install Ollama and pull a model while the "
+                   "machine still has a connection, then re-run [cyan]heaven ai setup[/cyan] "
+                   "here. HEAVEN itself runs without it; only the AI review and chat stay off.")
+            raise SystemExit(1)
         cmd = local_llm.install_command()
         if install and cmd and (yes or click.confirm(f"\nRun `{' '.join(cmd)}` now?", default=True)):
             _print(f"[cyan]Installing Ollama…[/cyan] ({' '.join(cmd)})")
@@ -217,8 +226,25 @@ def ai_setup(provider: str, model: Optional[str], base_url: Optional[str],
         # Not fatal, config is still written so it works once the server is up.
 
     have = set(local_llm.list_models())
-    if model not in have and not any(m.split(":")[0] == model.split(":")[0] for m in have):
-        if yes or click.confirm(f"Pull model [{model}] now? (a few hundred MB-GB)", default=True):
+    have_model = model in have or any(m.split(":")[0] == model.split(":")[0] for m in have)
+    if not have_model:
+        if offline:
+            # A pull needs the internet, so never attempt a doomed download offline.
+            # Prefer a model that IS already pulled; otherwise explain the one-time
+            # online step and still save the config so it works once a model exists.
+            if have:
+                picked = sorted(have)[0]
+                _print(f"[yellow]Offline:[/yellow] [bold]{model}[/bold] isn't pulled, but these "
+                       f"are available locally: [cyan]{', '.join(sorted(have))}[/cyan].")
+                _print(f"  Using [bold]{picked}[/bold] (pass [cyan]--model[/cyan] to pick another).")
+                model = picked
+            else:
+                _print("[yellow]Offline, and no Ollama model is pulled yet.[/yellow] Downloading a "
+                       "model needs the internet, so pull one while connected, e.g. "
+                       f"[cyan]ollama pull {local_llm.DEFAULT_OLLAMA_MODEL}[/cyan], then re-run "
+                       "[cyan]heaven ai setup[/cyan]. Saving the config anyway so AI turns on "
+                       "automatically once a model is present.")
+        elif yes or click.confirm(f"Pull model [{model}] now? (a few hundred MB-GB)", default=True):
             _print(f"[cyan]Pulling {model}…[/cyan]")
             if not local_llm.pull_model(model, on_output=lambda ln: _print(f"[dim]{ln}[/dim]")):
                 _print(f"[yellow]Could not pull {model}. You can pull it later with "

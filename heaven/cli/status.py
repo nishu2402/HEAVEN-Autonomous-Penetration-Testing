@@ -178,6 +178,24 @@ def _collect_status(engagement: Optional[str]) -> dict:
         report["runtime_capabilities"] = [{"name": "runtime", "present": False,
                                            "purpose": "", "hint": "", "detail": str(e)}]
 
+    # Offline-mode posture: the air-gap master switch plus the bundle knobs the
+    # operator may have set. Component presence (model, UI, Ollama, SecLists,
+    # browser, external tools) is already reported above; this is the one-glance
+    # "am I air-gapped, and is everything staged?" summary. Machine-readable via
+    # `heaven doctor --format json | jq .offline`.
+    from heaven.net.online import is_offline
+    report["offline"] = {
+        "enabled": is_offline(),
+        "tools_dir": os.environ.get("HEAVEN_TOOLS_DIR", "") or None,
+        "seclists_repo": os.environ.get("HEAVEN_SECLISTS_REPO", "") or None,
+        "ui_dist": os.environ.get("HEAVEN_UI_DIST", "") or None,
+        # A bundled Ollama model store (the offline installer sets this when the
+        # bundle shipped model weights) means the local AI has a model with zero
+        # network the moment Ollama starts. Reported so an air-gapped operator can
+        # confirm it is wired even before the server is up.
+        "ollama_models": os.environ.get("OLLAMA_MODELS", "") or None,
+    }
+
     # Active engagement (flag > HEAVEN_ENGAGEMENT env > `heaven use` context)
     eng_name = resolve_engagement_name(engagement)
     if eng_name:
@@ -294,6 +312,25 @@ def _render_pretty(report: dict) -> None:
     _print(f"[bold cyan]🛰  HEAVEN v{v}[/bold cyan]  ·  Python {report['python']}")
     if not report.get("python_supported", True) and report.get("python_note"):
         _print(f"  [yellow]! Python[/yellow]     {report['python_note']}")
+
+    # Offline mode posture (the air-gap master switch), shown first so it is the
+    # first thing an operator sees when diagnosing an air-gapped box.
+    off = report.get("offline", {})
+    caps_by = {c.get("name"): c for c in (report.get("runtime_capabilities") or [])}
+
+    def _mark(name: str) -> str:
+        return "✓" if caps_by.get(name, {}).get("present") else "·"
+
+    if off.get("enabled"):
+        local = report.get("local_llm", {})
+        ai_ok = "✓" if (local.get("reachable") and local.get("models")) else "·"
+        _print(f"  [green]✓ Offline[/green]    ON (HEAVEN_OFFLINE) · no outbound network · "
+               f"model {_mark('nvd-model')}   UI {_mark('web-ui')}   "
+               f"wordlists {_mark('seclists')}   browser {_mark('playwright-chromium')}   "
+               f"Ollama {ai_ok}")
+    else:
+        _print("  [dim]· Offline     off · set HEAVEN_OFFLINE=1 for air-gapped operation "
+               "(no outbound network)[/dim]")
     _print("")
 
     # LLM
@@ -308,15 +345,26 @@ def _render_pretty(report: dict) -> None:
 
     # Local LLM runtime (Ollama), private, no rate limits.
     local = report.get("local_llm", {})
+    offline_on = bool(off.get("enabled"))
+    default_model = local.get("default_model") or "qwen2.5:7b"
     if local.get("installed"):
         if local.get("reachable"):
             models = local.get("models") or []
-            note = (", ".join(models[:3]) + ("…" if len(models) > 3 else "")) \
-                if models else "no models pulled, heaven ai pull"
-            _print(f"  [green]✓ Local AI[/green]   Ollama up · {note}")
+            if models:
+                note = ", ".join(models[:3]) + ("…" if len(models) > 3 else "")
+                _print(f"  [green]✓ Local AI[/green]   Ollama up · {note}")
+            else:
+                pull = (f"pull one WHILE ONLINE: [cyan]ollama pull {default_model}[/cyan]"
+                        if offline_on else f"[cyan]heaven ai pull {default_model}[/cyan]")
+                _print(f"  [yellow]· Local AI[/yellow]   Ollama up · no model pulled · {pull}")
         else:
-            _print("  [yellow]· Local AI[/yellow]   Ollama installed but not "
-                   "running, [cyan]ollama serve[/cyan]")
+            # Not running is not a problem: HEAVEN starts it on the first AI call.
+            staged = " · model store staged" if off.get("ollama_models") else ""
+            _print("  [green]✓ Local AI[/green]   Ollama installed · HEAVEN starts it on "
+                   f"first use{staged} [dim](or: ollama serve)[/dim]")
+    elif offline_on:
+        _print("  [yellow]· Local AI[/yellow]   Ollama not installed · install it and pull a "
+               "model WHILE ONLINE, then AI runs fully offline")
     else:
         _print("  [dim]· Local AI    not installed · heaven ai setup "
                "(no key, no rate limits)[/dim]")

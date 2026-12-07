@@ -24,6 +24,7 @@ import re
 from datetime import date
 from typing import Any, Optional
 
+from heaven.net.online import skip_if_offline
 from heaven.utils.logger import get_logger
 
 try:
@@ -310,7 +311,7 @@ def _endoflife_slug(product: str, banner: str) -> str:
 async def _endoflife_lookup(slug: str, *, session: Any = None,
                             timeout: float = 8.0) -> list[dict]:
     """Return endoflife.date release cycles for *slug*, cached; ``[]`` on error."""
-    if not _AIOHTTP or not slug:
+    if not _AIOHTTP or not slug or skip_if_offline("endoflife.date lookup"):
         return []
     if slug in _EOL_CACHE:
         return _EOL_CACHE[slug]

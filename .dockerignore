@@ -38,6 +38,12 @@ heaven-ui/dist/
 
 # Local runtime data, scan output & secrets, must NEVER leak into the image.
 data/
+# Exception: the shipped CVSS model artifacts under data/models are needed by
+# Dockerfile.offline (`COPY data/models`). They are model files and a model card,
+# no secrets or scan output, so re-include just that subtree; everything else
+# under data/ (engagements, reports, audit log) stays excluded.
+!data/models
+!data/models/**
 *.db
 *.sqlite
 *.sqlite3

@@ -216,8 +216,14 @@ def _auto_install_browser_enabled() -> bool:
     ``no auto-download without consent`` rule). Setting
     ``HEAVEN_AUTO_INSTALL_BROWSER=1`` is that consent: a scan that then meets a
     SPA on a host missing the browser provisions it once, so the client-rendered
-    surface is never quietly missed."""
+    surface is never quietly missed. Offline this is always off: the download needs
+    the internet (the air-gapped bundle ships the browser via
+    ``PLAYWRIGHT_BROWSERS_PATH`` instead), so a provision attempt could only hang."""
     import os
+
+    from heaven.net.online import is_offline
+    if is_offline():
+        return False
     return os.environ.get("HEAVEN_AUTO_INSTALL_BROWSER", "").strip().lower() in {
         "1", "true", "yes", "on"}
 

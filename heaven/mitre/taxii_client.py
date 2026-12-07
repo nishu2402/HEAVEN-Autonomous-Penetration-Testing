@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from heaven.net.online import is_offline
 from heaven.utils.logger import get_logger
 
 logger = get_logger("mitre.taxii")
@@ -103,6 +104,13 @@ class TAXIIClient:
     async def fetch_attack_data(self, force_refresh: bool = False) -> dict:
         """Fetch ATT&CK data from TAXII server or cache."""
         cache_file = self._cache_dir / "enterprise_attack.json"
+
+        # Offline mode: serve a cached pull if present, else the bundled fallback,
+        # and never contact the TAXII server.
+        if is_offline():
+            if not force_refresh and cache_file.exists():
+                return self._load_cache(cache_file)
+            return self._get_offline_fallback()
 
         # Check cache
         if not force_refresh and cache_file.exists():

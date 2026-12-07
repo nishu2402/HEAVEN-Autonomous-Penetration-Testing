@@ -48,6 +48,7 @@ try:
 except ImportError:  # pragma: no cover - exercised via graceful-degradation test
     httpx = None  # type: ignore[assignment]
 
+from heaven.net.online import skip_if_offline
 from heaven.utils.logger import get_logger
 from heaven.vulnscan.cve_mapper import (
     CPE_MAP,
@@ -317,6 +318,8 @@ class LiveCVEFeed:
         Queries every enabled + reachable source, merges, de-dupes, version-
         marks and caches. Empty (never raises) when offline / no httpx.
         """
+        if skip_if_offline("live CVE feed"):
+            return []
         product = (product or "").strip()
         if not product and not cpe:
             return []

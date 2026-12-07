@@ -32,7 +32,13 @@ class NVDPipeline:
         Fetch CVEs from NVD API 2.0 for a date range.
         start/end format: "2020-01-01T00:00:00.000"
         Handles pagination automatically (2000 per page).
+
+        Offline: returns no rows without any request. Model TRAINING needs the NVD
+        feed (online); air-gapped installs ship and use the pre-built model instead.
         """
+        from heaven.net.online import skip_if_offline
+        if skip_if_offline("NVD training-data fetch"):
+            return []
         headers = {"apiKey": self.api_key} if self.api_key else {}
         start_index = 0
         params: dict[str, str | int] = {"pubStartDate": start, "pubEndDate": end,

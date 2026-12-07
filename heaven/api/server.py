@@ -795,9 +795,9 @@ def _parse_benchmark_scanner_version(md: str) -> Optional[str]:
     """Pull the HEAVEN version stamped into a report's H1 title, if present.
 
     Both report shapes stamp the scanner version into their first line:
-    ``# Benchmark: HEAVEN v5.0.0 vs. ...`` and
-    ``# Benchmark (aggregated): HEAVEN v5.0.0 vs. ...``. Returns the bare
-    version (``"5.0.0"``), or None when the title carries no version.
+    ``# Benchmark: HEAVEN v5.0.1 vs. ...`` and
+    ``# Benchmark (aggregated): HEAVEN v5.0.1 vs. ...``. Returns the bare
+    version (``"5.0.1"``), or None when the title carries no version.
     """
     m = re.search(r"^#\s*Benchmark[^\n]*?\bHEAVEN\s+v([0-9]+(?:\.[0-9]+)*)",
                   md, re.MULTILINE)
@@ -6280,7 +6280,11 @@ def create_app() -> FastAPI:
     # install time). In both cases, instead of letting "/" fall through to a bare
     # {"detail":"Not Found"} 404, serve a readable placeholder that tells the
     # operator exactly how to build the UI and where the API + docs live.
-    ui_dist = Path(__file__).parent.parent.parent / "heaven-ui" / "dist"
+    # Location is resolved by the shared helper, which honors HEAVEN_UI_DIST (set
+    # by the offline bundle / custom deployments) and otherwise uses the
+    # repo/Docker default; doctor + web-Health probe the same path.
+    from heaven.utils.runtime_capabilities import web_ui_dist_dir
+    ui_dist = web_ui_dist_dir()
     if ui_dist.exists() and (ui_dist / "index.html").exists():
         app.mount("/", StaticFiles(directory=str(ui_dist), html=True), name="frontend")
 

@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import os
 
+from heaven.net.online import is_offline
+
 try:
     import aiohttp
     _AIOHTTP = True
@@ -22,7 +24,8 @@ class ShodanRecon:
         self.api_key = api_key or os.environ.get("SHODAN_API_KEY", "")
 
     def _has_key(self) -> bool:
-        return bool(self.api_key)
+        # Offline mode disables every Shodan API call (each guards on _has_key).
+        return bool(self.api_key) and not is_offline()
 
     async def lookup_host(self, ip: str) -> dict:
         if not self._has_key() or not _AIOHTTP:

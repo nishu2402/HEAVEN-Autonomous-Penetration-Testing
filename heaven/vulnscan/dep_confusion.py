@@ -57,6 +57,7 @@ try:
 except ImportError:  # pragma: no cover - exercised via the httpx-absent path
     httpx = None  # type: ignore[assignment]
 
+from heaven.net.online import is_offline, skip_if_offline
 from heaven.utils.logger import get_logger
 from heaven.vulnscan.osv_client import Package
 
@@ -144,7 +145,7 @@ class RegistryClient:
 
     @property
     def available(self) -> bool:
-        return httpx is not None
+        return httpx is not None and not is_offline()
 
     async def exists(self, client: Any, name: str, ecosystem: str) -> Optional[bool]:
         reg = _REGISTRY.get(ecosystem)
@@ -260,6 +261,8 @@ async def audit_packages(
         and p.name.lower() not in local_names
     ]
     if not checkable:
+        return []
+    if skip_if_offline("dependency-confusion registry probe"):
         return []
     client = client or RegistryClient()
     if not client.available:

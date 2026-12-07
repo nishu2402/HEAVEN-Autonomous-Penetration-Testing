@@ -31,6 +31,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, AsyncIterator, Iterator, Optional, Type
 
+from heaven.net.online import is_offline
 from heaven.utils.logger import get_logger
 
 logger = get_logger("ai.gateway")
@@ -584,6 +585,17 @@ def _auto_fallback_enabled() -> bool:
             not in ("0", "false", "no", "off"))
 
 
+def _ollama_autostart_enabled() -> bool:
+    """Whether the gateway may start a local Ollama server when the PRIMARY provider
+    is Ollama and its daemon isn't running yet. Default on; this is what makes an
+    air-gapped scan "just work" after `offline_install.sh` (the primary is forced to
+    Ollama), instead of failing the first AI call 'unreachable'. Set
+    ``HEAVEN_OLLAMA_AUTOSTART=0`` for an operator who manages the daemon themselves
+    (and the test suite, which pins it off so it never spawns a real server)."""
+    return (os.environ.get("HEAVEN_OLLAMA_AUTOSTART", "1").strip().lower()
+            not in ("0", "false", "no", "off"))
+
+
 # Retry-After hints appear in provider error strings in several shapes:
 #   Gemini:   "... retry in 39.2s"  /  "retryDelay: '40s'"
 #   OpenAI:   "Please try again in 20s"  /  "retry-after: 30"
@@ -771,6 +783,21 @@ class LLMGateway:
         if not self.provider:
             self.provider = self._auto_detect_provider()
 
+        # Offline mode: a cloud provider's calls need network, so force a local
+        # runtime (Ollama, which the air-gapped host is expected to run, or a
+        # configured OpenAI-compatible endpoint). An explicit local choice is
+        # honored; a cloud one is overridden so AI degrades cleanly to local
+        # instead of hanging on a doomed round-trip. Online behaviour is unchanged
+        # (is_offline() is False unless the operator sets HEAVEN_OFFLINE).
+        if is_offline() and self.provider not in LOCAL_PROVIDERS:
+            forced = "local" if os.environ.get("HEAVEN_LLM_BASE_URL") else "ollama"
+            if self.provider:
+                logger.info(
+                    "offline mode: LLM provider %r overridden to %r (cloud needs network)",
+                    self.provider, forced,
+                )
+            self.provider = forced
+
         self.model = model or os.environ.get("HEAVEN_LLM_MODEL") or \
             PROVIDER_DEFAULT_MODELS.get(self.provider, "")
         self.api_key = api_key or os.environ.get(
@@ -809,6 +836,12 @@ class LLMGateway:
         )
         if self.fallback_provider == self.provider:
             self.fallback_provider = ""  # a provider can't fall back to itself
+        # Offline: an explicit cloud fallback can never be reached, so drop it
+        # (a local fallback is kept). The auto cloud/local fallbacks already
+        # short-circuit because the primary is local here (see _is_local gates).
+        if (is_offline() and self.fallback_provider
+                and self.fallback_provider not in LOCAL_PROVIDERS):
+            self.fallback_provider = ""
         self._fallback_gw: Optional["LLMGateway"] = None
         # Auto cloud→local fallback: when a keyed cloud primary has no explicit
         # fallback configured, a reachable local runtime (Ollama) transparently
@@ -818,6 +851,9 @@ class LLMGateway:
         self._auto_fallback_resolved = False
         self._auto_fallback_provider = ""
         self._auto_fallback_model = ""
+        # One-shot guard for the local-primary autostart (see
+        # `_ensure_local_primary_ready`): try at most once per gateway.
+        self._local_autostart_tried = False
         # Multi-provider failover: after the first hop above (explicit fallback or
         # auto-detected local), a keyed cloud primary that is cooling down also
         # tries every OTHER cloud provider the operator has a key for, in order,
@@ -848,6 +884,11 @@ class LLMGateway:
 
     @staticmethod
     def _auto_detect_provider() -> str:
+        # Offline: never auto-pick a cloud provider (its calls need network).
+        # Prefer an explicitly configured local endpoint, else default to Ollama,
+        # which the air-gapped host is expected to run.
+        if is_offline():
+            return "local" if os.environ.get("HEAVEN_LLM_BASE_URL") else "ollama"
         # Cloud keys win first (an explicit key = intent to use that provider).
         for name in ("anthropic", "openai", "gemini", "deepseek"):
             if os.environ.get(PROVIDER_KEY_ENVS[name]):
@@ -998,6 +1039,11 @@ class LLMGateway:
             return LLMResponse(
                 text="", provider=self.provider, model=self.model, error=gate,
             )
+
+        # If the primary is a local Ollama whose daemon isn't up yet, start it once
+        # now (offline/local UX) so this first call connects instead of failing
+        # 'unreachable'. No-op when already running, not installed, or disabled.
+        self._ensure_local_primary_ready()
 
         prompt, system, redactions = self._prepare(req)
         start = time.time()
@@ -1745,6 +1791,41 @@ class LLMGateway:
 
     # ── hybrid fallback ──────────────────────────────────────────────────────
 
+    def _ensure_local_primary_ready(self) -> None:
+        """Best-effort, at most once per gateway: when the PRIMARY provider is Ollama
+        and its server isn't running, start it so the first completion doesn't fail
+        'unreachable' and silently degrade a whole scan's AI layer to the non-LLM
+        path. This is the local mirror of the cloud→local autostart in
+        :func:`_auto_local_fallback`, and it is what makes an offline scan work
+        hands-free: `offline_install.sh` forces the primary to Ollama, and the
+        air-gapped box usually has Ollama installed with a model pulled but the
+        daemon not yet running. A no-op when the server is already up, Ollama isn't
+        installed, the primary isn't Ollama, or ``HEAVEN_OLLAMA_AUTOSTART=0``. Runs
+        inside the sync ``complete`` path (which ``acomplete`` dispatches to a
+        thread), so it never blocks the event loop. Never raises. Reads state
+        defensively so a gateway built via ``__new__`` in tests never AttributeErrors
+        (same pattern as :func:`_auto_local_fallback`)."""
+        if getattr(self, "_local_autostart_tried", False):
+            return
+        self._local_autostart_tried = True
+        # Only Ollama: a generic ``local`` endpoint is an operator-managed server we
+        # must never spawn, and a cloud primary has its own path.
+        if getattr(self, "provider", "") != "ollama" or not _ollama_autostart_enabled():
+            return
+        try:
+            from heaven.ai import local_llm
+            if local_llm.ollama_reachable(timeout=1.0):
+                return  # already up, nothing to do
+            if not local_llm.is_ollama_installed():
+                return  # nothing to start; the call will degrade with a clear hint
+            if local_llm.start_ollama_server(wait_s=8.0):
+                logger.info(
+                    "started the local Ollama server for the %s AI primary",
+                    "offline" if is_offline() else "local",
+                )
+        except Exception:  # noqa: BLE001 - best effort; a live call still degrades cleanly
+            logger.debug("local-primary Ollama autostart failed", exc_info=True)
+
     def _auto_local_fallback(self) -> str:
         """Resolve a keyless local runtime to fall back to when a keyed cloud
         primary is cooling down and no explicit fallback is configured.
@@ -2024,6 +2105,7 @@ class LLMGateway:
 # Env vars whose value determines which client get_gateway() builds. If any of
 # these changes, the cached gateway is stale and must be rebuilt.
 _GATEWAY_ENV_KEYS = (
+    "HEAVEN_OFFLINE",               # air-gap switch: forces a local provider
     "HEAVEN_LLM_PROVIDER",
     "HEAVEN_LLM_MODEL",
     "HEAVEN_OLLAMA_HOST",           # local: Ollama endpoint

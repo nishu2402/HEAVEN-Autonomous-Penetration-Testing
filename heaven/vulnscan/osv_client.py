@@ -36,6 +36,7 @@ from heaven.utils.cvss import (
     score_from_label,
     severity_from_score,
 )
+from heaven.net.online import skip_if_offline
 from heaven.utils.logger import get_logger
 
 logger = get_logger("vulnscan.osv")
@@ -269,6 +270,8 @@ class OSVClient:
     async def query(self, packages: list[Package]) -> list[OSVVuln]:
         """Look up every package and return the advisories that affect them."""
         if not packages:
+            return []
+        if skip_if_offline("OSV.dev SCA lookup"):
             return []
         if httpx is None:
             logger.info("OSV lookup skipped: httpx not installed.")

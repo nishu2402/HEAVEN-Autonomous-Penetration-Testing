@@ -55,6 +55,10 @@ def _isolate_llm_env(monkeypatch):
     for var in _LLM_ENV_VARS:
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setenv("HEAVEN_LLM_AUTO_FALLBACK", "0")
+    # Never let a test spawn a real `ollama serve`: the gateway auto-starts a local
+    # Ollama primary that isn't running (offline UX), gated by this switch. Off here
+    # so the suite stays hermetic on a developer box that has Ollama installed.
+    monkeypatch.setenv("HEAVEN_OLLAMA_AUTOSTART", "0")
     yield
 
 

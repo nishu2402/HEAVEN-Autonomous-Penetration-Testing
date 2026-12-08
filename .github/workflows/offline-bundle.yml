@@ -54,6 +54,37 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Provision the CVSS model (gitignored; pulled from a prior release)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p data/models
+          # The trained CVSS artifacts are too large to commit and are byte-identical
+          # across releases, so the bundle pulls them from the newest release that
+          # actually carries NVD_model.pkl. The release for the tag being built has no
+          # model asset yet (the maintainer uploads it once, after the release is
+          # created), so that tag is skipped automatically by the "has the asset" test.
+          src=""
+          for t in $(gh release list --limit 30 \
+                       --json tagName,isPrerelease,isDraft \
+                       --jq 'map(select((.isPrerelease|not) and (.isDraft|not))) | .[].tagName'); do
+            if [ "$(gh release view "$t" --json assets --jq 'any(.assets[]; .name=="NVD_model.pkl")')" = "true" ]; then
+              src="$t"; break
+            fi
+          done
+          if [ -z "$src" ]; then
+            echo "::error::No published release carries NVD_model.pkl; cannot provision the offline CVSS model."
+            exit 1
+          fi
+          echo "Provisioning CVSS model from release $src"
+          gh release download "$src" --pattern 'NVD_model.pkl' --dir data/models --clobber
+          # The description/type fallback model is optional (older releases may lack it).
+          gh release download "$src" --pattern 'cvss_text_model.joblib'    --dir data/models --clobber || true
+          gh release download "$src" --pattern 'cvss_text_model.meta.json' --dir data/models --clobber || true
+          ls -l data/models
+
       - name: Build bundle (Linux/macOS)
         if: matrix.kind == 'nix'
         run: bash scripts/build_offline_bundle.sh
@@ -117,6 +148,37 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+
+      - name: Provision the CVSS model (gitignored; pulled from a prior release)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p data/models
+          # The trained CVSS artifacts are too large to commit and are byte-identical
+          # across releases, so the image pulls them from the newest release that
+          # actually carries NVD_model.pkl. The release for the tag being built has no
+          # model asset yet (the maintainer uploads it once, after the release is
+          # created), so that tag is skipped automatically by the "has the asset" test.
+          src=""
+          for t in $(gh release list --limit 30 \
+                       --json tagName,isPrerelease,isDraft \
+                       --jq 'map(select((.isPrerelease|not) and (.isDraft|not))) | .[].tagName'); do
+            if [ "$(gh release view "$t" --json assets --jq 'any(.assets[]; .name=="NVD_model.pkl")')" = "true" ]; then
+              src="$t"; break
+            fi
+          done
+          if [ -z "$src" ]; then
+            echo "::error::No published release carries NVD_model.pkl; cannot provision the offline CVSS model."
+            exit 1
+          fi
+          echo "Provisioning CVSS model from release $src"
+          gh release download "$src" --pattern 'NVD_model.pkl' --dir data/models --clobber
+          # The description/type fallback model is optional (older releases may lack it).
+          gh release download "$src" --pattern 'cvss_text_model.joblib'    --dir data/models --clobber || true
+          gh release download "$src" --pattern 'cvss_text_model.meta.json' --dir data/models --clobber || true
+          ls -l data/models
 
       - name: Build the offline Docker image + tarball
         run: bash scripts/build_offline_docker.sh

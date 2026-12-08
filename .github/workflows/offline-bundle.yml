@@ -39,7 +39,13 @@ jobs:
         include:
           - { runner: ubuntu-latest,    label: linux-x86_64,   kind: nix }
           - { runner: ubuntu-24.04-arm, label: linux-arm64,    kind: nix }
-          - { runner: macos-14,         label: macos-arm64,    kind: nix }
+          # NOTE: GitHub retires macOS runner images on a rolling basis (macos-13 in
+          # mid-2026, macos-14 on 2026-11-02); a job that still names a retired image is
+          # cancelled at dispatch with "configuration not supported" and fails the run.
+          # macos-latest always tracks a current, supported Apple Silicon (arm64) image,
+          # so this leg won't break at the next retirement. Pin to macos-15/macos-26 if
+          # you ever need a fixed toolchain for reproducible builds.
+          - { runner: macos-latest,     label: macos-arm64,    kind: nix }
           - { runner: windows-latest,   label: windows-x86_64, kind: win }
     steps:
       - uses: actions/checkout@v5

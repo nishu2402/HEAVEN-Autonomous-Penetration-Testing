@@ -18,8 +18,8 @@
 #
 # Usage:
 #   scripts/build_release_notes.sh <version> [tag] [owner/repo] > notes.md
-#   # e.g. scripts/build_release_notes.sh 5.0.1
-#   #      scripts/build_release_notes.sh 5.0.1 v5.0.1 nishu2402/HEAVEN-Autonomous-Penetration-Testing
+#   # e.g. scripts/build_release_notes.sh 5.0.2
+#   #      scripts/build_release_notes.sh 5.0.2 v5.0.2 nishu2402/HEAVEN-Autonomous-Penetration-Testing
 set -euo pipefail
 
 VERSION="${1:?usage: build_release_notes.sh <version> [tag] [owner/repo]}"

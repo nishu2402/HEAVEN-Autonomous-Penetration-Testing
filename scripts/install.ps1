@@ -2,7 +2,7 @@
 <#
 ==============================================================================
   HEAVEN - Autonomous Penetration Testing Framework
-  Windows installer (PowerShell) v5.0.1
+  Windows installer (PowerShell) v5.0.2
 
   ONE command sets up everything, the same as scripts/install.sh does on
   macOS / Linux:

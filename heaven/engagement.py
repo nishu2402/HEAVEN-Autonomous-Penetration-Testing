@@ -1924,6 +1924,39 @@ class EngagementStore:
             ).fetchall()
             return [dict(r) for r in rows]
 
+    def resumable_scans_since(self, cutoff_iso: str) -> list[dict]:
+        """Orphaned (``interrupted``) scans whose last activity is at/after ``cutoff_iso``.
+
+        "Last activity" is the most recent checkpoint update for the scan, falling
+        back to ``started_at`` when it has not checkpointed a task yet. The server's
+        startup auto-resume uses this to continue scans that were running when the
+        process last stopped (e.g. the app restarted) without resurrecting scans
+        abandoned long ago. Timestamps are ISO-8601 UTC, so a plain string
+        comparison orders them correctly. Newest activity first.
+
+        Only ``interrupted`` is returned, not ``paused``: a scan is ``interrupted``
+        when a stopped process orphaned it (see
+        :meth:`mark_orphaned_scans_interrupted`), which is what auto-resume is meant
+        to recover, whereas ``paused`` is a deliberate operator action and must stay
+        paused until the operator themselves resumes it. The manual resume list
+        (:meth:`find_resumable_scans`) still offers paused scans.
+        """
+        with self._conn() as c:
+            rows = c.execute(
+                "SELECT s.*, COALESCE("
+                "  (SELECT MAX(cp.updated_at) FROM scan_checkpoints cp "
+                "   WHERE cp.scan_id = s.id), s.started_at) AS last_activity "
+                "FROM scans s "
+                "WHERE s.status = 'interrupted' "
+                "ORDER BY last_activity DESC"
+            ).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            if (d.get("last_activity") or "") >= cutoff_iso:
+                out.append(d)
+        return out
+
     def record_scan_resumed(self, scan_id: str) -> bool:
         """Mark a scan ``running`` again for a resume, keeping its config + row.
 

@@ -1,7 +1,7 @@
 # HEAVEN: Autonomous Pen-Testing Framework
 # Core package initialisation
 
-__version__ = "5.0.1"
+__version__ = "5.0.2"
 __codename__ = "HEAVEN"
 __tagline__ = "Autonomous Penetration-Testing Platform"
 

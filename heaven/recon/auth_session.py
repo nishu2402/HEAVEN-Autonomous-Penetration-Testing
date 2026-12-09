@@ -522,6 +522,29 @@ async def refresh_active_session() -> bool:
     return True
 
 
+async def reauth_if_expired(status: int, body: str = "") -> bool:
+    """Re-authenticate when a response looks like the app's login wall.
+
+    Returns ``True`` only when all of (a) a form/API login was remembered via
+    :func:`remember_login`, (b) the response looks like an expired session
+    (:func:`session_looks_expired`), and (c) the remembered login replayed
+    successfully. The caller should then copy the fresh cookies from
+    :func:`get_active_session` onto any long-lived client session and retry the
+    request. Returns ``False`` (doing nothing) otherwise, and never raises.
+
+    This is the single entry point URL-consuming scanners use so a long
+    authenticated scan that outlives its session transparently re-authenticates
+    and continues instead of silently probing unauthenticated. Callers MUST bound
+    how often they invoke it (a per-scan budget) so a permanent login wall, or an
+    app with no real auth, cannot loop forever.
+    """
+    if _login_memo is None:
+        return False
+    if not session_looks_expired(body, status):
+        return False
+    return await refresh_active_session()
+
+
 # ── Convenience: build a ClientSession kwargs dict ──────────────────────────
 
 def aiohttp_session_kwargs() -> dict[str, Any]:

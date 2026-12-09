@@ -4,7 +4,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/heaven-poster.svg"/>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/heaven-poster-light.svg"/>
-  <img src="docs/assets/heaven-poster.svg" width="100%" alt="HEAVEN: Autonomous Penetration-Testing Framework · Recon → ML Risk Scoring → Verified Exploitation → Reporting · 4165 tests · 71 CLI commands · 113 API routes · 33 UI pages · 15 scan modes · hybrid CVSS ML predictor R²=0.99 · LLM observe→plan→act with deterministic fallback (no API key required)"/>
+  <img src="docs/assets/heaven-poster.svg" width="100%" alt="HEAVEN: Autonomous Penetration-Testing Framework · Recon → ML Risk Scoring → Verified Exploitation → Reporting · 4180 tests · 71 CLI commands · 113 API routes · 33 UI pages · 15 scan modes · hybrid CVSS ML predictor R²=0.99 · LLM observe→plan→act with deterministic fallback (no API key required)"/>
 </picture>
 </p>
 
@@ -106,7 +106,7 @@ It runs three ways from the **same engagement dataset**:
 - **REST + WebSocket API**: 113 RBAC-protected routes for automation and integration.
 
 <div align="center">
-<img width="760" alt="HEAVEN: Autonomous Penetration Testing Platform v5.0.1" src="docs/screenshots/Heaven_Autonomous_Penetration_Testing_Platform.png" />
+<img width="760" alt="HEAVEN: Autonomous Penetration Testing Platform v5.0.2" src="docs/screenshots/Heaven_Autonomous_Penetration_Testing_Platform.png" />
 </div>
 
 ---
@@ -122,7 +122,7 @@ It runs three ways from the **same engagement dataset**:
 
 | Metric | Value |
 |---|---|
-| 🧪 **Tests** | 4165 tests (pytest matrix: Python 3.11 / 3.12) |
+| 🧪 **Tests** | 4180 tests (pytest matrix: Python 3.11 / 3.12) |
 | 📈 **Benchmark** | Verified against **live DVWA**: autonomous authenticated SQLi/LFI/cmdi detection → [**Results**](docs/BENCHMARK_RESULTS.md) |
 | 🧩 **Modules** | 254 |
 | ⌨️ **CLI Commands** | 71 |
@@ -520,7 +520,7 @@ AI feature falls back to a deterministic heuristic (or pass `--no-llm`).
 71 commands. Run `heaven <command> --help` for full options.
 
 <div align="center">
-<img width="820" alt="heaven CLI dashboard: module status + live command reference (v5.0.1)" src="docs/screenshots/Heaven_cli.png" />
+<img width="820" alt="heaven CLI dashboard: module status + live command reference (v5.0.2)" src="docs/screenshots/Heaven_cli.png" />
 </div>
 
 <div align="center">
@@ -862,7 +862,7 @@ heaven/                   ← Python package (254 modules)
 └── cli/                  Click CLI - one module per command group (71 commands)
 
 heaven-ui/                React + Vite web console (33 pages)
-tests/                    4165 pytest tests + native & DVWA benchmark suites
+tests/                    4180 pytest tests + native & DVWA benchmark suites
 docs/                     QUICKSTART · methodology (OWASP/NIST/PTES + CE/ISO27001/PCI/CIS/CSF/SOC2)
 data/models/              NVD_model.pkl · MODEL_CARD.md
 scripts/                  install.sh · uninstall.sh · install.ps1 · uninstall.ps1 (Windows)
@@ -881,7 +881,7 @@ scripts/                  install.sh · uninstall.sh · install.ps1 · uninstall
 pip install -e ".[dev]"
 ruff check heaven/ tests/      # lint
 mypy heaven/                   # type-check
-pytest tests/                  # full suite, ~3.5 min (4165 tests)
+pytest tests/                  # full suite, ~3.5 min (4180 tests)
 heaven self-audit              # security self-check
 ```
 
@@ -951,7 +951,7 @@ By using HEAVEN you agree you are solely responsible for ensuring you have prope
 </p>
 
 <p align="center">
-<strong>4165 tests · 254 modules · 71 CLI commands · 113 API routes · 33 UI pages · PostgreSQL + SQLite · MIT</strong>
+<strong>4180 tests · 254 modules · 71 CLI commands · 113 API routes · 33 UI pages · PostgreSQL + SQLite · MIT</strong>
 </p>
 
 <p align="center">

@@ -62,6 +62,32 @@ except Exception:  # pragma: no cover - only when the dep is absent
     _HAVE_JAVALANG = False
 
 
+# Directories never worth walking for a source-code SAST pass: VCS metadata,
+# dependency/vendor trees, virtualenvs, build output and tool caches. Without
+# this the ``.java`` / ``.properties`` scans below descend into build artifacts
+# (e.g. a gitignored ``dist/`` offline bundle) and vendored third-party corpora
+# (ExploitDB / SecLists samples), flagging code that is not the project's own.
+# Mirrors ``native_sast._SKIP_DIRS`` / ``sca_scanner._SKIP_DIRS``.
+_SKIP_DIRS = frozenset({
+    ".git", ".hg", ".svn", "__pycache__", "node_modules", ".venv", "venv",
+    "env", ".tox", "site-packages", "dist", "build", ".mypy_cache",
+    ".pytest_cache", ".idea", ".vscode",
+})
+
+
+def _under_skipped_dir(path: Path, base: Path) -> bool:
+    """True if *path* lies under a skipped directory relative to the scan *base*.
+
+    Checked relative to the scan root so a project that itself happens to live
+    under, say, a ``build/`` ancestor is still scanned; only vendor / build / VCS
+    subtrees *below* the root are pruned."""
+    try:
+        rel = path.relative_to(base)
+    except ValueError:
+        rel = path
+    return any(part in _SKIP_DIRS for part in rel.parts)
+
+
 # ── category ⇆ CWE (matches java_security.yml / the OWASP scorecard) ─────────
 _CWE_BY_CATEGORY = {
     "cmdi": "CWE-78", "sqli": "CWE-89", "pathtraver": "CWE-22",
@@ -1133,7 +1159,8 @@ class JavaRefiner:
         if base.is_file():
             files = [base] if base.suffix == ".java" else []
         else:
-            files = list(base.rglob("*.java"))
+            files = [p for p in base.rglob("*.java")
+                     if not _under_skipped_dir(p, base)]
         for jf in files:
             try:
                 text = jf.read_text(encoding="utf-8", errors="ignore")
@@ -1272,6 +1299,8 @@ def load_properties(source_path: str) -> dict[str, str]:
     for d in search_dirs:
         try:
             for pf in d.rglob("*.properties"):
+                if _under_skipped_dir(pf, d):
+                    continue
                 rp = pf.resolve()
                 if rp in seen:
                     continue

@@ -232,6 +232,37 @@ def test_config_resolver_ignores_strong_algorithm(tmp_path):
     assert hits == []
 
 
+def test_under_skipped_dir_prunes_below_root_only(tmp_path):
+    # Only vendor / build / VCS dirs BELOW the scan root are pruned; a root that
+    # merely lives under such a name (e.g. .../build/proj) is still scanned.
+    base = tmp_path / "build" / "proj"
+    base.mkdir(parents=True)
+    assert jd._under_skipped_dir(base / "dist" / "a.java", base) is True
+    assert jd._under_skipped_dir(base / "node_modules" / "x.java", base) is True
+    assert jd._under_skipped_dir(base / "src" / "A.java", base) is False  # ancestor "build" ignored
+
+
+def test_config_crypto_skips_build_artifacts_and_vendored_dirs(tmp_path):
+    # Regression: the config-crypto walk used an unfiltered rglob, so a self-scan
+    # descended into gitignored build output (dist/) and vendored third-party
+    # corpora (node_modules, bundled ExploitDB samples), flagging code that is not
+    # the project's own. The walk must prune the standard skip dirs.
+    (tmp_path / "app.properties").write_text("digest.algo=SHA-1\n")
+    src_dir = tmp_path / "src" / "main" / "java"
+    src_dir.mkdir(parents=True)
+    (src_dir / "App.java").write_text(_crypto_src("SHA-256"))   # real source -> flagged
+    for skip in ("dist/heaven-offline/tools/exploitdb/webapps",
+                 "node_modules/pkg", "build/out", ".git/hooks"):
+        d = tmp_path / skip
+        d.mkdir(parents=True)
+        (d / "Evil.java").write_text(_crypto_src("SHA-256"))    # vendored copy -> skipped
+
+    paths = [p for p, _f in jd.JavaRefiner(str(tmp_path)).iter_config_crypto()]
+    assert any(p.endswith("App.java") for p in paths)
+    assert not any(seg in p for p in paths
+                   for seg in ("/dist/", "/node_modules/", "/build/", "/.git/"))
+
+
 def test_config_resolver_flags_weak_cipher(tmp_path):
     (tmp_path / "app.properties").write_text("cipher.transform=DES/ECB/PKCS5Padding\n")
     props = jd.load_properties(str(tmp_path))

@@ -100,6 +100,25 @@ class AuthManager:
 
     def __init__(self, jwt_secret: Optional[str] = None):
         self._jwt_secret = jwt_secret or os.urandom(self.JWT_SECRET_SIZE).hex()
+        # Session lifetime. A long scan watched from the dashboard used to be
+        # cut short when the fixed 1-hour token lapsed mid-scan: the operator
+        # was bounced to the login wall, and on deployments that restart the app
+        # on sign-in that stranded the running scan. The TTL is now operator-
+        # tunable via HEAVEN_SESSION_TTL (seconds), and with sliding enabled (the
+        # default) every authenticated request re-arms the expiry, so someone
+        # actively using the console is never logged out from under a running
+        # scan. It still idles out TTL seconds after the last request (e.g. once
+        # the app is closed). HEAVEN_SESSION_SLIDING=0 forces an absolute,
+        # non-extending expiry for a hardened deployment.
+        try:
+            _ttl = int(os.environ.get("HEAVEN_SESSION_TTL") or "")
+            self._session_ttl = _ttl if _ttl > 0 else self.TOKEN_EXPIRY
+        except (TypeError, ValueError):
+            self._session_ttl = self.TOKEN_EXPIRY
+        self._session_sliding = (
+            os.environ.get("HEAVEN_SESSION_SLIDING", "1").strip().lower()
+            not in ("0", "false", "no", "off")
+        )
         self._users: dict[str, User] = {}
         self._sessions: dict[str, Session] = {}
         self._api_keys: dict[str, str] = {}  # api_key → user_id
@@ -263,7 +282,7 @@ class AuthManager:
         if self._needs_rehash(user.password_hash):
             user.password_hash = self._hash_password(password)
         token = self._issue_token(user, source_ip)
-        return {"token": token, "user": user.to_dict(), "expires_in": self.TOKEN_EXPIRY,
+        return {"token": token, "user": user.to_dict(), "expires_in": self._session_ttl,
                 "must_change_password": user.must_change_password}
 
     def authenticate_api_key(self, api_key: str) -> Optional[User]:
@@ -296,15 +315,23 @@ class AuthManager:
         if not token:
             return None
         session = self._sessions.get(token)
-        if session is None or session.expires_at <= time.time():
+        now = time.time()
+        if session is None or session.expires_at <= now:
             return None
+        if self._session_sliding:
+            # Idle timeout: re-arm the expiry on every authenticated request so an
+            # operator actively using the console (or watching a long scan) is not
+            # logged out from under it when the original TTL lapses. The session
+            # still expires TTL seconds after the last request (e.g. the app is
+            # closed). HEAVEN_SESSION_SLIDING=0 forces absolute (non-extending) expiry.
+            session.expires_at = now + self._session_ttl
         return session
 
     def _issue_token(self, user: User, source_ip: str = "") -> str:
         now = time.time()
         payload = {
             "sub": user.id, "username": user.username, "role": user.role.value,
-            "iat": now, "exp": now + self.TOKEN_EXPIRY, "jti": str(uuid.uuid4()),
+            "iat": now, "exp": now + self._session_ttl, "jti": str(uuid.uuid4()),
         }
         if HAS_JWT:
             token = pyjwt.encode(payload, self._jwt_secret, algorithm="HS256")
@@ -317,7 +344,7 @@ class AuthManager:
                               if s.expires_at > now}
         self._sessions[token] = Session(
             token=token, user_id=user.id, role=user.role,
-            created_at=now, expires_at=now + self.TOKEN_EXPIRY, source_ip=source_ip,
+            created_at=now, expires_at=now + self._session_ttl, source_ip=source_ip,
         )
         return token
 

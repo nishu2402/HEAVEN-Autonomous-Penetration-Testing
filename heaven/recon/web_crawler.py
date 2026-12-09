@@ -384,6 +384,13 @@ async def crawl_url(
         timeout=aiohttp.ClientTimeout(total=timeout),
         connector=aiohttp.TCPConnector(ssl=False, limit=50),
     ) as session:
+        # Mid-scan re-authentication budget: a long authed crawl can outlive its
+        # session; when the app bounces us to its login wall we replay the
+        # remembered login (if any), refresh our cookies and re-crawl the page
+        # authed. Bounded so a permanent wall, or an app with no real auth, can't
+        # loop forever.
+        _reauth_budget = 3
+        _reauth_tried: set[str] = set()
         while queue and len(visited) < max_pages:
             current_url, depth = queue.popleft()
             current_url = _canonical_link(current_url)  # a seed may carry a #fragment
@@ -398,8 +405,34 @@ async def crawl_url(
             async with sem:
                 try:
                     async with session.get(current_url, allow_redirects=True) as resp:
+                        _ctype = resp.headers.get("Content-Type", "")
+                        # Read the body early only when it could reveal a login
+                        # wall (an HTML page) or on a hard auth failure, so a long
+                        # authed crawl that outlived its session can detect it.
+                        _body = ""
+                        if "text/html" in _ctype or resp.status in (401, 403):
+                            _body = await resp.text(errors="replace")
+                        if _reauth_budget > 0 and current_url not in _reauth_tried:
+                            from heaven.recon.auth_session import (
+                                get_active_session, reauth_if_expired,
+                            )
+                            if await reauth_if_expired(resp.status, _body):
+                                # Session renewed: copy the fresh cookies onto this
+                                # crawl's long-lived client and re-crawl this URL
+                                # authenticated. Bounded by the per-crawl budget.
+                                _reauth_budget -= 1
+                                _reauth_tried.add(current_url)
+                                _s = get_active_session()
+                                if _s is not None and getattr(_s, "cookies", None):
+                                    try:
+                                        session.cookie_jar.update_cookies(_s.cookies)
+                                    except Exception:
+                                        logger.debug("cookie refresh failed", exc_info=True)
+                                visited.discard(current_url)
+                                queue.appendleft((current_url, depth))
+                                continue
                         ep = WebEndpoint(url=current_url, status_code=resp.status)
-                        ep.content_type = resp.headers.get("Content-Type", "")
+                        ep.content_type = _ctype
                         ep.server = resp.headers.get("Server", "")
                         ep.headers = dict(resp.headers)
 
@@ -411,7 +444,7 @@ async def crawl_url(
                                     ep.technologies.append(tech)
 
                         if "text/html" in ep.content_type:
-                            body = await resp.text(errors="replace")
+                            body = _body or await resp.text(errors="replace")
                             soup = BeautifulSoup(body, "html.parser")
 
                             # Extract links for BFS

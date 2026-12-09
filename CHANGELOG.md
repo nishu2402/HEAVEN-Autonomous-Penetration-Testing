@@ -9,6 +9,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.2]: 2026-12-09
+
+### Fixed
+
+- **Web scans keep running when the target site logs the crawler out.** When a
+  crawled response came back as a login wall (a 401, a 403 or a redirect to a
+  sign-in page) and a login had been recorded for the run, the crawler now
+  re-authenticates, re-seeds the session cookies and retries the page instead of
+  stalling. Re-auth is bounded (at most three times per crawl, once per URL) so a
+  site that always answers with a login wall cannot loop. This wires up re-auth
+  helpers that were present but never called.
+- **A scan continues on its own after the app restarts, with no manual Resume
+  click.** A dashboard scan runs inside the server process, so closing or
+  restarting the app left it marked "interrupted" and waiting for a manual Resume.
+  On startup, after the existing reconcile marks restart-orphaned scans
+  interrupted, HEAVEN now relaunches the ones with recent activity (within
+  `HEAVEN_AUTO_RESUME_WINDOW`, default one hour; at most three at once;
+  active-exploit runs are skipped; each relaunch is written to the audit log). Set
+  `HEAVEN_AUTO_RESUME=0` to turn it off. A scan you paused yourself is left paused
+  and is never auto-resumed; only the manual Resume action continues it.
+- **The operator is no longer logged out from under a long scan.** The web console
+  session now re-arms its expiry on each authenticated request, so watching a scan
+  that runs past the original session lifetime no longer ends the session mid-scan.
+  The lifetime is configurable with `HEAVEN_SESSION_TTL`, and
+  `HEAVEN_SESSION_SLIDING=0` restores a fixed, non-extending expiry.
+- **Self-scan no longer flags HEAVEN's own build artifacts and bundled tools.** The
+  Java config-crypto SAST pass walked the target with an unfiltered recursive glob,
+  so a scan run from the repo root descended into the gitignored `dist/` offline
+  bundle and the vendored third-party corpora it stages (ExploitDB / SecLists
+  samples), reporting issues in code that is not the project's own. It now prunes
+  the standard build / dependency / VCS directories, matching the other
+  file-walking scanners.
+
+### Security
+
+- **Upgrade react-router to `^8.5.1` for the November 2026 advisory batch.** The web
+  UI pinned `react-router ^8.3.0`, which is affected by CVE-2026-139994 through
+  CVE-2026-139999 (server-side-render and route-matching denial of service,
+  prototype pollution in the vendored turbo-stream deserializer, a matchPath ReDoS,
+  an open redirect, a cross-scheme CSRF bypass and a meta-refresh XSS). The lockfile
+  now resolves react-router 8.5.3, which is outside every affected range.
+
 ## [5.0.1]: 2026-12-07
 
 ### Added

@@ -7,6 +7,8 @@ from the dashboard, plus the store plumbing that backs it.
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 
 
@@ -137,3 +139,116 @@ def test_resume_rejects_a_completed_scan(client):
     st.record_scan_complete("fin-1", summary={})
     r = client.post("/api/scans/fin-1/resume")
     assert r.status_code == 409, r.text
+
+
+# ── Fix B: startup auto-resume of scans orphaned by an app/server restart ─────
+def test_resumable_scans_since_excludes_stale(tmp_path):
+    """Only scans with RECENT activity are offered for auto-resume, so a scan
+    abandoned long ago is never silently resurrected on the next launch."""
+    from datetime import datetime, timedelta, timezone
+    s = _store(tmp_path)
+    s.record_scan_start("recent", name="R", mode="network",
+                        config={"targets": {"ips": ["1.1.1.1"]}})
+    s.record_scan_start("stale", name="S", mode="network",
+                        config={"targets": {"ips": ["2.2.2.2"]}})
+    s.mark_orphaned_scans_interrupted()   # both → interrupted
+    # Backdate the stale scan's activity outside the window (no checkpoint, so
+    # last-activity falls back to started_at).
+    old = (datetime.now(timezone.utc) - timedelta(hours=6)).isoformat()
+    with s._conn() as c:
+        c.execute("UPDATE scans SET started_at=? WHERE id=?", (old, "stale"))
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    ids = {r["id"] for r in s.resumable_scans_since(cutoff)}
+    assert "recent" in ids
+    assert "stale" not in ids
+
+
+def _seed_interrupted(engagement, scan_id, *, mode="network", config=None):
+    from heaven.api.server import _engagement_store_factory
+    st = _engagement_store_factory(engagement)
+    st.create_engagement(name=engagement)
+    st.record_scan_start(scan_id, name=scan_id, mode=mode,
+                         config=config or {"targets": {"ips": ["10.0.0.1"], "urls": []},
+                                           "mode": mode})
+    st.checkpoint_task(scan_id, "recon", "recon", "completed", {"ok": True})
+    st.record_scan_interrupted(scan_id)
+    return st
+
+
+def test_auto_resume_relaunches_recent_orphan(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HEAVEN_AUTO_RESUME", "1")
+    monkeypatch.delenv("HEAVEN_ENGAGEMENT", raising=False)
+    import heaven.api.server as srv
+    _seed_interrupted("auto-eng", "auto-1")
+    launched = []
+    monkeypatch.setattr(srv, "_launch_resume_task",
+                        lambda sid, req, **kw: launched.append(sid))
+    asyncio.run(srv._auto_resume_orphaned_scans())
+    assert "auto-1" in launched
+
+
+def test_auto_resume_skips_active_exploit(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HEAVEN_AUTO_RESUME", "1")
+    monkeypatch.delenv("HEAVEN_ENGAGEMENT", raising=False)
+    import heaven.api.server as srv
+    _seed_interrupted("exp-eng", "exp-1", mode="exploit",
+                      config={"targets": {"ips": ["10.0.0.2"], "active_exploit": True},
+                              "mode": "exploit"})
+    launched = []
+    monkeypatch.setattr(srv, "_launch_resume_task",
+                        lambda sid, req, **kw: launched.append(sid))
+    asyncio.run(srv._auto_resume_orphaned_scans())
+    assert "exp-1" not in launched
+
+
+def test_auto_resume_disabled_by_env(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HEAVEN_AUTO_RESUME", "0")
+    monkeypatch.delenv("HEAVEN_ENGAGEMENT", raising=False)
+    import heaven.api.server as srv
+    _seed_interrupted("off-eng", "off-1")
+    launched = []
+    monkeypatch.setattr(srv, "_launch_resume_task",
+                        lambda sid, req, **kw: launched.append(sid))
+    asyncio.run(srv._auto_resume_orphaned_scans())
+    assert launched == []
+
+
+def test_resumable_scans_since_excludes_manually_paused(tmp_path):
+    """A manual pause is a deliberate operator action: startup auto-resume must
+    never relaunch it, even with recent activity. Only process-orphaned
+    ('interrupted') scans are auto-resumable; paused scans wait for the operator."""
+    from datetime import datetime, timedelta, timezone
+    s = _store(tmp_path)
+    s.record_scan_start("paused-1", name="P", mode="network",
+                        config={"targets": {"ips": ["3.3.3.3"]}})
+    s.checkpoint_task("paused-1", "recon", "recon", "completed", {"ok": True})
+    assert s.pause_scan("paused-1")                      # operator clicked Pause
+    assert s.get_scan("paused-1")["status"] == "paused"
+    cutoff = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+    ids = {r["id"] for r in s.resumable_scans_since(cutoff)}
+    assert "paused-1" not in ids
+    # It is still offered for a MANUAL resume, just not auto-resumed.
+    assert "paused-1" in {r["id"] for r in s.find_resumable_scans()}
+
+
+def test_auto_resume_skips_manually_paused(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HEAVEN_AUTO_RESUME", "1")
+    monkeypatch.delenv("HEAVEN_ENGAGEMENT", raising=False)
+    import heaven.api.server as srv
+    from heaven.api.server import _engagement_store_factory
+    st = _engagement_store_factory("paused-eng")
+    st.create_engagement(name="paused-eng")
+    st.record_scan_start("pz-1", name="pz-1", mode="network",
+                         config={"targets": {"ips": ["10.0.0.9"], "urls": []},
+                                 "mode": "network"})
+    st.checkpoint_task("pz-1", "recon", "recon", "completed", {"ok": True})
+    st.pause_scan("pz-1")
+    launched = []
+    monkeypatch.setattr(srv, "_launch_resume_task",
+                        lambda sid, req, **kw: launched.append(sid))
+    asyncio.run(srv._auto_resume_orphaned_scans())
+    assert "pz-1" not in launched

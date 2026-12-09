@@ -795,9 +795,9 @@ def _parse_benchmark_scanner_version(md: str) -> Optional[str]:
     """Pull the HEAVEN version stamped into a report's H1 title, if present.
 
     Both report shapes stamp the scanner version into their first line:
-    ``# Benchmark: HEAVEN v5.0.1 vs. ...`` and
-    ``# Benchmark (aggregated): HEAVEN v5.0.1 vs. ...``. Returns the bare
-    version (``"5.0.1"``), or None when the title carries no version.
+    ``# Benchmark: HEAVEN v5.0.2 vs. ...`` and
+    ``# Benchmark (aggregated): HEAVEN v5.0.2 vs. ...``. Returns the bare
+    version (``"5.0.2"``), or None when the title carries no version.
     """
     m = re.search(r"^#\s*Benchmark[^\n]*?\bHEAVEN\s+v([0-9]+(?:\.[0-9]+)*)",
                   md, re.MULTILINE)
@@ -1086,6 +1086,13 @@ def create_app() -> FastAPI:
                     logger.info("Active engagement defaulted to '%s' (most populated)", best)
         except Exception as e:  # noqa: BLE001
             logger.debug("Active-engagement self-heal skipped: %s", e)
+        # Continue scans that were running when the process last stopped (e.g. an
+        # app restart after a mid-scan logout) instead of stranding them for a
+        # manual Resume. Must never block startup, so any failure is swallowed.
+        try:
+            await _auto_resume_orphaned_scans()
+        except Exception:  # noqa: BLE001
+            logger.debug("Auto-resume at startup skipped", exc_info=True)
         yield
         # Shutdown, close any open WebSockets
         for ws in list(ws_connections) + list(log_ws_connections):
@@ -2124,57 +2131,11 @@ def create_app() -> FastAPI:
         if row.get("status") not in ("running", "pending", "paused", "interrupted"):
             raise HTTPException(409, f"Scan is {row.get('status')}: not resumable")
 
-        try:
-            cfg = json.loads(row.get("config_json") or "{}")
-        except (ValueError, TypeError):
-            cfg = {}
-        tgt = cfg.get("targets") or {}
-        ips = list(tgt.get("ips") or [])
-        urls = list(tgt.get("urls") or [])
-        if not ips and not urls:
+        req = _scan_request_from_row(row, _resolve_engagement_name())
+        if req is None:
             raise HTTPException(422, "Resumed scan has no targets in its stored config")
-
-        _name2int = {v: k for k, v in _STEALTH_INT_TO_NAME.items()}
-        req = ScanRequest(
-            name=row.get("name") or "HEAVEN Scan",
-            targets=ips,
-            urls=urls,
-            repositories=list(tgt.get("repositories") or []),
-            cloud_providers=list(tgt.get("cloud_providers") or []),
-            ports=str(tgt.get("ports") or "1-65535"),
-            scan_udp=bool(tgt.get("scan_udp")),
-            udp_ports=str(tgt.get("udp_ports") or ""),
-            mode=row.get("mode") or cfg.get("mode") or "full",
-            stealth_level=_name2int.get(str(tgt.get("stealth_level") or "normal"), 3),
-            evade=bool(tgt.get("evade")),
-            engagement=_resolve_engagement_name(),
-            i_have_authorization=True,
-        )
-        active_scans[scan_id] = {
-            "status": "pending", "mode": req.mode, "config": req.model_dump(),
-            "created": row.get("started_at") or datetime.now(timezone.utc).isoformat(),
-            "created_by": user.username, "engagement": req.engagement,
-            "scan_id": scan_id, "resumed": True,
-        }
-        _evict_terminal_scans()
-        task = asyncio.create_task(_run_scan_background(scan_id, req, resume=True))
-        _background_scan_tasks.add(task)
-        _scan_tasks_by_id[scan_id] = task
-
-        def _resume_done(t: asyncio.Task):
-            _background_scan_tasks.discard(t)
-            _scan_tasks_by_id.pop(scan_id, None)
-            try:
-                exc = t.exception()
-            except asyncio.CancelledError:
-                exc = None
-            if exc is not None:
-                detail = _safe_error(f"resumed scan {scan_id} crashed", exc)
-                if scan_id in active_scans:
-                    active_scans[scan_id]["status"] = "failed"
-                    active_scans[scan_id]["error"] = detail
-
-        task.add_done_callback(_resume_done)
+        _launch_resume_task(scan_id, req, created_by=user.username,
+                            created=row.get("started_at"))
         logger.info("Resuming scan %s by %s", scan_id, user.username)
         return ScanResponse(scan_id=scan_id, status="running", message="Scan resumed")
 
@@ -6432,6 +6393,170 @@ def _clear_scan_auth() -> None:
     from heaven.recon.auth_session import clear_active_session, set_low_priv_session
     clear_active_session()
     set_low_priv_session(None)
+
+
+# ── Resume helpers (shared by the web Resume endpoint and startup auto-resume) ──
+def _scan_request_from_row(row: dict, engagement: str) -> Optional["ScanRequest"]:
+    """Rebuild a replayable ``ScanRequest`` from a stored scan row.
+
+    Returns ``None`` when the stored config carries no targets (nothing to
+    resume). Shared so the Resume endpoint and the startup auto-resume build the
+    request identically instead of drifting apart.
+    """
+    try:
+        cfg = json.loads(row.get("config_json") or "{}")
+    except (ValueError, TypeError):
+        cfg = {}
+    tgt = cfg.get("targets") or {}
+    ips = list(tgt.get("ips") or [])
+    urls = list(tgt.get("urls") or [])
+    if not ips and not urls:
+        return None
+    _name2int = {v: k for k, v in _STEALTH_INT_TO_NAME.items()}
+    return ScanRequest(
+        name=row.get("name") or "HEAVEN Scan",
+        targets=ips,
+        urls=urls,
+        repositories=list(tgt.get("repositories") or []),
+        cloud_providers=list(tgt.get("cloud_providers") or []),
+        ports=str(tgt.get("ports") or "1-65535"),
+        scan_udp=bool(tgt.get("scan_udp")),
+        udp_ports=str(tgt.get("udp_ports") or ""),
+        mode=row.get("mode") or cfg.get("mode") or "full",
+        stealth_level=_name2int.get(str(tgt.get("stealth_level") or "normal"), 3),
+        evade=bool(tgt.get("evade")),
+        engagement=engagement,
+        i_have_authorization=True,
+    )
+
+
+def _launch_resume_task(scan_id: str, req: "ScanRequest", *, created_by: str,
+                        created: Optional[str] = None) -> None:
+    """Register and schedule a resume of ``scan_id`` from its checkpoints.
+
+    Centralises the in-memory bookkeeping (the active_scans entry, the strong
+    task reference, terminal-state eviction and failure capture) so the Resume
+    endpoint and the startup auto-resume stay in lock-step.
+    """
+    active_scans[scan_id] = {
+        "status": "pending", "mode": req.mode, "config": req.model_dump(),
+        "created": created or datetime.now(timezone.utc).isoformat(),
+        "created_by": created_by, "engagement": req.engagement,
+        "scan_id": scan_id, "resumed": True,
+    }
+    _evict_terminal_scans()
+    task = asyncio.create_task(_run_scan_background(scan_id, req, resume=True))
+    _background_scan_tasks.add(task)
+    _scan_tasks_by_id[scan_id] = task
+
+    def _resume_done(t: "asyncio.Task") -> None:
+        _background_scan_tasks.discard(t)
+        _scan_tasks_by_id.pop(scan_id, None)
+        try:
+            exc = t.exception()
+        except asyncio.CancelledError:
+            exc = None
+        if exc is not None:
+            detail = _safe_error(f"resumed scan {scan_id} crashed", exc)
+            if scan_id in active_scans:
+                active_scans[scan_id]["status"] = "failed"
+                active_scans[scan_id]["error"] = detail
+
+    task.add_done_callback(_resume_done)
+
+
+def _auto_resume_enabled() -> bool:
+    """Startup auto-resume is on unless HEAVEN_AUTO_RESUME is a falsey value."""
+    return (os.environ.get("HEAVEN_AUTO_RESUME", "1").strip().lower()
+            not in ("0", "false", "no", "off"))
+
+
+# Cap how many scans one startup auto-resumes; the rest stay interrupted for a
+# manual Resume so a backlog of stale rows can't stampede the box on launch.
+_AUTO_RESUME_MAX = 3
+
+
+async def _auto_resume_orphaned_scans() -> None:
+    """Continue scans that were running when the process last stopped.
+
+    A scan runs as an in-process task, so an app/server restart (the common
+    trigger: the operator's session lapsed mid-scan and signing back in
+    restarted the app) kills it, and the startup reconciliation then flips it to
+    ``interrupted``. Historically the operator had to click Resume by hand. This
+    restores the "keeps going on its own" behaviour: right after reconciliation,
+    scans whose last activity is within ``HEAVEN_AUTO_RESUME_WINDOW`` seconds
+    (default 3600) are resumed from their checkpoints. Guards: disabled with
+    ``HEAVEN_AUTO_RESUME=0``; active-exploit scans are skipped (they need a human
+    in the loop and a fresh authorisation); at most ``_AUTO_RESUME_MAX`` start.
+    """
+    if not _auto_resume_enabled():
+        return
+    from datetime import timedelta
+    try:
+        window = int(os.environ.get("HEAVEN_AUTO_RESUME_WINDOW") or "")
+        if window <= 0:
+            window = 3600
+    except (TypeError, ValueError):
+        window = 3600
+    cutoff = (datetime.now(timezone.utc) - timedelta(seconds=window)).isoformat()
+
+    from heaven.config import get_config
+    from heaven.engagement import DEMO_DB_NAME, EngagementStore
+    eng_dir = get_config().data_dir / "engagements"
+    if not eng_dir.exists():
+        return
+    started = 0
+    for db in sorted(eng_dir.glob("*.db")):
+        if started >= _AUTO_RESUME_MAX:
+            break
+        if db.stem == DEMO_DB_NAME:
+            continue
+        try:
+            store = EngagementStore(db, create=False)
+            rows = store.resumable_scans_since(cutoff)
+        except Exception:  # noqa: BLE001 - skip locked/unreadable DBs
+            logger.debug("suppressed non-fatal exception", exc_info=True)
+            continue
+        for row in rows:
+            if started >= _AUTO_RESUME_MAX:
+                break
+            sid = row.get("id") or row.get("scan_id") or ""
+            if not sid or sid in _scan_tasks_by_id:
+                continue
+            try:
+                cfg = json.loads(row.get("config_json") or "{}")
+            except (ValueError, TypeError):
+                cfg = {}
+            _tgt = cfg.get("targets") or {}
+            _mode = (row.get("mode") or cfg.get("mode") or "").lower()
+            # Never auto-run active exploitation unattended: those need a manual
+            # Resume (and the human authorisation that implies).
+            if bool(_tgt.get("active_exploit")) or _mode == "exploit":
+                logger.info("Auto-resume skipped for exploit-mode scan %s "
+                            "(needs manual Resume)", sid)
+                continue
+            req = _scan_request_from_row(row, db.stem)
+            if req is None:
+                continue
+            try:
+                _launch_resume_task(sid, req, created_by="system",
+                                    created=row.get("started_at"))
+                started += 1
+                logger.info("Auto-resumed scan %s (engagement '%s') from checkpoints",
+                            sid, db.stem)
+                try:
+                    from heaven.security.audit import (AuditAction, AuditSeverity,
+                                                       get_audit_logger)
+                    get_audit_logger().log(
+                        AuditAction.SCAN_STARTED, target=sid,
+                        details={"auto_resumed": True, "engagement": db.stem},
+                        actor="system", severity=AuditSeverity.INFO)
+                except Exception:  # noqa: BLE001
+                    logger.debug("suppressed non-fatal exception", exc_info=True)
+            except Exception:  # noqa: BLE001 - one bad row must not block the rest
+                logger.debug("suppressed non-fatal exception", exc_info=True)
+    if started:
+        logger.info("Auto-resumed %d orphaned scan(s) at startup", started)
 
 
 async def _run_scan_background(scan_id: str, req: ScanRequest, *, resume: bool = False):

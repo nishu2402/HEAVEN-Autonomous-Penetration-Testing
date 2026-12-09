@@ -106,3 +106,34 @@ def test_low_priv_session_is_independent_of_primary():
         assert A.get_low_priv_session().cookies == {"role": "user"}
     finally:
         A.set_low_priv_session(None)
+
+
+# ── reauth_if_expired: the single entry point scanners use to renew mid-scan ──
+def test_reauth_if_expired_noop_without_remembered_login(monkeypatch):
+    # A cookie-file session (nothing remembered) can't be renewed: never tries.
+    monkeypatch.setattr(A, "_login_memo", None)
+    assert asyncio.run(A.reauth_if_expired(401, "")) is False
+
+
+def test_reauth_if_expired_leaves_a_live_session_alone(monkeypatch):
+    # A healthy 200 page that is not a login wall must not trigger a refresh.
+    monkeypatch.setattr(A, "_login_memo", ("http://x", {"user": "a"}))
+    assert asyncio.run(
+        A.reauth_if_expired(200, "<html><body>dashboard widgets</body></html>")) is False
+
+
+def test_reauth_if_expired_refreshes_on_login_wall(monkeypatch):
+    # A login wall (a 401, or a re-rendered login form) with a remembered login
+    # replays it and reports success so the caller can retry authenticated.
+    monkeypatch.setattr(A, "_login_memo", ("http://x", {"user": "a"}))
+    calls = []
+
+    async def _fake_refresh():
+        calls.append(1)
+        return True
+
+    monkeypatch.setattr(A, "refresh_active_session", _fake_refresh)
+    assert asyncio.run(A.reauth_if_expired(401, "")) is True
+    assert asyncio.run(
+        A.reauth_if_expired(200, '<form><input name="password"></form>')) is True
+    assert len(calls) == 2
